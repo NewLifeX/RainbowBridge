@@ -99,13 +99,13 @@ public partial class Device
     [BindColumn("Vendor", "厂商。通过MAC前缀识别的设备厂商", "")]
     public String? Vendor { get => _Vendor; set { if (OnPropertyChanging("Vendor", value)) { _Vendor = value; OnPropertyChanged("Vendor"); } } }
 
-    private Int32 _GroupId;
+    private Int64 _GroupId;
     /// <summary>分组。关联DeviceGroup.Id，0=未分组</summary>
     [DisplayName("分组")]
     [Description("分组。关联DeviceGroup.Id，0=未分组")]
     [DataObjectField(false, false, false, 0)]
     [BindColumn("GroupId", "分组。关联DeviceGroup.Id，0=未分组", "")]
-    public Int32 GroupId { get => _GroupId; set { if (OnPropertyChanging("GroupId", value)) { _GroupId = value; OnPropertyChanged("GroupId"); } } }
+    public Int64 GroupId { get => _GroupId; set { if (OnPropertyChanging("GroupId", value)) { _GroupId = value; OnPropertyChanged("GroupId"); } } }
 
     private String? _GroupName;
     /// <summary>分组名。冗余字段，方便列表展示</summary>
@@ -293,7 +293,7 @@ public partial class Device
                 case "DeviceType": _DeviceType = Convert.ToString(value); break;
                 case "Icon": _Icon = Convert.ToString(value); break;
                 case "Vendor": _Vendor = Convert.ToString(value); break;
-                case "GroupId": _GroupId = value.ToInt(); break;
+                case "GroupId": _GroupId = value.ToLong(); break;
                 case "GroupName": _GroupName = Convert.ToString(value); break;
                 case "FirstSeen": _FirstSeen = value.ToDateTime(); break;
                 case "LastSeen": _LastSeen = value.ToDateTime(); break;
@@ -353,7 +353,7 @@ public partial class Device
     /// <summary>根据分组查找</summary>
     /// <param name="groupId">分组</param>
     /// <returns>实体列表</returns>
-    public static IList<Device> FindAllByGroupId(Int32 groupId)
+    public static IList<Device> FindAllByGroupId(Int64 groupId)
     {
         if (groupId < 0) return [];
 
@@ -385,7 +385,7 @@ public partial class Device
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<Device> Search(String? ownerName, String? deviceType, Int32 groupId, DateTime lastSeen, Boolean? isOnline, Boolean? isBlocked, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<Device> Search(String? ownerName, String? deviceType, Int64 groupId, DateTime lastSeen, Boolean? isOnline, Boolean? isBlocked, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 

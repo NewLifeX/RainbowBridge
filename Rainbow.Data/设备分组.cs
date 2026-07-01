@@ -23,13 +23,13 @@ namespace Rainbow.Entity;
 public partial class DeviceGroup
 {
     #region 属性
-    private Int32 _Id;
+    private Int64 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, false, false, 0)]
-    [BindColumn("Id", "编号", "")]
-    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+    [BindColumn("Id", "编号", "", DataScale = "time")]
+    public Int64 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String? _Name;
     /// <summary>分组名称</summary>
@@ -55,13 +55,13 @@ public partial class DeviceGroup
     [BindColumn("Icon", "图标", "")]
     public String? Icon { get => _Icon; set { if (OnPropertyChanging("Icon", value)) { _Icon = value; OnPropertyChanged("Icon"); } } }
 
-    private Int32 _ParentId;
+    private Int64 _ParentId;
     /// <summary>父分组。0=顶级</summary>
     [DisplayName("父分组")]
     [Description("父分组。0=顶级")]
     [DataObjectField(false, false, false, 0)]
     [BindColumn("ParentId", "父分组。0=顶级", "")]
-    public Int32 ParentId { get => _ParentId; set { if (OnPropertyChanging("ParentId", value)) { _ParentId = value; OnPropertyChanged("ParentId"); } } }
+    public Int64 ParentId { get => _ParentId; set { if (OnPropertyChanging("ParentId", value)) { _ParentId = value; OnPropertyChanged("ParentId"); } } }
 
     private Int32 _SortOrder;
     /// <summary>排序</summary>
@@ -181,11 +181,11 @@ public partial class DeviceGroup
         {
             switch (name)
             {
-                case "Id": _Id = value.ToInt(); break;
+                case "Id": _Id = value.ToLong(); break;
                 case "Name": _Name = Convert.ToString(value); break;
                 case "Description": _Description = Convert.ToString(value); break;
                 case "Icon": _Icon = Convert.ToString(value); break;
-                case "ParentId": _ParentId = value.ToInt(); break;
+                case "ParentId": _ParentId = value.ToLong(); break;
                 case "SortOrder": _SortOrder = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "TraceId": _TraceId = Convert.ToString(value); break;
@@ -209,17 +209,11 @@ public partial class DeviceGroup
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static DeviceGroup? FindById(Int32 id)
+    public static DeviceGroup? FindById(Int64 id)
     {
         if (id < 0) return null;
 
-        // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
-
-        // 单对象缓存
-        return Meta.SingleCache[id];
-
-        //return Find(_.Id == id);
+        return Find(_.Id == id);
     }
 
     /// <summary>根据分组名称查找</summary>
@@ -229,26 +223,17 @@ public partial class DeviceGroup
     {
         if (name == null) return null;
 
-        // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Name.EqualIgnoreCase(name));
-
-        // 单对象缓存
-        return Meta.SingleCache.GetItemWithSlaveKey(name) as DeviceGroup;
-
-        //return Find(_.Name == name);
+        return Find(_.Name == name);
     }
 
     /// <summary>根据父分组、排序查找</summary>
     /// <param name="parentId">父分组</param>
     /// <param name="sortOrder">排序</param>
     /// <returns>实体列表</returns>
-    public static IList<DeviceGroup> FindAllByParentIdAndSortOrder(Int32 parentId, Int32 sortOrder)
+    public static IList<DeviceGroup> FindAllByParentIdAndSortOrder(Int64 parentId, Int32 sortOrder)
     {
         if (parentId < 0) return [];
         if (sortOrder < 0) return [];
-
-        // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ParentId == parentId && e.SortOrder == sortOrder);
 
         return FindAll(_.ParentId == parentId & _.SortOrder == sortOrder);
     }
@@ -259,22 +244,34 @@ public partial class DeviceGroup
     /// <param name="parentId">父分组。0=顶级</param>
     /// <param name="sortOrder">排序</param>
     /// <param name="enable">启用</param>
-    /// <param name="start">更新时间开始</param>
-    /// <param name="end">更新时间结束</param>
+    /// <param name="start">编号开始</param>
+    /// <param name="end">编号结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<DeviceGroup> Search(Int32 parentId, Int32 sortOrder, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<DeviceGroup> Search(Int64 parentId, Int32 sortOrder, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (parentId >= 0) exp &= _.ParentId == parentId;
         if (sortOrder >= 0) exp &= _.SortOrder == sortOrder;
         if (enable != null) exp &= _.Enable == enable;
-        exp &= _.UpdateTime.Between(start, end);
+        exp &= _.Id.Between(start, end, Meta.Factory.Snow);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
         return FindAll(exp, page);
+    }
+    #endregion
+
+    #region 数据清理
+    /// <summary>清理指定时间段内的数据</summary>
+    /// <param name="start">开始时间。未指定时清理小于指定时间的所有数据</param>
+    /// <param name="end">结束时间</param>
+    /// <param name="maximumRows">最大删除行数。清理历史数据时，避免一次性删除过多导致数据库IO跟不上，0表示所有</param>
+    /// <returns>清理行数</returns>
+    public static Int32 DeleteWith(DateTime start, DateTime end, Int32 maximumRows = 0)
+    {
+        return Delete(_.Id.Between(start, end, Meta.Factory.Snow), maximumRows);
     }
     #endregion
 
