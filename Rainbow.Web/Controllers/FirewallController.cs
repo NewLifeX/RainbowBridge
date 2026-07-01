@@ -54,7 +54,7 @@ public class FirewallController : ControllerBase
 
     /// <summary>设置规则生效时段</summary>
     [HttpPost("schedule/{id}")]
-    public ActionResult SetSchedule(Int64 id, [FromBody] ScheduleDto dto)
+    public ActionResult SetSchedule(Int32 id, [FromBody] ScheduleDto dto)
     {
         var rule = FirewallRule.FindById(id);
         if (rule == null) return NotFound(new { error = "规则不存在" });

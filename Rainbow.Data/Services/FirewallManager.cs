@@ -27,7 +27,7 @@ public class FirewallManager
     private TimerX _scheduleTimer;
 
     /// <summary>时段规则缓存：RuleId → (StartTime, EndTime, WeekDaysBitmask)</summary>
-    private readonly ConcurrentDictionary<Int64, (String StartTime, String EndTime, Int32 WeekDays)> _schedules = new();
+    private readonly ConcurrentDictionary<Int32, (String StartTime, String EndTime, Int32 WeekDays)> _schedules = new();
 
     private Int32 _scheduling;
     #endregion
@@ -47,7 +47,7 @@ public class FirewallManager
     /// <param name="startTime">开始时间（HH:mm）</param>
     /// <param name="endTime">结束时间（HH:mm）</param>
     /// <param name="weekDays">生效星期（位掩码：1=周一,2=周二,4=周三,8=周四,16=周五,32=周六,64=周日，127=每天）</param>
-    public void SetSchedule(Int64 ruleId, String startTime, String endTime, Int32 weekDays = 127)
+    public void SetSchedule(Int32 ruleId, String startTime, String endTime, Int32 weekDays = 127)
     {
         if (startTime.IsNullOrEmpty() || endTime.IsNullOrEmpty())
         {
@@ -61,7 +61,7 @@ public class FirewallManager
     }
 
     /// <summary>移除规则的时段设置</summary>
-    public void RemoveSchedule(Int64 ruleId)
+    public void RemoveSchedule(Int32 ruleId)
     {
         _schedules.TryRemove(ruleId, out _);
     }
@@ -131,7 +131,7 @@ public class FirewallManager
     }
 
     /// <summary>获取所有时段规则</summary>
-    public IReadOnlyDictionary<Int64, (String StartTime, String EndTime, Int32 WeekDays)> GetSchedules()
+    public IReadOnlyDictionary<Int32, (String StartTime, String EndTime, Int32 WeekDays)> GetSchedules()
         => _schedules;
     #endregion
 

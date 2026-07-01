@@ -52,7 +52,7 @@
         <Column Name="DeviceType" DataType="String" Description="设备种类。Phone/PC/Tablet/IoT/TV/Other" />
         <Column Name="Icon" DataType="String" Length="200" Description="图标。CSS类名或图标URL，如'fa-mobile'" />
         <Column Name="Vendor" DataType="String" Length="100" Description="厂商。通过MAC前缀识别的设备厂商" />
-        <Column Name="GroupId" DataType="Int64" Description="分组。关联DeviceGroup.Id，0=未分组" />
+        <Column Name="GroupId" DataType="Int32" Description="分组。关联DeviceGroup.Id，0=未分组" />
         <Column Name="GroupName" DataType="String" Description="分组名。冗余字段，方便列表展示" />
         <Column Name="FirstSeen" DataType="DateTime" Description="首次在线时间" />
         <Column Name="LastSeen" DataType="DateTime" Description="最后在线时间" />
@@ -81,7 +81,7 @@
     </Table>
     <Table Name="WanInterface" Description="WAN接口。多线路接入配置" Output=".">
       <Columns>
-        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Master="True" Length="20" Description="接口名称。如 eth0, ppp0" />
         <Column Name="Type" DataType="String" Length="20" Description="接入类型。DHCP/PPPoE/Static" />
         <Column Name="IPv4" DataType="String" Length="45" Description="IPv4地址" />
@@ -113,7 +113,7 @@
     </Table>
     <Table Name="PppoeAccount" Description="PPPoE账号。宽带拨号账号配置" Output=".">
       <Columns>
-        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="UserName" DataType="String" Length="100" Description="宽带账号" />
         <Column Name="Password" DataType="String" Length="100" Description="宽带密码" />
         <Column Name="InterfaceName" DataType="String" Master="True" Length="20" Description="物理网口。如 eth0" />
@@ -139,7 +139,7 @@
     </Table>
     <Table Name="DhcpPool" Description="DHCP地址池。IPv4/IPv6地址分配配置" Output=".">
       <Columns>
-        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Subnet" DataType="String" Master="True" Length="45" Description="子网地址。如 192.168.1.0" />
         <Column Name="Netmask" DataType="String" Length="45" Description="子网掩码。如 255.255.255.0" />
         <Column Name="RangeStart" DataType="String" Length="45" Description="地址池起始IP" />
@@ -165,11 +165,11 @@
     </Table>
     <Table Name="DeviceGroup" Description="设备分组。树形分组，支持家人/孩子/IoT等场景" Output=".">
       <Columns>
-        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Master="True" Description="分组名称" />
         <Column Name="Description" DataType="String" Length="200" Description="描述" />
         <Column Name="Icon" DataType="String" Length="200" Description="图标" />
-        <Column Name="ParentId" DataType="Int64" Description="父分组。0=顶级" />
+        <Column Name="ParentId" DataType="Int32" Description="父分组。0=顶级" />
         <Column Name="SortOrder" DataType="Int32" Description="排序" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="true" Description="启用" />
         <Column Name="TraceId" DataType="String" Description="链路" Category="扩展" Model="False" />
@@ -188,7 +188,7 @@
     </Table>
     <Table Name="DhcpBinding" Description="DHCP静态绑定。MAC绑定指定IP" Output=".">
       <Columns>
-        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="MacAddress" DataType="String" Master="True" Length="17" Description="MAC地址" />
         <Column Name="IpAddress" DataType="String" Length="45" Description="绑定IP" />
         <Column Name="HostName" DataType="String" Length="100" Description="主机名" />
@@ -208,7 +208,7 @@
     </Table>
     <Table Name="DnsBlacklist" Description="DNS黑名单。分类域名黑名单，内置+自定义" Output=".">
       <Columns>
-        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Domain" DataType="String" Master="True" Length="200" Description="域名/关键词" />
         <Column Name="MatchType" DataType="String" Length="20" Description="匹配方式。Exact/Wildcard/Regex/Keyword" />
         <Column Name="Category" DataType="String" Description="分类。Ad/Tracker/Malware/Adult/Custom" />
@@ -236,7 +236,7 @@
     </Table>
     <Table Name="DnsRule" Description="DNS规则。上游DNS/域名劫持/广告屏蔽" Output=".">
       <Columns>
-        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Domain" DataType="String" Master="True" Length="200" Description="域名/模式。如 example.com 或 *.example.com" />
         <Column Name="TargetIp" DataType="String" Length="45" Description="目标IP。劫持到的IP地址，或上游DNS服务器IP" />
         <Column Name="MatchType" DataType="String" Length="20" Description="匹配方式。Exact精确/Wildcard通配/Regex正则" />
@@ -260,7 +260,7 @@
     </Table>
     <Table Name="FirewallRule" Description="防火墙规则。iptables DNAT/SNAT/Filter" Output=".">
       <Columns>
-        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="RuleType" DataType="String" Length="20" Description="规则类型。DNAT/SNAT/Filter" />
         <Column Name="Protocol" DataType="String" Length="10" Description="协议。tcp/udp/both" />
         <Column Name="ExtPort" DataType="Int32" Description="外部端口" />
@@ -308,7 +308,7 @@
     </Table>
     <Table Name="ConfigSnapshot" Description="配置快照。系统配置文件备份记录" Output=".">
       <Columns>
-        <Column Name="Id" DataType="Int32" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="FileName" DataType="String" Master="True" Length="200" Description="文件名" />
         <Column Name="BackupPath" DataType="String" Length="500" Description="备份路径" />
         <Column Name="FileSize" DataType="Int64" Description="文件大小（字节）" />

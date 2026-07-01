@@ -23,13 +23,13 @@ namespace Rainbow.Entity;
 public partial class WanInterface
 {
     #region 属性
-    private Int64 _Id;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
-    [DataObjectField(true, false, false, 0)]
-    [BindColumn("Id", "编号", "", DataScale = "time")]
-    public Int64 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+    [DataObjectField(true, true, false, 0)]
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String? _Name;
     /// <summary>接口名称。如 eth0, ppp0</summary>
@@ -262,7 +262,7 @@ public partial class WanInterface
         {
             switch (name)
             {
-                case "Id": _Id = value.ToLong(); break;
+                case "Id": _Id = value.ToInt(); break;
                 case "Name": _Name = Convert.ToString(value); break;
                 case "Type": _Type = Convert.ToString(value); break;
                 case "IPv4": _IPv4 = Convert.ToString(value); break;
@@ -299,11 +299,17 @@ public partial class WanInterface
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static WanInterface? FindById(Int64 id)
+    public static WanInterface? FindById(Int32 id)
     {
         if (id < 0) return null;
 
-        return Find(_.Id == id);
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+
+        // 单对象缓存
+        return Meta.SingleCache[id];
+
+        //return Find(_.Id == id);
     }
 
     /// <summary>根据接口名称查找</summary>
@@ -313,7 +319,13 @@ public partial class WanInterface
     {
         if (name == null) return null;
 
-        return Find(_.Name == name);
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Name.EqualIgnoreCase(name));
+
+        // 单对象缓存
+        return Meta.SingleCache.GetItemWithSlaveKey(name) as WanInterface;
+
+        //return Find(_.Name == name);
     }
     #endregion
 
@@ -322,8 +334,8 @@ public partial class WanInterface
     /// <param name="isDefault">是否默认路由</param>
     /// <param name="isEnabled">是否启用</param>
     /// <param name="enable">启用</param>
-    /// <param name="start">编号开始</param>
-    /// <param name="end">编号结束</param>
+    /// <param name="start">更新时间开始</param>
+    /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
@@ -334,22 +346,10 @@ public partial class WanInterface
         if (isDefault != null) exp &= _.IsDefault == isDefault;
         if (isEnabled != null) exp &= _.IsEnabled == isEnabled;
         if (enable != null) exp &= _.Enable == enable;
-        exp &= _.Id.Between(start, end, Meta.Factory.Snow);
+        exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
         return FindAll(exp, page);
-    }
-    #endregion
-
-    #region 数据清理
-    /// <summary>清理指定时间段内的数据</summary>
-    /// <param name="start">开始时间。未指定时清理小于指定时间的所有数据</param>
-    /// <param name="end">结束时间</param>
-    /// <param name="maximumRows">最大删除行数。清理历史数据时，避免一次性删除过多导致数据库IO跟不上，0表示所有</param>
-    /// <returns>清理行数</returns>
-    public static Int32 DeleteWith(DateTime start, DateTime end, Int32 maximumRows = 0)
-    {
-        return Delete(_.Id.Between(start, end, Meta.Factory.Snow), maximumRows);
     }
     #endregion
 

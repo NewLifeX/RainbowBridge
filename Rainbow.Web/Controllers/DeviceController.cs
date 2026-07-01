@@ -181,7 +181,7 @@ public class DeviceController : ControllerBase
 
     /// <summary>按分组批量拉黑设备</summary>
     [HttpPost("group-block/{groupId}")]
-    public ActionResult BlockGroup(Int64 groupId)
+    public ActionResult BlockGroup(Int32 groupId)
     {
         var devices = Device.FindAll(Device._.GroupId == groupId & Device._.IsBlocked == false);
         var count = 0;
@@ -197,7 +197,7 @@ public class DeviceController : ControllerBase
 
     /// <summary>按分组批量解封设备</summary>
     [HttpPost("group-unblock/{groupId}")]
-    public ActionResult UnblockGroup(Int64 groupId)
+    public ActionResult UnblockGroup(Int32 groupId)
     {
         var devices = Device.FindAll(Device._.GroupId == groupId & Device._.IsBlocked == true);
         var count = 0;
