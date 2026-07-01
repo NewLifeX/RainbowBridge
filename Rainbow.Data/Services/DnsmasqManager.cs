@@ -14,21 +14,28 @@ public class DnsmasqManager
 
     /// <summary>配置文件备份器</summary>
     public ConfigBackup Backup { get; set; }
+
+    /// <summary>租约历史追踪器（SQLite 持久化）</summary>
+    public LeaseTracker LeaseTracker { get; set; }
     #endregion
 
     #region 构造
     /// <summary>实例化 Dnsmasq 管理器</summary>
-    public DnsmasqManager(ShellExecutor shell = null, ConfigBackup backup = null)
+    public DnsmasqManager(ShellExecutor shell = null, ConfigBackup backup = null, LeaseTracker leaseTracker = null)
     {
         Shell = shell;
         Backup = backup;
+        LeaseTracker = leaseTracker;
     }
     #endregion
 
     #region DHCP 方法
-    /// <summary>获取在线设备租约列表（解析 dnsmasq.leases）</summary>
+    /// <summary>获取在线设备租约列表（优先从 SQLite 历史读取）</summary>
     public async Task<List<DeviceLease>> GetLeasesAsync()
     {
+        if (LeaseTracker != null)
+            return await Task.FromResult(LeaseTracker.GetAllDevices());
+
         return [];
     }
 

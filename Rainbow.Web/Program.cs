@@ -51,6 +51,7 @@ services.AddSingleton<WanManager>();
 services.AddSingleton<PppManager>();
 services.AddSingleton<DnsmasqManager>();
 services.AddSingleton<FirewallManager>();
+services.AddSingleton<LeaseTracker>();
 
 // 启用接口响应压缩
 services.AddResponseCompression();
