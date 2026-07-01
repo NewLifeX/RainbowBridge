@@ -20,9 +20,23 @@ public class SystemController : ControllerBase
 
     /// <summary>获取系统实时统计</summary>
     [HttpGet("stats")]
-    public IActionResult GetStats()
+    public async Task<IActionResult> GetStats()
     {
         var sysInfo = _monitor.GetSystemInfo();
+        var netStats = await _monitor.GetNetworkStatsAsync();
+
+        // 汇总所有非 lo 接口的流量速率
+        var totalRx = 0L;
+        var totalTx = 0L;
+        foreach (var ns in netStats)
+        {
+            if (ns.InterfaceName != "lo")
+            {
+                totalRx += ns.RxSpeed;
+                totalTx += ns.TxSpeed;
+            }
+        }
+
         return Ok(new
         {
             cpuUsage = sysInfo.CpuUsage,
@@ -32,9 +46,27 @@ public class SystemController : ControllerBase
             connectionCount = sysInfo.ConnectionCount,
             memoryTotal = sysInfo.MemoryTotal,
             memoryUsed = sysInfo.MemoryUsed,
-            rxSpeed = 0L,
-            txSpeed = 0L
+            rxSpeed = totalRx,
+            txSpeed = totalTx
         });
+    }
+
+    /// <summary>获取各网口流量速率</summary>
+    [HttpGet("traffic")]
+    public async Task<IActionResult> GetTraffic()
+    {
+        var netStats = await _monitor.GetNetworkStatsAsync();
+        var result = netStats
+            .Where(n => n.InterfaceName != "lo")
+            .Select(n => new
+            {
+                name = n.InterfaceName,
+                rxSpeed = n.RxSpeed,
+                txSpeed = n.TxSpeed,
+                rxBytes = n.RxBytes,
+                txBytes = n.TxBytes
+            });
+        return Ok(result);
     }
 
     /// <summary>获取系统基本信息</summary>

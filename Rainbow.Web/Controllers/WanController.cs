@@ -10,19 +10,44 @@ namespace Rainbow.Web.Controllers;
 public class WanController : ControllerBase
 {
     private readonly WanManager _wanManager;
+    private readonly MonitorCollector _monitor;
 
     /// <summary>实例化</summary>
-    public WanController(WanManager wanManager)
+    public WanController(WanManager wanManager, MonitorCollector monitor)
     {
         _wanManager = wanManager;
+        _monitor = monitor;
     }
 
-    /// <summary>获取所有 WAN 口</summary>
+    /// <summary>获取所有 WAN 口及其实时速率</summary>
     [HttpGet]
-    public ActionResult<IList<WanInterface>> GetWanInterfaces()
+    public async Task<ActionResult> GetWanInterfaces()
     {
         var list = WanInterface.FindAllWithCache();
-        return Ok(list);
+        var netStats = await _monitor.GetNetworkStatsAsync();
+
+        var result = list.Select(wan =>
+        {
+            var stats = netStats.FirstOrDefault(n => n.InterfaceName == wan.Name);
+            return new
+            {
+                wan.Id,
+                wan.Name,
+                wan.Type,
+                ipv4 = wan.IPv4,
+                ipv6 = wan.IPv6,
+                wan.Gateway,
+                wan.Weight,
+                wan.RouteTable,
+                wan.IsDefault,
+                wan.IsEnabled,
+                rxSpeed = stats?.RxSpeed ?? wan.RxSpeed,
+                txSpeed = stats?.TxSpeed ?? wan.TxSpeed,
+                totalRx = stats?.RxBytes ?? wan.TotalRx,
+                totalTx = stats?.TxBytes ?? wan.TotalTx
+            };
+        });
+        return Ok(result);
     }
 
     /// <summary>添加 WAN 口</summary>
