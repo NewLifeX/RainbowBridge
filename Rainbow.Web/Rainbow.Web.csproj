@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <AssemblyTitle>彩虹桥管理后台</AssemblyTitle>
-    <Description>Rainbow 家庭软路由 Web 管理平台，基于 NewLife.Cube 魔方框架，提供实时监控、PPPoE 拨号、DHCP/DNS、防火墙、上网防沉迷等功能</Description>
+    <AssemblyTitle>彩虹桥API后端</AssemblyTitle>
+    <Description>Rainbow 家庭软路由 Web 管理平台 API，React 前后端分离，XCode 数据层驱动</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2026 NewLife</Copyright>
     <VersionPrefix>1.0</VersionPrefix>
@@ -21,8 +21,7 @@
 
   <ItemGroup>
     <PackageReference Include="NewLife.Core" Version="11.17.2026.701" />
-    <PackageReference Include="NewLife.Cube.Core" Version="6.10.2026.404" />
-    <PackageReference Include="NewLife.Remoting" Version="3.7.2026.607" />
+
     <PackageReference Include="NewLife.Stardust.Extensions" Version="3.8.2026.601" />
   </ItemGroup>
 

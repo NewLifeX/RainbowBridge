@@ -1,0 +1,250 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<EntityModel xmlns:xs="http://www.w3.org/2001/XMLSchema-instance" xs:schemaLocation="https://newlifex.com https://newlifex.com/Model202509.xsd" Document="https://newlifex.com/xcode/model" ModelVersion="2.0.2026.130" xmlns="https://newlifex.com/Model202509.xsd">
+  <Option>
+    <!--类名模板。其中{name}替换为Table.Name，如{name}Model/I{name}Dto等-->
+    <ClassNameTemplate />
+    <!--显示名模板。其中{displayName}替换为Table.DisplayName-->
+    <DisplayNameTemplate />
+    <!--基类。可能包含基类和接口，其中{name}替换为Table.Name-->
+    <BaseClass>Entity</BaseClass>
+    <!--命名空间-->
+    <Namespace>Rainbow.Entity</Namespace>
+    <!--引用命名空间-->
+    <ExtendNameSpace />
+    <!--输出目录-->
+    <Output>.\</Output>
+    <!--是否使用中文文件名。默认false-->
+    <ChineseFileName>True</ChineseFileName>
+    <!--用于生成Copy函数的参数类型。例如{name}或I{name}-->
+    <ModelNameForCopy />
+    <!--带有索引器。实现IModel接口-->
+    <HasIModel>False</HasIModel>
+    <!--可为null上下文。生成String?等-->
+    <Nullable>True</Nullable>
+    <!--数据库连接名-->
+    <ConnName>Rainbow</ConnName>
+    <!--模型类模版。设置后生成模型类，用于接口数据传输，例如{name}Model-->
+    <ModelClass />
+    <!--模型类输出目录。默认当前目录的Models子目录-->
+    <ModelsOutput>..\Models\</ModelsOutput>
+    <!--模型接口模版。设置后生成模型接口，用于约束模型类和实体类，例如I{name}-->
+    <ModelInterface />
+    <!--模型接口输出目录。默认当前目录的Interfaces子目录-->
+    <InterfacesOutput>.\Interfaces\</InterfacesOutput>
+    <!--用户实体转为模型类的模型类。例如{name}或{name}DTO-->
+    <ModelNameForToModel />
+    <!--命名格式。Default/Upper/Lower/Underline-->
+    <NameFormat>Default</NameFormat>
+    <!--魔方区域显示名-->
+    <DisplayName>彩虹桥</DisplayName>
+    <!--魔方控制器输出目录-->
+    <CubeOutput />
+  </Option>
+  <Tables>
+    <Table Name="Device" Description="设备。记录所有DHCP设备，含在线和历史" Output=".">
+      <Columns>
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="MacAddress" DataType="String" Master="True" Length="17" Description="MAC地址。格式 AA:BB:CC:DD:EE:FF" />
+        <Column Name="IpAddress" DataType="String" Length="45" Description="IPv4/IPv6地址" />
+        <Column Name="HostName" DataType="String" Length="100" Description="主机名。DHCP上报的主机名" />
+        <Column Name="Alias" DataType="String" Length="100" Description="别名。用户自定义备注名称" />
+        <Column Name="Vendor" DataType="String" Length="100" Description="厂商。通过MAC前缀识别的设备厂商" />
+        <Column Name="FirstSeen" DataType="DateTime" Description="首次在线时间" />
+        <Column Name="LastSeen" DataType="DateTime" Description="最后在线时间" />
+        <Column Name="IsOnline" DataType="Boolean" DefaultValue="false" Description="是否在线" />
+        <Column Name="IsBlocked" DataType="Boolean" DefaultValue="false" Description="是否拉黑。拉黑后DHCP不分发IP，iptables DROP全部流量" />
+        <Column Name="DailyOnlineSeconds" DataType="Int64" Description="今日在线秒数" />
+        <Column Name="DailyTrafficBytes" DataType="Int64" Description="今日流量（字节）" />
+        <Column Name="GroupName" DataType="String" Description="分组。家长/孩子/IoT等" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="true" Description="启用" />
+        <Column Name="TraceId" DataType="String" Description="链路" Category="扩展" Model="False" />
+        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" Model="False" />
+        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" Model="False" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" Model="False" />
+        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" Model="False" />
+        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" Model="False" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" Model="False" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="MacAddress" Unique="True" />
+        <Index Columns="IsOnline,LastSeen" />
+        <Index Columns="IsBlocked" />
+        <Index Columns="GroupName" />
+      </Indexes>
+    </Table>
+    <Table Name="WanInterface" Description="WAN接口。多线路接入配置" Output=".">
+      <Columns>
+        <Column Name="Id" DataType="Int32" PrimaryKey="True" Description="编号" />
+        <Column Name="Name" DataType="String" Master="True" Length="20" Description="接口名称。如 eth0, ppp0" />
+        <Column Name="Type" DataType="String" Length="20" Description="接入类型。DHCP/PPPoE/Static" />
+        <Column Name="IPv4" DataType="String" Length="45" Description="IPv4地址" />
+        <Column Name="IPv6" DataType="String" Length="45" Description="IPv6地址" />
+        <Column Name="Gateway" DataType="String" Length="45" Description="网关地址" />
+        <Column Name="Netmask" DataType="String" Length="45" Description="子网掩码" />
+        <Column Name="Weight" DataType="Int32" Description="负载均衡权重。数值越大流量越多" />
+        <Column Name="RouteTable" DataType="Int32" Description="路由表编号。如 100, 200" />
+        <Column Name="IsDefault" DataType="Boolean" DefaultValue="false" Description="是否默认路由" />
+        <Column Name="IsEnabled" DataType="Boolean" DefaultValue="true" Description="是否启用" />
+        <Column Name="RxSpeed" DataType="Int64" Description="当前下载速率（字节/秒）" />
+        <Column Name="TxSpeed" DataType="Int64" Description="当前上传速率（字节/秒）" />
+        <Column Name="TotalRx" DataType="Int64" Description="累计下载流量（字节）" />
+        <Column Name="TotalTx" DataType="Int64" Description="累计上传流量（字节）" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="true" Description="启用" />
+        <Column Name="TraceId" DataType="String" Description="链路" Category="扩展" Model="False" />
+        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" Model="False" />
+        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" Model="False" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" Model="False" />
+        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" Model="False" />
+        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" Model="False" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" Model="False" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="Name" Unique="True" />
+        <Index Columns="IsEnabled,IsDefault" />
+      </Indexes>
+    </Table>
+    <Table Name="PppoeAccount" Description="PPPoE账号。宽带拨号账号配置" Output=".">
+      <Columns>
+        <Column Name="Id" DataType="Int32" PrimaryKey="True" Description="编号" />
+        <Column Name="UserName" DataType="String" Length="100" Description="宽带账号" />
+        <Column Name="Password" DataType="String" Length="100" Description="宽带密码" />
+        <Column Name="InterfaceName" DataType="String" Master="True" Length="20" Description="物理网口。如 eth0" />
+        <Column Name="ServiceName" DataType="String" Length="100" Description="服务名。ISP提供的服务名，可选" />
+        <Column Name="AutoReconnect" DataType="Boolean" DefaultValue="true" Description="自动重拨。断线后自动重连" />
+        <Column Name="ReconnectDelay" DataType="Int32" Description="重拨间隔（秒）。默认30" />
+        <Column Name="IsConnected" DataType="Boolean" DefaultValue="false" Description="是否已连接" />
+        <Column Name="PublicIp" DataType="String" Length="45" Description="公网IP。拨号成功后获取的IP" />
+        <Column Name="ConnectedTime" DataType="DateTime" Description="最近连接时间" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="true" Description="启用" />
+        <Column Name="TraceId" DataType="String" Description="链路" Category="扩展" Model="False" />
+        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" Model="False" />
+        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" Model="False" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" Model="False" />
+        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" Model="False" />
+        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" Model="False" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" Model="False" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="InterfaceName" Unique="True" />
+      </Indexes>
+    </Table>
+    <Table Name="DhcpPool" Description="DHCP地址池。IPv4/IPv6地址分配配置" Output=".">
+      <Columns>
+        <Column Name="Id" DataType="Int32" PrimaryKey="True" Description="编号" />
+        <Column Name="Subnet" DataType="String" Master="True" Length="45" Description="子网地址。如 192.168.1.0" />
+        <Column Name="Netmask" DataType="String" Length="45" Description="子网掩码。如 255.255.255.0" />
+        <Column Name="RangeStart" DataType="String" Length="45" Description="地址池起始IP" />
+        <Column Name="RangeEnd" DataType="String" Length="45" Description="地址池结束IP" />
+        <Column Name="Gateway" DataType="String" Length="45" Description="默认网关" />
+        <Column Name="LeaseTime" DataType="Int32" Description="租约时间（秒）。默认86400" />
+        <Column Name="DnsServers" DataType="String" Length="500" Description="DNS服务器（逗号分隔）" />
+        <Column Name="InterfaceName" DataType="String" Length="20" Description="绑定接口。如 eth0" />
+        <Column Name="IsEnabled" DataType="Boolean" DefaultValue="true" Description="是否启用" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="true" Description="启用" />
+        <Column Name="TraceId" DataType="String" Description="链路" Category="扩展" Model="False" />
+        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" Model="False" />
+        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" Model="False" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" Model="False" />
+        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" Model="False" />
+        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" Model="False" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" Model="False" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="Subnet" Unique="True" />
+      </Indexes>
+    </Table>
+    <Table Name="DnsRule" Description="DNS规则。上游DNS/域名劫持/广告屏蔽" Output=".">
+      <Columns>
+        <Column Name="Id" DataType="Int32" PrimaryKey="True" Description="编号" />
+        <Column Name="Domain" DataType="String" Master="True" Length="200" Description="域名。如 example.com" />
+        <Column Name="TargetIp" DataType="String" Length="45" Description="目标IP。劫持到的IP地址" />
+        <Column Name="RuleType" DataType="String" Length="20" Description="规则类型。Upstream/Override/Block" />
+        <Column Name="IsEnabled" DataType="Boolean" DefaultValue="true" Description="是否启用" />
+        <Column Name="SortOrder" DataType="Int32" Description="排序。越小越优先" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="true" Description="启用" />
+        <Column Name="TraceId" DataType="String" Description="链路" Category="扩展" Model="False" />
+        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" Model="False" />
+        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" Model="False" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" Model="False" />
+        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" Model="False" />
+        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" Model="False" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" Model="False" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="Domain,RuleType" />
+        <Index Columns="RuleType,IsEnabled" />
+      </Indexes>
+    </Table>
+    <Table Name="FirewallRule" Description="防火墙规则。iptables DNAT/SNAT/Filter" Output=".">
+      <Columns>
+        <Column Name="Id" DataType="Int32" PrimaryKey="True" Description="编号" />
+        <Column Name="RuleType" DataType="String" Length="20" Description="规则类型。DNAT/SNAT/Filter" />
+        <Column Name="Protocol" DataType="String" Length="10" Description="协议。tcp/udp/both" />
+        <Column Name="ExtPort" DataType="Int32" Description="外部端口" />
+        <Column Name="IntIp" DataType="String" Length="45" Description="内网IP" />
+        <Column Name="IntPort" DataType="Int32" Description="内网端口" />
+        <Column Name="InterfaceName" DataType="String" Length="20" Description="绑定接口。如 eth0" />
+        <Column Name="IsEnabled" DataType="Boolean" DefaultValue="true" Description="是否启用" />
+        <Column Name="SortOrder" DataType="Int32" Description="排序。越小越优先" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="true" Description="启用" />
+        <Column Name="TraceId" DataType="String" Description="链路" Category="扩展" Model="False" />
+        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" Model="False" />
+        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" Model="False" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" Model="False" />
+        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" Model="False" />
+        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" Model="False" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" Model="False" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="RuleType,IsEnabled" />
+        <Index Columns="ExtPort,IntPort" />
+      </Indexes>
+    </Table>
+    <Table Name="NetworkLog" Description="网络日志。记录所有Shell命令执行和关键操作" Output=".">
+      <Columns>
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Action" DataType="String" Description="操作类型。如 PppoeConnect/FirewallAdd/DeviceBlock" />
+        <Column Name="Command" DataType="String" Length="200" Description="执行的命令" />
+        <Column Name="Arguments" DataType="String" Length="1000" Description="命令参数" />
+        <Column Name="ExitCode" DataType="Int32" Description="退出码。0成功" />
+        <Column Name="Stdout" DataType="String" Length="-1" Description="标准输出" />
+        <Column Name="Stderr" DataType="String" Length="-1" Description="标准错误" />
+        <Column Name="ElapsedMs" DataType="Int32" Description="耗时（毫秒）" />
+        <Column Name="Success" DataType="Boolean" DefaultValue="false" Description="是否成功" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="true" Description="启用" />
+        <Column Name="TraceId" DataType="String" Description="链路" Category="扩展" Model="False" />
+        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" Model="False" />
+        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" Model="False" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" Model="False" />
+      </Columns>
+      <Indexes>
+        <Index Columns="Action,CreateTime" />
+        <Index Columns="Success,CreateTime" />
+      </Indexes>
+    </Table>
+    <Table Name="ConfigSnapshot" Description="配置快照。系统配置文件备份记录" Output=".">
+      <Columns>
+        <Column Name="Id" DataType="Int32" PrimaryKey="True" Description="编号" />
+        <Column Name="FileName" DataType="String" Master="True" Length="200" Description="文件名" />
+        <Column Name="BackupPath" DataType="String" Length="500" Description="备份路径" />
+        <Column Name="FileSize" DataType="Int64" Description="文件大小（字节）" />
+        <Column Name="SourcePath" DataType="String" Length="500" Description="源文件路径" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="true" Description="启用" />
+        <Column Name="TraceId" DataType="String" Description="链路" Category="扩展" Model="False" />
+        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" Model="False" />
+        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" Model="False" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" Model="False" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="FileName,CreateTime" />
+      </Indexes>
+    </Table>
+  </Tables>
+</EntityModel>
