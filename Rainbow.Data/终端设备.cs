@@ -13,15 +13,17 @@ using XCode.DataAccessLayer;
 
 namespace Rainbow.Entity;
 
-/// <summary>设备。记录所有DHCP设备，含在线和历史</summary>
+/// <summary>终端设备。记录所有DHCP设备，含在线和历史，支持分组和策略</summary>
 [Serializable]
 [DataObject]
-[Description("设备。记录所有DHCP设备，含在线和历史")]
+[Description("终端设备。记录所有DHCP设备，含在线和历史，支持分组和策略")]
 [BindIndex("IU_Device_MacAddress", true, "MacAddress")]
 [BindIndex("IX_Device_IsOnline_LastSeen", false, "IsOnline,LastSeen")]
 [BindIndex("IX_Device_IsBlocked", false, "IsBlocked")]
-[BindIndex("IX_Device_GroupName", false, "GroupName")]
-[BindTable("Device", Description = "设备。记录所有DHCP设备，含在线和历史", ConnName = "Rainbow", DbType = DatabaseType.None)]
+[BindIndex("IX_Device_OwnerName", false, "OwnerName")]
+[BindIndex("IX_Device_GroupId", false, "GroupId")]
+[BindIndex("IX_Device_DeviceType", false, "DeviceType")]
+[BindTable("Device", Description = "终端设备。记录所有DHCP设备，含在线和历史，支持分组和策略", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class Device
 {
     #region 属性
@@ -58,12 +60,36 @@ public partial class Device
     public String? HostName { get => _HostName; set { if (OnPropertyChanging("HostName", value)) { _HostName = value; OnPropertyChanged("HostName"); } } }
 
     private String? _Alias;
-    /// <summary>别名。用户自定义备注名称</summary>
-    [DisplayName("别名")]
-    [Description("别名。用户自定义备注名称")]
+    /// <summary>中文名。用户自定义的设备名称，如'小明的手机'</summary>
+    [DisplayName("中文名")]
+    [Description("中文名。用户自定义的设备名称，如'小明的手机'")]
     [DataObjectField(false, false, true, 100)]
-    [BindColumn("Alias", "别名。用户自定义备注名称", "")]
+    [BindColumn("Alias", "中文名。用户自定义的设备名称，如'小明的手机'", "")]
     public String? Alias { get => _Alias; set { if (OnPropertyChanging("Alias", value)) { _Alias = value; OnPropertyChanged("Alias"); } } }
+
+    private String? _OwnerName;
+    /// <summary>所属人。设备归属的用户姓名，一人可有多台终端</summary>
+    [DisplayName("所属人")]
+    [Description("所属人。设备归属的用户姓名，一人可有多台终端")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("OwnerName", "所属人。设备归属的用户姓名，一人可有多台终端", "")]
+    public String? OwnerName { get => _OwnerName; set { if (OnPropertyChanging("OwnerName", value)) { _OwnerName = value; OnPropertyChanged("OwnerName"); } } }
+
+    private String? _DeviceType;
+    /// <summary>设备种类。Phone/PC/Tablet/IoT/TV/Other</summary>
+    [DisplayName("设备种类")]
+    [Description("设备种类。Phone/PC/Tablet/IoT/TV/Other")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("DeviceType", "设备种类。Phone/PC/Tablet/IoT/TV/Other", "")]
+    public String? DeviceType { get => _DeviceType; set { if (OnPropertyChanging("DeviceType", value)) { _DeviceType = value; OnPropertyChanged("DeviceType"); } } }
+
+    private String? _Icon;
+    /// <summary>图标。CSS类名或图标URL，如'fa-mobile'</summary>
+    [DisplayName("图标")]
+    [Description("图标。CSS类名或图标URL，如'fa-mobile'")]
+    [DataObjectField(false, false, true, 200)]
+    [BindColumn("Icon", "图标。CSS类名或图标URL，如'fa-mobile'", "")]
+    public String? Icon { get => _Icon; set { if (OnPropertyChanging("Icon", value)) { _Icon = value; OnPropertyChanged("Icon"); } } }
 
     private String? _Vendor;
     /// <summary>厂商。通过MAC前缀识别的设备厂商</summary>
@@ -72,6 +98,22 @@ public partial class Device
     [DataObjectField(false, false, true, 100)]
     [BindColumn("Vendor", "厂商。通过MAC前缀识别的设备厂商", "")]
     public String? Vendor { get => _Vendor; set { if (OnPropertyChanging("Vendor", value)) { _Vendor = value; OnPropertyChanged("Vendor"); } } }
+
+    private Int32 _GroupId;
+    /// <summary>分组。关联DeviceGroup.Id，0=未分组</summary>
+    [DisplayName("分组")]
+    [Description("分组。关联DeviceGroup.Id，0=未分组")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("GroupId", "分组。关联DeviceGroup.Id，0=未分组", "")]
+    public Int32 GroupId { get => _GroupId; set { if (OnPropertyChanging("GroupId", value)) { _GroupId = value; OnPropertyChanged("GroupId"); } } }
+
+    private String? _GroupName;
+    /// <summary>分组名。冗余字段，方便列表展示</summary>
+    [DisplayName("分组名")]
+    [Description("分组名。冗余字段，方便列表展示")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("GroupName", "分组名。冗余字段，方便列表展示", "")]
+    public String? GroupName { get => _GroupName; set { if (OnPropertyChanging("GroupName", value)) { _GroupName = value; OnPropertyChanged("GroupName"); } } }
 
     private DateTime _FirstSeen;
     /// <summary>首次在线时间</summary>
@@ -120,14 +162,6 @@ public partial class Device
     [DataObjectField(false, false, false, 0)]
     [BindColumn("DailyTrafficBytes", "今日流量（字节）", "")]
     public Int64 DailyTrafficBytes { get => _DailyTrafficBytes; set { if (OnPropertyChanging("DailyTrafficBytes", value)) { _DailyTrafficBytes = value; OnPropertyChanged("DailyTrafficBytes"); } } }
-
-    private String? _GroupName;
-    /// <summary>分组。家长/孩子/IoT等</summary>
-    [DisplayName("分组")]
-    [Description("分组。家长/孩子/IoT等")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("GroupName", "分组。家长/孩子/IoT等", "")]
-    public String? GroupName { get => _GroupName; set { if (OnPropertyChanging("GroupName", value)) { _GroupName = value; OnPropertyChanged("GroupName"); } } }
 
     private Boolean _Enable;
     /// <summary>启用</summary>
@@ -223,14 +257,18 @@ public partial class Device
             "IpAddress" => _IpAddress,
             "HostName" => _HostName,
             "Alias" => _Alias,
+            "OwnerName" => _OwnerName,
+            "DeviceType" => _DeviceType,
+            "Icon" => _Icon,
             "Vendor" => _Vendor,
+            "GroupId" => _GroupId,
+            "GroupName" => _GroupName,
             "FirstSeen" => _FirstSeen,
             "LastSeen" => _LastSeen,
             "IsOnline" => _IsOnline,
             "IsBlocked" => _IsBlocked,
             "DailyOnlineSeconds" => _DailyOnlineSeconds,
             "DailyTrafficBytes" => _DailyTrafficBytes,
-            "GroupName" => _GroupName,
             "Enable" => _Enable,
             "TraceId" => _TraceId,
             "CreateUserID" => _CreateUserID,
@@ -251,14 +289,18 @@ public partial class Device
                 case "IpAddress": _IpAddress = Convert.ToString(value); break;
                 case "HostName": _HostName = Convert.ToString(value); break;
                 case "Alias": _Alias = Convert.ToString(value); break;
+                case "OwnerName": _OwnerName = Convert.ToString(value); break;
+                case "DeviceType": _DeviceType = Convert.ToString(value); break;
+                case "Icon": _Icon = Convert.ToString(value); break;
                 case "Vendor": _Vendor = Convert.ToString(value); break;
+                case "GroupId": _GroupId = value.ToInt(); break;
+                case "GroupName": _GroupName = Convert.ToString(value); break;
                 case "FirstSeen": _FirstSeen = value.ToDateTime(); break;
                 case "LastSeen": _LastSeen = value.ToDateTime(); break;
                 case "IsOnline": _IsOnline = value.ToBoolean(); break;
                 case "IsBlocked": _IsBlocked = value.ToBoolean(); break;
                 case "DailyOnlineSeconds": _DailyOnlineSeconds = value.ToLong(); break;
                 case "DailyTrafficBytes": _DailyTrafficBytes = value.ToLong(); break;
-                case "GroupName": _GroupName = Convert.ToString(value); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "TraceId": _TraceId = Convert.ToString(value); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
@@ -298,36 +340,60 @@ public partial class Device
         return Find(_.MacAddress == macAddress);
     }
 
-    /// <summary>根据分组查找</summary>
-    /// <param name="groupName">分组</param>
+    /// <summary>根据所属人查找</summary>
+    /// <param name="ownerName">所属人</param>
     /// <returns>实体列表</returns>
-    public static IList<Device> FindAllByGroupName(String? groupName)
+    public static IList<Device> FindAllByOwnerName(String? ownerName)
     {
-        if (groupName == null) return [];
+        if (ownerName == null) return [];
 
-        return FindAll(_.GroupName == groupName);
+        return FindAll(_.OwnerName == ownerName);
+    }
+
+    /// <summary>根据分组查找</summary>
+    /// <param name="groupId">分组</param>
+    /// <returns>实体列表</returns>
+    public static IList<Device> FindAllByGroupId(Int32 groupId)
+    {
+        if (groupId < 0) return [];
+
+        return FindAll(_.GroupId == groupId);
+    }
+
+    /// <summary>根据设备种类查找</summary>
+    /// <param name="deviceType">设备种类</param>
+    /// <returns>实体列表</returns>
+    public static IList<Device> FindAllByDeviceType(String? deviceType)
+    {
+        if (deviceType == null) return [];
+
+        return FindAll(_.DeviceType == deviceType);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
+    /// <param name="ownerName">所属人。设备归属的用户姓名，一人可有多台终端</param>
+    /// <param name="deviceType">设备种类。Phone/PC/Tablet/IoT/TV/Other</param>
+    /// <param name="groupId">分组。关联DeviceGroup.Id，0=未分组</param>
     /// <param name="lastSeen">最后在线时间</param>
     /// <param name="isOnline">是否在线</param>
     /// <param name="isBlocked">是否拉黑。拉黑后DHCP不分发IP，iptables DROP全部流量</param>
-    /// <param name="groupName">分组。家长/孩子/IoT等</param>
     /// <param name="enable">启用</param>
     /// <param name="start">编号开始</param>
     /// <param name="end">编号结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<Device> Search(DateTime lastSeen, Boolean? isOnline, Boolean? isBlocked, String? groupName, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<Device> Search(String? ownerName, String? deviceType, Int32 groupId, DateTime lastSeen, Boolean? isOnline, Boolean? isBlocked, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
+        if (!ownerName.IsNullOrEmpty()) exp &= _.OwnerName == ownerName;
+        if (!deviceType.IsNullOrEmpty()) exp &= _.DeviceType == deviceType;
+        if (groupId >= 0) exp &= _.GroupId == groupId;
         if (isOnline != null) exp &= _.IsOnline == isOnline;
         if (isBlocked != null) exp &= _.IsBlocked == isBlocked;
-        if (!groupName.IsNullOrEmpty()) exp &= _.GroupName == groupName;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.Id.Between(start, end, Meta.Factory.Snow);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -349,7 +415,7 @@ public partial class Device
     #endregion
 
     #region 字段名
-    /// <summary>取得设备字段信息的快捷方式</summary>
+    /// <summary>取得终端设备字段信息的快捷方式</summary>
     public partial class _
     {
         /// <summary>编号</summary>
@@ -364,11 +430,26 @@ public partial class Device
         /// <summary>主机名。DHCP上报的主机名</summary>
         public static readonly Field HostName = FindByName("HostName");
 
-        /// <summary>别名。用户自定义备注名称</summary>
+        /// <summary>中文名。用户自定义的设备名称，如'小明的手机'</summary>
         public static readonly Field Alias = FindByName("Alias");
+
+        /// <summary>所属人。设备归属的用户姓名，一人可有多台终端</summary>
+        public static readonly Field OwnerName = FindByName("OwnerName");
+
+        /// <summary>设备种类。Phone/PC/Tablet/IoT/TV/Other</summary>
+        public static readonly Field DeviceType = FindByName("DeviceType");
+
+        /// <summary>图标。CSS类名或图标URL，如'fa-mobile'</summary>
+        public static readonly Field Icon = FindByName("Icon");
 
         /// <summary>厂商。通过MAC前缀识别的设备厂商</summary>
         public static readonly Field Vendor = FindByName("Vendor");
+
+        /// <summary>分组。关联DeviceGroup.Id，0=未分组</summary>
+        public static readonly Field GroupId = FindByName("GroupId");
+
+        /// <summary>分组名。冗余字段，方便列表展示</summary>
+        public static readonly Field GroupName = FindByName("GroupName");
 
         /// <summary>首次在线时间</summary>
         public static readonly Field FirstSeen = FindByName("FirstSeen");
@@ -387,9 +468,6 @@ public partial class Device
 
         /// <summary>今日流量（字节）</summary>
         public static readonly Field DailyTrafficBytes = FindByName("DailyTrafficBytes");
-
-        /// <summary>分组。家长/孩子/IoT等</summary>
-        public static readonly Field GroupName = FindByName("GroupName");
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
@@ -421,7 +499,7 @@ public partial class Device
         static Field FindByName(String name) => Meta.Table.FindByName(name)!;
     }
 
-    /// <summary>取得设备字段名称的快捷方式</summary>
+    /// <summary>取得终端设备字段名称的快捷方式</summary>
     public partial class __
     {
         /// <summary>编号</summary>
@@ -436,11 +514,26 @@ public partial class Device
         /// <summary>主机名。DHCP上报的主机名</summary>
         public const String HostName = "HostName";
 
-        /// <summary>别名。用户自定义备注名称</summary>
+        /// <summary>中文名。用户自定义的设备名称，如'小明的手机'</summary>
         public const String Alias = "Alias";
+
+        /// <summary>所属人。设备归属的用户姓名，一人可有多台终端</summary>
+        public const String OwnerName = "OwnerName";
+
+        /// <summary>设备种类。Phone/PC/Tablet/IoT/TV/Other</summary>
+        public const String DeviceType = "DeviceType";
+
+        /// <summary>图标。CSS类名或图标URL，如'fa-mobile'</summary>
+        public const String Icon = "Icon";
 
         /// <summary>厂商。通过MAC前缀识别的设备厂商</summary>
         public const String Vendor = "Vendor";
+
+        /// <summary>分组。关联DeviceGroup.Id，0=未分组</summary>
+        public const String GroupId = "GroupId";
+
+        /// <summary>分组名。冗余字段，方便列表展示</summary>
+        public const String GroupName = "GroupName";
 
         /// <summary>首次在线时间</summary>
         public const String FirstSeen = "FirstSeen";
@@ -459,9 +552,6 @@ public partial class Device
 
         /// <summary>今日流量（字节）</summary>
         public const String DailyTrafficBytes = "DailyTrafficBytes";
-
-        /// <summary>分组。家长/孩子/IoT等</summary>
-        public const String GroupName = "GroupName";
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";

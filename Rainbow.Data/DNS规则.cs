@@ -32,20 +32,28 @@ public partial class DnsRule
     public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String? _Domain;
-    /// <summary>域名。如 example.com</summary>
-    [DisplayName("域名")]
-    [Description("域名。如 example.com")]
+    /// <summary>域名/模式。如 example.com 或 *.example.com</summary>
+    [DisplayName("域名_模式")]
+    [Description("域名/模式。如 example.com 或 *.example.com")]
     [DataObjectField(false, false, true, 200)]
-    [BindColumn("Domain", "域名。如 example.com", "", Master = true)]
+    [BindColumn("Domain", "域名/模式。如 example.com 或 *.example.com", "", Master = true)]
     public String? Domain { get => _Domain; set { if (OnPropertyChanging("Domain", value)) { _Domain = value; OnPropertyChanged("Domain"); } } }
 
     private String? _TargetIp;
-    /// <summary>目标IP。劫持到的IP地址</summary>
+    /// <summary>目标IP。劫持到的IP地址，或上游DNS服务器IP</summary>
     [DisplayName("目标IP")]
-    [Description("目标IP。劫持到的IP地址")]
+    [Description("目标IP。劫持到的IP地址，或上游DNS服务器IP")]
     [DataObjectField(false, false, true, 45)]
-    [BindColumn("TargetIp", "目标IP。劫持到的IP地址", "")]
+    [BindColumn("TargetIp", "目标IP。劫持到的IP地址，或上游DNS服务器IP", "")]
     public String? TargetIp { get => _TargetIp; set { if (OnPropertyChanging("TargetIp", value)) { _TargetIp = value; OnPropertyChanged("TargetIp"); } } }
+
+    private String? _MatchType;
+    /// <summary>匹配方式。Exact精确/Wildcard通配/Regex正则</summary>
+    [DisplayName("匹配方式")]
+    [Description("匹配方式。Exact精确/Wildcard通配/Regex正则")]
+    [DataObjectField(false, false, true, 20)]
+    [BindColumn("MatchType", "匹配方式。Exact精确/Wildcard通配/Regex正则", "")]
+    public String? MatchType { get => _MatchType; set { if (OnPropertyChanging("MatchType", value)) { _MatchType = value; OnPropertyChanged("MatchType"); } } }
 
     private String? _RuleType;
     /// <summary>规则类型。Upstream/Override/Block</summary>
@@ -163,6 +171,7 @@ public partial class DnsRule
             "Id" => _Id,
             "Domain" => _Domain,
             "TargetIp" => _TargetIp,
+            "MatchType" => _MatchType,
             "RuleType" => _RuleType,
             "IsEnabled" => _IsEnabled,
             "SortOrder" => _SortOrder,
@@ -184,6 +193,7 @@ public partial class DnsRule
                 case "Id": _Id = value.ToInt(); break;
                 case "Domain": _Domain = Convert.ToString(value); break;
                 case "TargetIp": _TargetIp = Convert.ToString(value); break;
+                case "MatchType": _MatchType = Convert.ToString(value); break;
                 case "RuleType": _RuleType = Convert.ToString(value); break;
                 case "IsEnabled": _IsEnabled = value.ToBoolean(); break;
                 case "SortOrder": _SortOrder = value.ToInt(); break;
@@ -222,8 +232,8 @@ public partial class DnsRule
         //return Find(_.Id == id);
     }
 
-    /// <summary>根据域名、规则类型查找</summary>
-    /// <param name="domain">域名</param>
+    /// <summary>根据域名_模式、规则类型查找</summary>
+    /// <param name="domain">域名_模式</param>
     /// <param name="ruleType">规则类型</param>
     /// <returns>实体列表</returns>
     public static IList<DnsRule> FindAllByDomainAndRuleType(String? domain, String? ruleType)
@@ -269,11 +279,14 @@ public partial class DnsRule
         /// <summary>编号</summary>
         public static readonly Field Id = FindByName("Id");
 
-        /// <summary>域名。如 example.com</summary>
+        /// <summary>域名/模式。如 example.com 或 *.example.com</summary>
         public static readonly Field Domain = FindByName("Domain");
 
-        /// <summary>目标IP。劫持到的IP地址</summary>
+        /// <summary>目标IP。劫持到的IP地址，或上游DNS服务器IP</summary>
         public static readonly Field TargetIp = FindByName("TargetIp");
+
+        /// <summary>匹配方式。Exact精确/Wildcard通配/Regex正则</summary>
+        public static readonly Field MatchType = FindByName("MatchType");
 
         /// <summary>规则类型。Upstream/Override/Block</summary>
         public static readonly Field RuleType = FindByName("RuleType");
@@ -320,11 +333,14 @@ public partial class DnsRule
         /// <summary>编号</summary>
         public const String Id = "Id";
 
-        /// <summary>域名。如 example.com</summary>
+        /// <summary>域名/模式。如 example.com 或 *.example.com</summary>
         public const String Domain = "Domain";
 
-        /// <summary>目标IP。劫持到的IP地址</summary>
+        /// <summary>目标IP。劫持到的IP地址，或上游DNS服务器IP</summary>
         public const String TargetIp = "TargetIp";
+
+        /// <summary>匹配方式。Exact精确/Wildcard通配/Regex正则</summary>
+        public const String MatchType = "MatchType";
 
         /// <summary>规则类型。Upstream/Override/Block</summary>
         public const String RuleType = "RuleType";

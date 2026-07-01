@@ -26,14 +26,17 @@ using XCode.Shards;
 
 namespace Rainbow.Entity;
 
-public partial class Device : Entity<Device>
+public partial class DeviceGroup : Entity<DeviceGroup>
 {
     #region 对象操作
-    static Device()
+    // 控制最大缓存数量，Find/FindAll查询方法在表行数小于该值时走实体缓存
+    private static Int32 MaxCacheCount = 1000;
+
+    static DeviceGroup()
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(DailyOnlineSeconds));
+        //df.Add(nameof(ParentId));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
         Meta.Interceptors.Add(new UserInterceptor { AllowEmpty = false });
@@ -48,8 +51,8 @@ public partial class Device : Entity<Device>
         // 单对象缓存
         var sc = Meta.SingleCache;
         // sc.Expire = 60;
-        sc.FindSlaveKeyMethod = k => Find(_.MacAddress == k);
-        sc.GetSlaveKeyMethod = e => e.MacAddress;
+        sc.FindSlaveKeyMethod = k => Find(_.Name == k);
+        sc.GetSlaveKeyMethod = e => e.Name;
     }
 
     /// <summary>验证并修补数据，返回验证结果，或者通过抛出异常的方式提示验证失败。</summary>
@@ -78,7 +81,7 @@ public partial class Device : Entity<Device>
         //if (!Dirtys[nameof(UpdateIP)]) UpdateIP = ManageProvider.UserHost;
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(MacAddress));
+        // CheckExist(method == DataMethod.Insert, nameof(Name));
 
         return true;
     }
@@ -90,26 +93,19 @@ public partial class Device : Entity<Device>
     //    // InitData一般用于当数据表没有数据时添加一些默认数据，该实体类的任何第一次数据库操作都会触发该方法，默认异步调用
     //    if (Meta.Session.Count > 0) return;
 
-    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化Device[设备]数据……");
+    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化DeviceGroup[设备分组]数据……");
 
-    //    var entity = new Device();
+    //    var entity = new DeviceGroup();
     //    entity.Id = 0;
-    //    entity.MacAddress = "abc";
-    //    entity.IpAddress = "abc";
-    //    entity.HostName = "abc";
-    //    entity.Alias = "abc";
-    //    entity.Vendor = "abc";
-    //    entity.FirstSeen = DateTime.Now;
-    //    entity.LastSeen = DateTime.Now;
-    //    entity.IsOnline = true;
-    //    entity.IsBlocked = true;
-    //    entity.DailyOnlineSeconds = 0;
-    //    entity.DailyTrafficBytes = 0;
-    //    entity.GroupName = "abc";
+    //    entity.Name = "abc";
+    //    entity.Description = "abc";
+    //    entity.Icon = "abc";
+    //    entity.ParentId = 0;
+    //    entity.SortOrder = 0;
     //    entity.Enable = true;
     //    entity.Insert();
 
-    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化Device[设备]数据！");
+    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化DeviceGroup[设备分组]数据！");
     //}
 
     ///// <summary>已重载。基类先调用Valid(true)验证数据，然后在事务保护内调用OnInsert</summary>
@@ -132,15 +128,15 @@ public partial class Device : Entity<Device>
 
     #region 高级查询
 
-    // Select Count(Id) as Id,GroupName From Device Where LastSeen>'2020-01-24 00:00:00' Group By GroupName Order By Id Desc limit 20
-    static readonly FieldCache<Device> _GroupNameCache = new(nameof(GroupName))
-    {
-        //Where = _.LastSeen > DateTime.Today.AddDays(-30) & Expression.Empty
-    };
+    // Select Count(Id) as Id,Category From DeviceGroup Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
+    //static readonly FieldCache<DeviceGroup> _CategoryCache = new(nameof(Category))
+    //{
+    //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
+    //};
 
-    /// <summary>获取分组列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
-    /// <returns></returns>
-    public static IDictionary<String, String> GetGroupNameList() => _GroupNameCache.FindAllName();
+    ///// <summary>获取类别列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
+    ///// <returns></returns>
+    //public static IDictionary<String, String> GetCategoryList() => _CategoryCache.FindAllName();
     #endregion
 
     #region 业务操作

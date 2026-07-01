@@ -90,6 +90,7 @@ public partial class DnsRule : Entity<DnsRule>
     //    entity.Id = 0;
     //    entity.Domain = "abc";
     //    entity.TargetIp = "abc";
+    //    entity.MatchType = "abc";
     //    entity.RuleType = "abc";
     //    entity.IsEnabled = true;
     //    entity.SortOrder = 0;

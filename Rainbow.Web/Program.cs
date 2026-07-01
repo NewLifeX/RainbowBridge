@@ -2,6 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NewLife;
+using NewLife.Cube;
 using NewLife.Log;
 using NewLife.Serialization;
 using Rainbow;
@@ -31,8 +32,8 @@ services.AddSingleton<FirewallManager>();
 // 启用响应压缩
 services.AddResponseCompression();
 
-// 配置 JSON 序列化
-services.AddControllers()
+// 配置 JSON 序列化 + MVC（Cube 需要 AddControllersWithViews）
+services.AddControllersWithViews()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
@@ -53,6 +54,9 @@ services.AddCors(options =>
     });
 });
 
+// 引入魔方（提供 /admin 后台管理：用户/角色/日志/配置，StarChat 模式）
+services.AddCube();
+
 var app = builder.Build();
 
 app.UseCors("DevCors");
@@ -63,19 +67,23 @@ if (app.Environment.IsDevelopment())
 if (Environment.GetEnvironmentVariable("__ASPNETCORE_BROWSER_TOOLS") is null)
     app.UseResponseCompression();
 
+// 使用魔方（认证/授权/菜单/权限中间件）
+app.UseCube(app.Environment);
+
 app.UseAuthorization();
 
-// API 路由（属性路由，[Route("api/xxx")]）
+// 路由：Cube 控制器 + API 控制器
+app.MapDefaultControllerRoute();
 app.MapControllers();
 
-// 静态文件（前端构建产物）
+// 静态文件（前端构建产物 + SPA 回退）
 app.UseDefaultFiles();
 app.UseStaticFiles();
-
-// SPA 回退：所有非 API 请求返回 index.html
 app.MapFallbackToFile("index.html");
 
 // 注册到星尘注册中心
 app.RegisterService(star.AppId, null, app.Environment.EnvironmentName);
+
+app.Run();
 
 app.Run();

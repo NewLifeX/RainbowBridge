@@ -1,0 +1,382 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.Serialization;
+using System.Web.Script.Serialization;
+using System.Xml.Serialization;
+using NewLife;
+using NewLife.Data;
+using XCode;
+using XCode.Cache;
+using XCode.Configuration;
+using XCode.DataAccessLayer;
+
+namespace Rainbow.Entity;
+
+/// <summary>设备分组。树形分组，支持家人/孩子/IoT等场景</summary>
+[Serializable]
+[DataObject]
+[Description("设备分组。树形分组，支持家人/孩子/IoT等场景")]
+[BindIndex("IU_DeviceGroup_Name", true, "Name")]
+[BindIndex("IX_DeviceGroup_ParentId_SortOrder", false, "ParentId,SortOrder")]
+[BindTable("DeviceGroup", Description = "设备分组。树形分组，支持家人/孩子/IoT等场景", ConnName = "Rainbow", DbType = DatabaseType.None)]
+public partial class DeviceGroup
+{
+    #region 属性
+    private Int32 _Id;
+    /// <summary>编号</summary>
+    [DisplayName("编号")]
+    [Description("编号")]
+    [DataObjectField(true, false, false, 0)]
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+
+    private String? _Name;
+    /// <summary>分组名称</summary>
+    [DisplayName("分组名称")]
+    [Description("分组名称")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("Name", "分组名称", "", Master = true)]
+    public String? Name { get => _Name; set { if (OnPropertyChanging("Name", value)) { _Name = value; OnPropertyChanged("Name"); } } }
+
+    private String? _Description;
+    /// <summary>描述</summary>
+    [DisplayName("描述")]
+    [Description("描述")]
+    [DataObjectField(false, false, true, 200)]
+    [BindColumn("Description", "描述", "")]
+    public String? Description { get => _Description; set { if (OnPropertyChanging("Description", value)) { _Description = value; OnPropertyChanged("Description"); } } }
+
+    private String? _Icon;
+    /// <summary>图标</summary>
+    [DisplayName("图标")]
+    [Description("图标")]
+    [DataObjectField(false, false, true, 200)]
+    [BindColumn("Icon", "图标", "")]
+    public String? Icon { get => _Icon; set { if (OnPropertyChanging("Icon", value)) { _Icon = value; OnPropertyChanged("Icon"); } } }
+
+    private Int32 _ParentId;
+    /// <summary>父分组。0=顶级</summary>
+    [DisplayName("父分组")]
+    [Description("父分组。0=顶级")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("ParentId", "父分组。0=顶级", "")]
+    public Int32 ParentId { get => _ParentId; set { if (OnPropertyChanging("ParentId", value)) { _ParentId = value; OnPropertyChanged("ParentId"); } } }
+
+    private Int32 _SortOrder;
+    /// <summary>排序</summary>
+    [DisplayName("排序")]
+    [Description("排序")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("SortOrder", "排序", "")]
+    public Int32 SortOrder { get => _SortOrder; set { if (OnPropertyChanging("SortOrder", value)) { _SortOrder = value; OnPropertyChanged("SortOrder"); } } }
+
+    private Boolean _Enable;
+    /// <summary>启用</summary>
+    [DisplayName("启用")]
+    [Description("启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enable", "启用", "", DefaultValue = "true")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
+    private String? _TraceId;
+    /// <summary>链路</summary>
+    [Category("扩展")]
+    [DisplayName("链路")]
+    [Description("链路")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("TraceId", "链路", "")]
+    public String? TraceId { get => _TraceId; set { if (OnPropertyChanging("TraceId", value)) { _TraceId = value; OnPropertyChanged("TraceId"); } } }
+
+    private Int32 _CreateUserID;
+    /// <summary>创建用户</summary>
+    [Category("扩展")]
+    [DisplayName("创建用户")]
+    [Description("创建用户")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("CreateUserID", "创建用户", "")]
+    public Int32 CreateUserID { get => _CreateUserID; set { if (OnPropertyChanging("CreateUserID", value)) { _CreateUserID = value; OnPropertyChanged("CreateUserID"); } } }
+
+    private String? _CreateIP;
+    /// <summary>创建地址</summary>
+    [Category("扩展")]
+    [DisplayName("创建地址")]
+    [Description("创建地址")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("CreateIP", "创建地址", "")]
+    public String? CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
+
+    private DateTime _CreateTime;
+    /// <summary>创建时间</summary>
+    [Category("扩展")]
+    [DisplayName("创建时间")]
+    [Description("创建时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("CreateTime", "创建时间", "")]
+    public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
+
+    private Int32 _UpdateUserID;
+    /// <summary>更新用户</summary>
+    [Category("扩展")]
+    [DisplayName("更新用户")]
+    [Description("更新用户")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("UpdateUserID", "更新用户", "")]
+    public Int32 UpdateUserID { get => _UpdateUserID; set { if (OnPropertyChanging("UpdateUserID", value)) { _UpdateUserID = value; OnPropertyChanged("UpdateUserID"); } } }
+
+    private String? _UpdateIP;
+    /// <summary>更新地址</summary>
+    [Category("扩展")]
+    [DisplayName("更新地址")]
+    [Description("更新地址")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("UpdateIP", "更新地址", "")]
+    public String? UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
+
+    private DateTime _UpdateTime;
+    /// <summary>更新时间</summary>
+    [Category("扩展")]
+    [DisplayName("更新时间")]
+    [Description("更新时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("UpdateTime", "更新时间", "")]
+    public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
+
+    private String? _Remark;
+    /// <summary>备注</summary>
+    [Category("扩展")]
+    [DisplayName("备注")]
+    [Description("备注")]
+    [DataObjectField(false, false, true, 500)]
+    [BindColumn("Remark", "备注", "")]
+    public String? Remark { get => _Remark; set { if (OnPropertyChanging("Remark", value)) { _Remark = value; OnPropertyChanged("Remark"); } } }
+    #endregion
+
+    #region 获取/设置 字段值
+    /// <summary>获取/设置 字段值</summary>
+    /// <param name="name">字段名</param>
+    /// <returns></returns>
+    public override Object? this[String name]
+    {
+        get => name switch
+        {
+            "Id" => _Id,
+            "Name" => _Name,
+            "Description" => _Description,
+            "Icon" => _Icon,
+            "ParentId" => _ParentId,
+            "SortOrder" => _SortOrder,
+            "Enable" => _Enable,
+            "TraceId" => _TraceId,
+            "CreateUserID" => _CreateUserID,
+            "CreateIP" => _CreateIP,
+            "CreateTime" => _CreateTime,
+            "UpdateUserID" => _UpdateUserID,
+            "UpdateIP" => _UpdateIP,
+            "UpdateTime" => _UpdateTime,
+            "Remark" => _Remark,
+            _ => base[name]
+        };
+        set
+        {
+            switch (name)
+            {
+                case "Id": _Id = value.ToInt(); break;
+                case "Name": _Name = Convert.ToString(value); break;
+                case "Description": _Description = Convert.ToString(value); break;
+                case "Icon": _Icon = Convert.ToString(value); break;
+                case "ParentId": _ParentId = value.ToInt(); break;
+                case "SortOrder": _SortOrder = value.ToInt(); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
+                case "TraceId": _TraceId = Convert.ToString(value); break;
+                case "CreateUserID": _CreateUserID = value.ToInt(); break;
+                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateTime": _CreateTime = value.ToDateTime(); break;
+                case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
+                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
+                case "Remark": _Remark = Convert.ToString(value); break;
+                default: base[name] = value; break;
+            }
+        }
+    }
+    #endregion
+
+    #region 关联映射
+    #endregion
+
+    #region 扩展查询
+    /// <summary>根据编号查找</summary>
+    /// <param name="id">编号</param>
+    /// <returns>实体对象</returns>
+    public static DeviceGroup? FindById(Int32 id)
+    {
+        if (id < 0) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+
+        // 单对象缓存
+        return Meta.SingleCache[id];
+
+        //return Find(_.Id == id);
+    }
+
+    /// <summary>根据分组名称查找</summary>
+    /// <param name="name">分组名称</param>
+    /// <returns>实体对象</returns>
+    public static DeviceGroup? FindByName(String? name)
+    {
+        if (name == null) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Name.EqualIgnoreCase(name));
+
+        // 单对象缓存
+        return Meta.SingleCache.GetItemWithSlaveKey(name) as DeviceGroup;
+
+        //return Find(_.Name == name);
+    }
+
+    /// <summary>根据父分组、排序查找</summary>
+    /// <param name="parentId">父分组</param>
+    /// <param name="sortOrder">排序</param>
+    /// <returns>实体列表</returns>
+    public static IList<DeviceGroup> FindAllByParentIdAndSortOrder(Int32 parentId, Int32 sortOrder)
+    {
+        if (parentId < 0) return [];
+        if (sortOrder < 0) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.ParentId == parentId && e.SortOrder == sortOrder);
+
+        return FindAll(_.ParentId == parentId & _.SortOrder == sortOrder);
+    }
+    #endregion
+
+    #region 高级查询
+    /// <summary>高级查询</summary>
+    /// <param name="parentId">父分组。0=顶级</param>
+    /// <param name="sortOrder">排序</param>
+    /// <param name="enable">启用</param>
+    /// <param name="start">更新时间开始</param>
+    /// <param name="end">更新时间结束</param>
+    /// <param name="key">关键字</param>
+    /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
+    /// <returns>实体列表</returns>
+    public static IList<DeviceGroup> Search(Int32 parentId, Int32 sortOrder, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    {
+        var exp = new WhereExpression();
+
+        if (parentId >= 0) exp &= _.ParentId == parentId;
+        if (sortOrder >= 0) exp &= _.SortOrder == sortOrder;
+        if (enable != null) exp &= _.Enable == enable;
+        exp &= _.UpdateTime.Between(start, end);
+        if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
+
+        return FindAll(exp, page);
+    }
+    #endregion
+
+    #region 字段名
+    /// <summary>取得设备分组字段信息的快捷方式</summary>
+    public partial class _
+    {
+        /// <summary>编号</summary>
+        public static readonly Field Id = FindByName("Id");
+
+        /// <summary>分组名称</summary>
+        public static readonly Field Name = FindByName("Name");
+
+        /// <summary>描述</summary>
+        public static readonly Field Description = FindByName("Description");
+
+        /// <summary>图标</summary>
+        public static readonly Field Icon = FindByName("Icon");
+
+        /// <summary>父分组。0=顶级</summary>
+        public static readonly Field ParentId = FindByName("ParentId");
+
+        /// <summary>排序</summary>
+        public static readonly Field SortOrder = FindByName("SortOrder");
+
+        /// <summary>启用</summary>
+        public static readonly Field Enable = FindByName("Enable");
+
+        /// <summary>链路</summary>
+        public static readonly Field TraceId = FindByName("TraceId");
+
+        /// <summary>创建用户</summary>
+        public static readonly Field CreateUserID = FindByName("CreateUserID");
+
+        /// <summary>创建地址</summary>
+        public static readonly Field CreateIP = FindByName("CreateIP");
+
+        /// <summary>创建时间</summary>
+        public static readonly Field CreateTime = FindByName("CreateTime");
+
+        /// <summary>更新用户</summary>
+        public static readonly Field UpdateUserID = FindByName("UpdateUserID");
+
+        /// <summary>更新地址</summary>
+        public static readonly Field UpdateIP = FindByName("UpdateIP");
+
+        /// <summary>更新时间</summary>
+        public static readonly Field UpdateTime = FindByName("UpdateTime");
+
+        /// <summary>备注</summary>
+        public static readonly Field Remark = FindByName("Remark");
+
+        static Field FindByName(String name) => Meta.Table.FindByName(name)!;
+    }
+
+    /// <summary>取得设备分组字段名称的快捷方式</summary>
+    public partial class __
+    {
+        /// <summary>编号</summary>
+        public const String Id = "Id";
+
+        /// <summary>分组名称</summary>
+        public const String Name = "Name";
+
+        /// <summary>描述</summary>
+        public const String Description = "Description";
+
+        /// <summary>图标</summary>
+        public const String Icon = "Icon";
+
+        /// <summary>父分组。0=顶级</summary>
+        public const String ParentId = "ParentId";
+
+        /// <summary>排序</summary>
+        public const String SortOrder = "SortOrder";
+
+        /// <summary>启用</summary>
+        public const String Enable = "Enable";
+
+        /// <summary>链路</summary>
+        public const String TraceId = "TraceId";
+
+        /// <summary>创建用户</summary>
+        public const String CreateUserID = "CreateUserID";
+
+        /// <summary>创建地址</summary>
+        public const String CreateIP = "CreateIP";
+
+        /// <summary>创建时间</summary>
+        public const String CreateTime = "CreateTime";
+
+        /// <summary>更新用户</summary>
+        public const String UpdateUserID = "UpdateUserID";
+
+        /// <summary>更新地址</summary>
+        public const String UpdateIP = "UpdateIP";
+
+        /// <summary>更新时间</summary>
+        public const String UpdateTime = "UpdateTime";
+
+        /// <summary>备注</summary>
+        public const String Remark = "Remark";
+    }
+    #endregion
+}
