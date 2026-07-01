@@ -38,7 +38,7 @@
     <!--魔方区域显示名-->
     <DisplayName>彩虹桥</DisplayName>
     <!--魔方控制器输出目录-->
-    <CubeOutput />
+    <CubeOutput>..\Rainbow.Web\Areas\Rainbow</CubeOutput>
   </Option>
   <Tables>
     <Table Name="Device" Description="终端设备。记录所有DHCP设备，含在线和历史，支持分组和策略" Output=".">

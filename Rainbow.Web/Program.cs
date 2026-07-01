@@ -85,5 +85,3 @@ app.MapFallbackToFile("index.html");
 app.RegisterService(star.AppId, null, app.Environment.EnvironmentName);
 
 app.Run();
-
-app.Run();

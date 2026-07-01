@@ -246,7 +246,7 @@ public partial class DnsBlacklist
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -262,7 +262,7 @@ public partial class DnsBlacklist
         if (domain == null) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.Domain.EqualIgnoreCase(domain));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Domain.EqualIgnoreCase(domain));
 
         return FindAll(_.Domain == domain);
     }
@@ -275,7 +275,7 @@ public partial class DnsBlacklist
         if (source == null) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.Source.EqualIgnoreCase(source));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Source.EqualIgnoreCase(source));
 
         return FindAll(_.Source == source);
     }
@@ -288,7 +288,7 @@ public partial class DnsBlacklist
         if (hitCount < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.HitCount == hitCount);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.HitCount == hitCount);
 
         return FindAll(_.HitCount == hitCount);
     }

@@ -181,7 +181,7 @@ public partial class DhcpBinding
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -197,7 +197,7 @@ public partial class DhcpBinding
         if (macAddress == null) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.MacAddress.EqualIgnoreCase(macAddress));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.MacAddress.EqualIgnoreCase(macAddress));
 
         // 单对象缓存
         return Meta.SingleCache.GetItemWithSlaveKey(macAddress) as DhcpBinding;
@@ -213,7 +213,7 @@ public partial class DhcpBinding
         if (ipAddress == null) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.IpAddress.EqualIgnoreCase(ipAddress));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.IpAddress.EqualIgnoreCase(ipAddress));
 
         return FindAll(_.IpAddress == ipAddress);
     }

@@ -253,7 +253,7 @@ public partial class PppoeAccount
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -269,7 +269,7 @@ public partial class PppoeAccount
         if (interfaceName == null) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.InterfaceName.EqualIgnoreCase(interfaceName));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.InterfaceName.EqualIgnoreCase(interfaceName));
 
         // 单对象缓存
         return Meta.SingleCache.GetItemWithSlaveKey(interfaceName) as PppoeAccount;

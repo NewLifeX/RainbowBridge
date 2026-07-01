@@ -224,7 +224,7 @@ public partial class DnsRule
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -242,7 +242,7 @@ public partial class DnsRule
         if (ruleType == null) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.Domain.EqualIgnoreCase(domain) && e.RuleType.EqualIgnoreCase(ruleType));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Domain.EqualIgnoreCase(domain) && e.RuleType.EqualIgnoreCase(ruleType));
 
         return FindAll(_.Domain == domain & _.RuleType == ruleType);
     }
