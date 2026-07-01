@@ -2,6 +2,35 @@
     ViewBag.Title = "防火墙 / NAT 管理";
 }
 <div class="container-fluid">
-    <h4>防火墙 / NAT 管理</h4>
-    <p class="text-muted">端口映射、MAC黑白名单、时间段规则功能将在后续迭代中实现。</p>
+    <h4><i class="fa fa-shield"></i> 防火墙 / NAT 管理</h4>
+    <div class="row mt-3">
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header"><i class="fa fa-arrow-right"></i> 端口映射（DNAT/SNAT）</div>
+                <div class="card-body">
+                    <div class="row mb-2"><div class="col-4"><label>外部端口</label><input class="form-control" id="extPort" placeholder="8080"></div><div class="col-4"><label>内网 IP</label><input class="form-control" id="intIp" placeholder="192.168.1.100"></div><div class="col-4"><label>内网端口</label><input class="form-control" id="intPort" placeholder="80"></div></div>
+                    <div class="mb-2"><label>协议</label><select class="form-select" id="protocol"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="both">TCP+UDP</option></select></div>
+                    <button class="btn btn-primary btn-sm" onclick="addPortForward()">添加映射</button>
+                    <button class="btn btn-success btn-sm" onclick="saveRules()"><i class="fa fa-save"></i> 持久化规则</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header"><i class="fa fa-ban"></i> MAC 黑名单 / 一键断网</div>
+                <div class="card-body">
+                    <div class="mb-2"><label>MAC 地址</label><input class="form-control" id="blockMac" placeholder="AA:BB:CC:DD:EE:FF"></div>
+                    <div class="btn-group"><button class="btn btn-danger btn-sm" onclick="blockDevice()"><i class="fa fa-ban"></i> 拉黑</button><button class="btn btn-success btn-sm" onclick="unblockDevice()"><i class="fa fa-check"></i> 解封</button><button class="btn btn-warning btn-sm" onclick="quickDisconnect()"><i class="fa fa-pause"></i> 一键断网</button><button class="btn btn-info btn-sm" onclick="quickReconnect()"><i class="fa fa-play"></i> 恢复</button></div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+<script>
+function addPortForward(){alert('端口映射功能待 Linux 环境实现')}
+function saveRules(){fetch('/Admin/Network/Firewall/SaveRules',{method:'POST'}).then(r=>r.json()).then(d=>alert(d.message))}
+function blockDevice(){alert('拉黑功能待 Linux 环境实现')}
+function unblockDevice(){alert('解封功能待 Linux 环境实现')}
+function quickDisconnect(){alert('一键断网功能待 Linux 环境实现')}
+function quickReconnect(){alert('一键恢复功能待 Linux 环境实现')}
+</script>

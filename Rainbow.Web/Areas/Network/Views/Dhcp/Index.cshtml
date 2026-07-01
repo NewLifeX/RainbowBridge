@@ -2,6 +2,51 @@
     ViewBag.Title = "DHCP 设备管理";
 }
 <div class="container-fluid">
-    <h4>DHCP 设备管理</h4>
-    <p class="text-muted">在线设备列表、静态IP绑定、MAC黑白名单功能将在后续迭代中实现。</p>
+    <h4><i class="fa fa-list-alt"></i> DHCP 设备管理</h4>
+    <div class="row mt-3">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header"><i class="fa fa-laptop"></i> 在线设备列表 <span class="badge bg-primary" id="deviceCount">0</span></div>
+                <div class="card-body p-0">
+                    <table class="table table-striped mb-0" id="deviceTable">
+                        <thead><tr><th>MAC</th><th>IP</th><th>主机名</th><th>别名</th><th>首次在线</th><th>操作</th></tr></thead>
+                        <tbody><tr id="emptyRow"><td colspan="6" class="text-muted text-center">Linux 部署后自动加载 dnsmasq.leases...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card mb-3">
+                <div class="card-header"><i class="fa fa-link"></i> 静态 IP 绑定</div>
+                <div class="card-body">
+                    <div class="mb-2"><label>MAC 地址</label><input class="form-control" id="bindMac" placeholder="AA:BB:CC:DD:EE:FF"></div>
+                    <div class="mb-2"><label>IP 地址</label><input class="form-control" id="bindIp" placeholder="192.168.1.100"></div>
+                    <div class="mb-2"><label>主机名（可选）</label><input class="form-control" id="bindHost" placeholder="my-device"></div>
+                    <button class="btn btn-primary btn-sm" onclick="addStaticBind()">添加绑定</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><i class="fa fa-ban"></i> 快速操作</div>
+                <div class="card-body">
+                    <div class="mb-2"><label>MAC 地址</label><input class="form-control" id="blockMac" placeholder="AA:BB:CC:DD:EE:FF"></div>
+                    <button class="btn btn-warning btn-sm me-1" onclick="blockDevice()"><i class="fa fa-ban"></i> 拉黑</button>
+                    <button class="btn btn-success btn-sm" onclick="unblockDevice()"><i class="fa fa-check"></i> 解封</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+<script>
+function loadDevices(){fetch('/Admin/Network/Dhcp/GetLeases').then(r=>r.json()).then(d=>{
+    var tbody=document.querySelector('#deviceTable tbody');
+    if(!d.length){document.getElementById('emptyRow').style.display='';return}
+    document.getElementById('emptyRow').style.display='none';
+    document.getElementById('deviceCount').textContent=d.length;
+    tbody.innerHTML=d.map(l=>`<tr><td>${l.macAddress}</td><td>${l.ipAddress}</td><td>${l.hostName||'-'}</td><td>${l.alias||'-'}</td><td>${l.firstSeen||'-'}</td><td><button class="btn btn-sm btn-danger" onclick="quickBlock('${l.macAddress}')">拉黑</button></td></tr>`).join('');
+}).catch(()=>{})}
+function addStaticBind(){alert('静态绑定功能待 Linux 环境实现')}
+function blockDevice(){alert('拉黑功能待 Linux 环境实现')}
+function unblockDevice(){alert('解封功能待 Linux 环境实现')}
+function quickBlock(mac){document.getElementById('blockMac').value=mac;blockDevice()}
+loadDevices();setInterval(loadDevices,15000);
+</script>
