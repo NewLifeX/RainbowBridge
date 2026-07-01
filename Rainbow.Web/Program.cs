@@ -1,6 +1,8 @@
 ﻿using NewLife;
 using NewLife.Cube;
 using NewLife.Log;
+using Rainbow;
+using Rainbow.Services;
 using Rainbow.Web;
 using Rainbow.Web.Areas.Admin;
 using Rainbow.Web.Areas.Network;
@@ -38,6 +40,17 @@ var star = services.AddStardust(null);
 
 // 注入应用配置
 services.AddSingleton(set);
+
+// 注册 Rainbow 服务层（Shell 执行器 + 网络管理服务）
+services.AddSingleton<ShellAuditLogger>();
+services.AddSingleton<SudoWhitelist>(_ => new SudoWhitelist(AppConfig.Current.SudoWhitelist));
+services.AddSingleton<ShellExecutor>();
+services.AddSingleton<ConfigBackup>();
+services.AddSingleton<MonitorCollector>();
+services.AddSingleton<WanManager>();
+services.AddSingleton<PppManager>();
+services.AddSingleton<DnsmasqManager>();
+services.AddSingleton<FirewallManager>();
 
 // 启用接口响应压缩
 services.AddResponseCompression();
