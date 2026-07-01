@@ -1,0 +1,77 @@
+@{
+    ViewBag.Title = "彩虹桥 - 家庭网络管理中心";
+    Layout = "_Layout";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <h4><i class="fa fa-info-circle"></i> 欢迎使用彩虹桥（Rainbow）</h4>
+                <p>家庭软路由 Web 管理平台 — 实时监控 · PPPoE 拨号 · DHCP/DNS · 防火墙 · 上网防沉迷</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 状态卡片行 -->
+    <div class="row">
+        <div class="col-md-3 col-sm-6">
+            <div class="card text-white bg-primary mb-3">
+                <div class="card-header"><i class="fa fa-plug"></i> PPPoE 状态</div>
+                <div class="card-body">
+                    <h5 class="card-title" id="pppoeStatus">检测中...</h5>
+                    <p class="card-text" id="pppoeIp">-</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card text-white bg-success mb-3">
+                <div class="card-header"><i class="fa fa-laptop"></i> 在线设备</div>
+                <div class="card-body">
+                    <h5 class="card-title" id="deviceCount">-</h5>
+                    <p class="card-text">台</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card text-white bg-warning mb-3">
+                <div class="card-header"><i class="fa fa-tachometer"></i> CPU</div>
+                <div class="card-body">
+                    <h5 class="card-title" id="cpuUsage">-</h5>
+                    <p class="card-text">%</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card text-white bg-danger mb-3">
+                <div class="card-header"><i class="fa fa-microchip"></i> 内存</div>
+                <div class="card-body">
+                    <h5 class="card-title" id="memUsage">-</h5>
+                    <p class="card-text">%</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 快速操作 -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <h5>快捷操作</h5>
+            <a href="/Admin/System" class="btn btn-outline-primary btn-sm"><i class="fa fa-cog"></i> 系统设置</a>
+            <a href="/Network/Dhcp" class="btn btn-outline-success btn-sm"><i class="fa fa-list"></i> 设备管理</a>
+            <a href="/Network/Firewall" class="btn btn-outline-danger btn-sm"><i class="fa fa-shield"></i> 防火墙</a>
+        </div>
+    </div>
+
+    <!-- 未来在这里添加 ECharts 实时流量图和设备列表 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header"><i class="fa fa-area-chart"></i> 实时流量（规划中）</div>
+                <div class="card-body text-center text-muted" style="height:300px;line-height:300px;">
+                    ECharts 实时流量图表将在后续迭代中实现
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,29 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.vs/
+.vscode/
+*.DotSettings.user
+
+## NuGet
+*.nupkg
+**/packages/*
+
+## Build
+Bin/
+BenchmarkDotNet.Artifacts/
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Logs
+*.log
+/Logs/
+
+## Data
+*.db
+*.db-shm
+*.db-wal

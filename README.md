@@ -1,9 +1,9 @@
-# RainbowBridge（彩虹桥）— 家庭软路由 Web 管理平台
+﻿# Rainbow（彩虹桥）— 家庭软路由 Web 管理平台
 
-![License](https://img.shields.io/github/license/newlifex/rainbowbridge?logo=github)
+![License](https://img.shields.io/github/license/newlifex/Rainbow?logo=github)
 ![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%209.0%20%7C%2010.0-blueviolet?logo=dotnet)
 
-**RainbowBridge（彩虹桥）** 是一款**纯国产自主研发、MIT 开源**的家庭软路由 Web 管理平台，基于 NewLife.Cube 体系构建。安装在 Debian 软路由上，通过 Web 界面管理 PPPoE 拨号、DHCP/DNS、防火墙/NAT，并提供儿童上网防沉迷管控功能。
+**Rainbow（彩虹桥）** 是一款**纯国产自主研发、MIT 开源**的家庭软路由 Web 管理平台，基于 NewLife.Cube 体系构建。安装在 Debian 软路由上，通过 Web 界面管理 PPPoE 拨号、DHCP/DNS、防火墙/NAT，并提供儿童上网防沉迷管控功能。
 
 ---
 
@@ -26,13 +26,13 @@
 ## 差异化优势
 
 ### 🧒 深度家庭管控
-现有软路由系统都缺乏"以家庭为中心"的设计理念。RainbowBridge 独创：
+现有软路由系统都缺乏"以家庭为中心"的设计理念。Rainbow 独创：
 - **学习模式**：为不同设备分组设置每日可用时间段，到点自动断网
 - **临时奖励**：家长可为孩子一键"奖励"额外上网时长
 - **周报推送**：每周自动生成孩子上网行为报告
 
 ### 🖥️ .NET 技术栈
-软路由管理领域目前无一款 .NET 开源方案。RainbowBridge 让 .NET 开发者用自己熟悉的技术栈管理家庭网络。
+软路由管理领域目前无一款 .NET 开源方案。Rainbow 让 .NET 开发者用自己熟悉的技术栈管理家庭网络。
 
 ### 📦 低门槛部署
 不需刷机、不需替换系统。在已有 Debian 软路由上 `dotnet run` 或 systemd 服务一键启动。
@@ -51,19 +51,19 @@
 
 ```bash
 # 克隆仓库
-git clone https://github.com/newlifex/rainbowbridge.git
-cd rainbowbridge
+git clone https://github.com/newlifex/Rainbow.git
+cd Rainbow
 
 # 发布
-dotnet publish -c Release -o /opt/rainbowbridge RainbowBridge.Web/
+dotnet publish -c Release -o /opt/Rainbow Rainbow.Web/
 
 # 配置 sudo 权限
-sudo cp deploy/rainbowbridge.sudoers /etc/sudoers.d/rainbowbridge
+sudo cp deploy/Rainbow.sudoers /etc/sudoers.d/Rainbow
 
 # 安装 systemd 服务
-sudo cp deploy/rainbowbridge.service /etc/systemd/system/
-sudo systemctl enable rainbowbridge
-sudo systemctl start rainbowbridge
+sudo cp deploy/Rainbow.Service /etc/systemd/system/
+sudo systemctl enable Rainbow
+sudo systemctl start Rainbow
 ```
 
 ### 访问
@@ -75,29 +75,29 @@ sudo systemctl start rainbowbridge
 ## 项目结构
 
 ```
-RainbowBridge/
-├── RainbowBridge.Web/         # Cube MVC 管理后台
+Rainbow/
+├── Rainbow.Web/         # Cube MVC 管理后台
 │   ├── Areas/                 # 功能区域（Admin / Network）
 │   ├── Controllers/           # 控制器
 │   ├── Views/                 # 视图模板
 │   ├── wwwroot/               # 静态资源
 │   └── Program.cs             # 启动入口
-├── RainbowBridge.Service/     # 桥接服务层
+├── Rainbow.Service/     # 桥接服务层
 │   ├── ShellExecutor.cs       # Shell 命令安全执行器
 │   ├── PppManager.cs          # PPPoE 管理
 │   ├── DnsmasqManager.cs      # DHCP/DNS 管理
 │   ├── FirewallManager.cs     # 防火墙管理
 │   ├── MonitorCollector.cs    # 系统监控采集
 │   └── DeviceTracker.cs       # 设备追踪统计
-├── RainbowBridge.Tests/       # 单元测试（xUnit）
+├── Rainbow.Tests/       # 单元测试（xUnit）
 ├── Doc/                       # 项目文档
 │   ├── 需求文档.md
 │   ├── 架构设计.md
 │   ├── 功能模块清单.md
 │   └── 竞品分析.md
 ├── deploy/                    # 部署配置
-│   ├── rainbowbridge.service  # systemd 服务文件
-│   └── rainbowbridge.sudoers  # sudo 权限配置
+│   ├── Rainbow.Service  # systemd 服务文件
+│   └── Rainbow.sudoers  # sudo 权限配置
 └── README.md
 ```
 
