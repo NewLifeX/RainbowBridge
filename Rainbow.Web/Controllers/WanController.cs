@@ -86,4 +86,44 @@ public class WanController : ControllerBase
         entity.Delete();
         return Ok(new { success = true });
     }
+
+    /// <summary>配置多路由表</summary>
+    [HttpPost("routes")]
+    public async Task<ActionResult> SetupRoutes()
+    {
+        var result = await _wanManager.SetupRoutingTablesAsync();
+        return Ok(new { success = result.Success, message = result.Success ? "路由表已配置" : result.Stderr });
+    }
+
+    /// <summary>设置负载均衡模式</summary>
+    [HttpPost("balance")]
+    public async Task<ActionResult> SetBalance([FromQuery] String mode = "roundrobin")
+    {
+        var result = await _wanManager.SetLoadBalanceModeAsync(mode);
+        return Ok(new { success = result.Success, message = result.Success ? $"负载均衡模式已设为 {mode}" : result.Stderr });
+    }
+
+    /// <summary>手动触发故障检测</summary>
+    [HttpPost("failover/check")]
+    public async Task<ActionResult> CheckFailover()
+    {
+        var result = await _wanManager.CheckFailoverAsync();
+        return Ok(new { success = result.Success, message = "故障检测已执行" });
+    }
+
+    /// <summary>启动自动故障检测</summary>
+    [HttpPost("failover/start")]
+    public ActionResult StartFailover([FromQuery] Int32 interval = 10)
+    {
+        _wanManager.StartFailoverDetection(interval);
+        return Ok(new { success = true, message = $"故障检测已启动，间隔 {interval} 秒" });
+    }
+
+    /// <summary>停止自动故障检测</summary>
+    [HttpPost("failover/stop")]
+    public ActionResult StopFailover()
+    {
+        _wanManager.StopFailoverDetection();
+        return Ok(new { success = true, message = "故障检测已停止" });
+    }
 }
