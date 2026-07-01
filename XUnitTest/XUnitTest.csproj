@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.52.0" />
     <PackageReference Include="NewLife.Core" Version="11.17.2026.701" />
     <PackageReference Include="NewLife.UnitTest" Version="1.1.2026.102" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -29,6 +30,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Rainbow.Data\Rainbow.Data.csproj" />
+  </ItemGroup>
+
+  <!-- 复制 Rainbow.config 到输出目录供 XCode 加载连接字符串 -->
+  <ItemGroup>
+    <None Update="Rainbow.config" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
