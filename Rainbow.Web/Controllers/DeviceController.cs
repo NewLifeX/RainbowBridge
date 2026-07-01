@@ -124,6 +124,92 @@ public class DeviceController : ControllerBase
 
         return Ok(new { success = true, message = "设备已解封" });
     }
+
+    /// <summary>获取设备关联的策略（所属分组和个人的防火墙/DNS规则）</summary>
+    [HttpGet("{id}/policies")]
+    public ActionResult GetPolicies(Int64 id)
+    {
+        var device = Device.FindById(id);
+        if (device == null) return NotFound(new { error = "设备不存在" });
+
+        // 获取该设备所属分组的防火墙规则和 DNS 规则
+        var policies = new List<Object>();
+
+        // 分组级防火墙规则（按设备 GroupName 匹配）
+        if (!device.GroupName.IsNullOrEmpty())
+        {
+            // 简化实现：返回该分组下设备的拉黑状态作为策略摘要
+            var groupDevices = Device.FindAll(Device._.GroupName == device.GroupName);
+            var blockedCount = groupDevices.Count(d => d.IsBlocked);
+
+            policies.Add(new
+            {
+                type = "group_summary",
+                groupName = device.GroupName,
+                deviceCount = groupDevices.Count,
+                blockedCount,
+                onlineCount = groupDevices.Count(d => d.IsOnline)
+            });
+        }
+
+        // 个人级策略
+        if (!device.OwnerName.IsNullOrEmpty())
+        {
+            var ownerDevices = Device.FindAll(Device._.OwnerName == device.OwnerName);
+            policies.Add(new
+            {
+                type = "owner_summary",
+                ownerName = device.OwnerName,
+                deviceCount = ownerDevices.Count,
+                blockedCount = ownerDevices.Count(d => d.IsBlocked),
+                onlineCount = ownerDevices.Count(d => d.IsOnline)
+            });
+        }
+
+        // 设备自身策略
+        policies.Add(new
+        {
+            type = "device",
+            isBlocked = device.IsBlocked,
+            isOnline = device.IsOnline,
+            groupName = device.GroupName ?? "",
+            ownerName = device.OwnerName ?? ""
+        });
+
+        return Ok(policies);
+    }
+
+    /// <summary>按分组批量拉黑设备</summary>
+    [HttpPost("group-block/{groupId}")]
+    public ActionResult BlockGroup(Int64 groupId)
+    {
+        var devices = Device.FindAll(Device._.GroupId == groupId & Device._.IsBlocked == false);
+        var count = 0;
+        foreach (var d in devices)
+        {
+            d.IsBlocked = true;
+            d.Update();
+            count++;
+        }
+
+        return Ok(new { success = true, message = $"已拉黑 {count} 台设备", blockedCount = count });
+    }
+
+    /// <summary>按分组批量解封设备</summary>
+    [HttpPost("group-unblock/{groupId}")]
+    public ActionResult UnblockGroup(Int64 groupId)
+    {
+        var devices = Device.FindAll(Device._.GroupId == groupId & Device._.IsBlocked == true);
+        var count = 0;
+        foreach (var d in devices)
+        {
+            d.IsBlocked = false;
+            d.Update();
+            count++;
+        }
+
+        return Ok(new { success = true, message = $"已解封 {count} 台设备", unblockedCount = count });
+    }
 }
 
 /// <summary>别名 DTO</summary>
