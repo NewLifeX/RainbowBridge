@@ -8,6 +8,7 @@ using NewLife.Serialization;
 using Rainbow;
 using Rainbow.Entity;
 using Rainbow.Services;
+using Rainbow.Web;
 
 // 启用控制台日志
 XTrace.UseConsole();
@@ -28,6 +29,9 @@ services.AddSingleton<WanManager>();
 services.AddSingleton<PppManager>();
 services.AddSingleton<DnsmasqManager>();
 services.AddSingleton<FirewallManager>();
+
+// 拦截提示页服务（端口 9080）
+services.AddHostedService<BlockPageService>();
 
 // 启用响应压缩
 services.AddResponseCompression();
