@@ -147,5 +147,50 @@ public partial class Device : Entity<Device>
     #endregion
 
     #region 业务操作
+
+    /// <summary>已重载。更新后同步DHCP静态绑定</summary>
+    /// <returns></returns>
+    protected override Int32 OnUpdate()
+    {
+        // 静态IP变更时同步DHCP绑定
+        if (Dirtys["StaticIP"])
+        {
+            if (StaticIP && !IP.IsNullOrEmpty())
+            {
+                var binding = DhcpBinding.FindByMac(Mac);
+                if (binding == null)
+                {
+                    binding = new DhcpBinding
+                    {
+                        Mac = Mac,
+                        IP = IP,
+                        HostName = HostName,
+                        DeviceId = Id,
+                        Enable = true
+                    };
+                    binding.Insert();
+                }
+                else
+                {
+                    binding.IP = IP;
+                    binding.HostName = HostName;
+                    binding.DeviceId = Id;
+                    binding.Enable = true;
+                    binding.Update();
+                }
+            }
+            else if (!StaticIP)
+            {
+                var binding = DhcpBinding.FindByMac(Mac);
+                if (binding != null)
+                {
+                    binding.Enable = false;
+                    binding.Update();
+                }
+            }
+        }
+
+        return base.OnUpdate();
+    }
     #endregion
 }

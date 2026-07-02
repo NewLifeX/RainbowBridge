@@ -65,6 +65,7 @@
         <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
         <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
+        <Column Name="StaticIP" DataType="Boolean" Description="静态IP。勾选后锁定IP，自动同步DHCP绑定" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
       <Indexes>

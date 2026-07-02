@@ -16,6 +16,7 @@ export function getOnlineDevices() { return get<Device[]>('/devices/online'); }
 export function updateName(mac: string, name: string) { return put(`/devices/${mac}/name`, { name }); }
 export function blockDevice(mac: string) { return post(`/devices/${mac}/block`); }
 export function unblockDevice(mac: string) { return post(`/devices/${mac}/unblock`); }
+export function updateDeviceDetail(id: number, detail: { memberId?: number; kind?: number; groupId?: number; staticIp?: boolean; remark?: string }) { return put(`/devices/${id}/detail`, detail); }
 
 // ── 设备分组 ──
 export function getDeviceGroups() { return get<DeviceGroup[]>('/device-groups'); }
@@ -59,7 +60,7 @@ export function saveFirewallRules() { return post('/firewall/save'); }
 export interface SystemStats { cpuUsage: number; memoryUsage: number; diskUsage: number; uptimeSeconds: number; connectionCount: number; rxSpeed: number; txSpeed: number; }
 export interface SystemInfo { os: string; hostName: string; kernelVersion: string; isLinux: boolean; }
 export interface TrafficItem { name: string; rxSpeed: number; txSpeed: number; rxBytes: number; txBytes: number; }
-export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupID?: number; }
+export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupID?: number; }
 export interface DeviceGroup { id: number; name: string; parentId: number; remark?: string; }
 export interface WanInterface { id: number; name: string; kind: number; ip: string; gateway: string; weight: number; isDefault: boolean; enable: boolean; rxSpeed: number; txSpeed: number; }
 export interface PppoeStatus { connected: boolean; interfaceName: string; ip: string; uptime: number; }

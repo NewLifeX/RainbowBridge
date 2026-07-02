@@ -210,6 +210,14 @@ public partial class Device
     [BindColumn("UpdateTime", "更新时间", "")]
     public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
 
+    private Boolean _StaticIP;
+    /// <summary>静态IP。勾选后锁定IP，自动同步DHCP绑定</summary>
+    [DisplayName("静态IP")]
+    [Description("静态IP。勾选后锁定IP，自动同步DHCP绑定")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("StaticIP", "静态IP。勾选后锁定IP，自动同步DHCP绑定", "")]
+    public Boolean StaticIP { get => _StaticIP; set { if (OnPropertyChanging("StaticIP", value)) { _StaticIP = value; OnPropertyChanged("StaticIP"); } } }
+
     private String? _Remark;
     /// <summary>备注</summary>
     [Category("扩展")]
@@ -250,6 +258,7 @@ public partial class Device
             "UpdateUserId" => _UpdateUserId,
             "UpdateIp" => _UpdateIp,
             "UpdateTime" => _UpdateTime,
+            "StaticIP" => _StaticIP,
             "Remark" => _Remark,
             _ => base[name]
         };
@@ -279,6 +288,7 @@ public partial class Device
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateIp": _UpdateIp = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
+                case "StaticIP": _StaticIP = value.ToBoolean(); break;
                 case "Remark": _Remark = Convert.ToString(value); break;
                 default: base[name] = value; break;
             }
@@ -386,12 +396,13 @@ public partial class Device
     /// <param name="online">在线</param>
     /// <param name="enable">启用。拉黑时禁用</param>
     /// <param name="updateTime">更新时间</param>
+    /// <param name="staticIP">静态IP。勾选后锁定IP，自动同步DHCP绑定</param>
     /// <param name="start">最后在线开始</param>
     /// <param name="end">最后在线结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<Device> Search(Rainbow.Entity.Models.DeviceKinds kind, Int32 memberId, Int32 groupId, Boolean? online, Boolean? enable, DateTime updateTime, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<Device> Search(Rainbow.Entity.Models.DeviceKinds kind, Int32 memberId, Int32 groupId, Boolean? online, Boolean? enable, DateTime updateTime, Boolean? staticIP, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
@@ -400,6 +411,7 @@ public partial class Device
         if (groupId >= 0) exp &= _.GroupId == groupId;
         if (online != null) exp &= _.Online == online;
         if (enable != null) exp &= _.Enable == enable;
+        if (staticIP != null) exp &= _.StaticIP == staticIP;
         exp &= _.LastOnline.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -477,6 +489,9 @@ public partial class Device
         /// <summary>更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
 
+        /// <summary>静态IP。勾选后锁定IP，自动同步DHCP绑定</summary>
+        public static readonly Field StaticIP = FindByName("StaticIP");
+
         /// <summary>备注</summary>
         public static readonly Field Remark = FindByName("Remark");
 
@@ -551,6 +566,9 @@ public partial class Device
 
         /// <summary>更新时间</summary>
         public const String UpdateTime = "UpdateTime";
+
+        /// <summary>静态IP。勾选后锁定IP，自动同步DHCP绑定</summary>
+        public const String StaticIP = "StaticIP";
 
         /// <summary>备注</summary>
         public const String Remark = "Remark";

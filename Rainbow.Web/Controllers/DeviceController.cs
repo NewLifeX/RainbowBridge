@@ -60,6 +60,7 @@ public class DeviceController : ControllerBase
         if (dto.Kind.HasValue) device.Kind = (DeviceKinds)dto.Kind.Value;
         if (!dto.Icon.IsNullOrEmpty()) device.Icon = dto.Icon;
         if (dto.GroupId.HasValue) device.GroupId = dto.GroupId.Value;
+        if (dto.StaticIP.HasValue) device.StaticIP = dto.StaticIP.Value;
         if (!dto.Remark.IsNullOrEmpty()) device.Remark = dto.Remark;
         device.Update();
         return Ok(new { success = true });
@@ -127,5 +128,6 @@ public class DeviceDetailDto
     public Int32? Kind { get; set; }
     public String Icon { get; set; }
     public Int32? GroupId { get; set; }
+    public Boolean? StaticIP { get; set; }
     public String Remark { get; set; }
 }

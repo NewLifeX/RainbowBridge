@@ -59,11 +59,12 @@ public class DeviceController : EntityController<Device>
         var groupId = p["groupId"].ToInt(-1);
         var online = p["online"]?.ToBoolean();
         var enable = p["enable"]?.ToBoolean();
+        var staticIP = p["staticIP"]?.ToBoolean();
         var updateTime = p["updateTime"].ToDateTime();
 
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();
 
-        return Device.Search(kind, memberId, groupId, online, enable, updateTime, start, end, p["Q"], p);
+        return Device.Search(kind, memberId, groupId, online, enable, updateTime, staticIP, start, end, p["Q"], p);
     }
 }
