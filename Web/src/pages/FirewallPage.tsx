@@ -20,13 +20,13 @@ export function FirewallPage() {
             <tbody>
               {rules.map(r => (
                 <tr key={r.id} className="border-b hover:bg-gray-50">
-                  <td className="p-3"><span className="px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700">{r.ruleType}</span></td>
+                  <td className="p-3"><span className="px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700">{fwKindLabel(r.kind)}</span></td>
                   <td className="p-3">{r.protocol}</td>
                   <td className="p-3">{r.extPort}</td>
-                  <td className="p-3">{r.intIp}:{r.intPort}</td>
+                  <td className="p-3">{r.intIP}:{r.intPort}</td>
                   <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded text-xs ${r.isEnabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                      {r.isEnabled ? '启用' : '禁用'}
+                    <span className={`px-2 py-0.5 rounded text-xs ${r.enable ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+                      {r.enable ? '启用' : '禁用'}
                     </span>
                   </td>
                 </tr>
@@ -37,4 +37,9 @@ export function FirewallPage() {
       )}
     </div>
   );
+}
+
+function fwKindLabel(kind: number): string {
+  const map: Record<number, string> = { 0: '端口转发', 1: 'DMZ', 2: '自定义' };
+  return map[kind] || `规则${kind}`;
 }

@@ -28,6 +28,8 @@ services.AddSingleton<MonitorCollector>();
 services.AddSingleton<WanManager>();
 services.AddSingleton<PppManager>();
 services.AddSingleton<FirewallManager>();
+services.AddSingleton<StatCollector>();
+services.AddSingleton<StatAggregator>();
 
 // 拦截提示页服务（端口 9080）
 services.AddHostedService<BlockPageService>();
@@ -64,6 +66,10 @@ services.AddCube();
 services.AddRainbow();
 
 var app = builder.Build();
+
+// 启动统计采集与汇总（星尘监控模式）
+app.Services.GetRequiredService<StatCollector>().Start();
+app.Services.GetRequiredService<StatAggregator>().Start();
 
 app.UseCors("DevCors");
 

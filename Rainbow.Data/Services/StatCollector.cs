@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using NewLife;
+using NewLife.Log;
+using NewLife.Threading;
+using Rainbow.Entity;
+using XCode;
+
+namespace Rainbow.Services;
+
+/// <summary>统计数据采集器。每分钟从系统采集原始数据写入分钟级统计表（星尘监控模式）</summary>
+public class StatCollector
+{
+    private TimerX? _timer;
+    private readonly ConcurrentDictionary<String, (Int64 rx, Int64 tx, DateTime time)> _lastNetStats = new();
+
+    /// <summary>启动采集。每分钟执行一次</summary>
+    public void Start()
+    {
+        if (_timer != null) return;
+
+        _timer = new TimerX(CollectAll, null, 30_000, 60_000) { Async = true };
+
+        // 首次立即采集一次
+        _ = Task.Run(() => CollectAll(null));
+    }
+
+    /// <summary>停止采集</summary>
+    public void Stop()
+    {
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    private void CollectAll(Object? state)
+    {
+        try
+        {
+            CollectInterfaceStat();
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+
+        try
+        {
+            CollectDeviceStat();
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+    }
+
+    #region 网口流量采集
+
+    /// <summary>从 /proc/net/dev 采集网口流量，计算差值写入 InterfaceStat</summary>
+    private void CollectInterfaceStat()
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return;
+
+        var lines = File.ReadAllLines("/proc/net/dev");
+        var now = DateTime.Now;
+        var statTime = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
+
+        for (var i = 2; i < lines.Length; i++)
+        {
+            var line = lines[i].Trim();
+            var idx = line.IndexOf(':');
+            if (idx < 0) continue;
+
+            var ifName = line.Substring(0, idx).Trim();
+            var parts = line.Substring(idx + 1).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 11) continue;
+
+            var rxBytes = Int64.Parse(parts[0]);
+            var rxPackets = Int64.Parse(parts[1]);
+            var rxErrors = Int64.Parse(parts[2]);
+            var rxDropped = Int64.Parse(parts[3]);
+            var rxFifo = Int64.Parse(parts[4]);
+            var rxFrame = Int64.Parse(parts[5]);
+            var rxMulticast = Int64.Parse(parts[7]);
+
+            var txBytes = Int64.Parse(parts[8]);
+            var txPackets = Int64.Parse(parts[9]);
+            var txErrors = Int64.Parse(parts[10]);
+            var txDropped = parts.Length > 11 ? Int64.Parse(parts[11]) : 0;
+            var txFifo = parts.Length > 12 ? Int64.Parse(parts[12]) : 0;
+            var txCarrier = parts.Length > 14 ? Int64.Parse(parts[14]) : 0;
+
+            // 计算差值
+            Int64 rxDelta = rxBytes;
+            Int64 txDelta = txBytes;
+            if (_lastNetStats.TryGetValue(ifName, out var last) && last.time > DateTime.MinValue)
+            {
+                rxDelta = rxBytes - last.rx;
+                txDelta = txBytes - last.tx;
+                // 跳过异常值（重启/清零导致负数）
+                if (rxDelta < 0) rxDelta = 0;
+                if (txDelta < 0) txDelta = 0;
+            }
+            _lastNetStats[ifName] = (rxBytes, txBytes, now);
+
+            // 跳过无流量的接口
+            if (rxDelta == 0 && txDelta == 0 && rxErrors == 0 && rxDropped == 0 && txErrors == 0 && txDropped == 0 && txCarrier == 0)
+                continue;
+
+            var stat = new InterfaceStat
+            {
+                InterfaceName = ifName,
+                RxBytes = rxDelta,
+                RxPackets = rxPackets,
+                RxErrors = rxErrors,
+                RxDropped = rxDropped,
+                RxFifo = rxFifo,
+                RxFrame = rxFrame,
+                RxMulticast = rxMulticast,
+                TxBytes = txDelta,
+                TxPackets = txPackets,
+                TxErrors = txErrors,
+                TxDropped = txDropped,
+                TxFifo = txFifo,
+                TxCarrier = txCarrier,
+                StatTime = statTime,
+            };
+
+            stat.Insert();
+        }
+    }
+
+    #endregion
+
+    #region 设备流量采集（占位）
+
+    /// <summary>从 iptables/conntrack 采集每设备流量。当前为占位实现，需 Linux 环境</summary>
+    private void CollectDeviceStat()
+    {
+        // 设备级流量采集依赖 iptables 按 MAC 统计或 nftables counter
+        // 当前阶段：依赖 Linux 环境部署后再启用
+        // 实现思路：
+        // 1. 遍历 Device.FindAll(_.Online == true) 获取在线设备
+        // 2. 通过 iptables -L FORWARD -v -n -x 匹配每设备 IP 统计流量
+        // 3. 通过 conntrack -L 统计每设备连接数
+        // 4. 通过 dnsmasq 日志统计 DNS 查询数
+        // 5. 写入 DeviceStat 表
+    }
+
+    #endregion
+}

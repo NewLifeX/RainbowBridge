@@ -29,7 +29,7 @@ export function Dashboard() {
   const [blockStats, setBlockStats] = useState<DnsBlockCategory[]>([]);
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
-  const trafficHistory = useRef<Map<string, Array<[number, number, number]>>>(new Map()); // name -> [ts, rx, tx]
+  const trafficHistory = useRef<Map<string, Array<[number, number]>>>(new Map()); // name -> [ts, txSpeed]
 
   useEffect(() => {
     // 初始化 ECharts
@@ -122,7 +122,7 @@ export function Dashboard() {
     });
   }
 
-  const totalBlockHits = blockStats.reduce((s, c) => s + c.totalHits, 0);
+  const totalBlockHits = blockStats.reduce((s, c) => s + c.count, 0);
   const onlineCount = onlineDevices.length;
 
   if (!stats) return <div className="text-center py-20 text-gray-400">加载中...</div>;
@@ -161,14 +161,14 @@ export function Dashboard() {
                 <div key={w.id} className="flex items-center justify-between p-2 rounded bg-gray-50">
                   <div>
                     <span className="font-medium">{w.name}</span>
-                    <span className="ml-2 text-xs text-gray-400">{w.type}</span>
+                    <span className="ml-2 text-xs text-gray-400">{wanKindLabel(w.kind)}</span>
                   </div>
                   <div className="text-right text-sm">
                     <div>
-                      <span className={`inline-block w-2 h-2 rounded-full mr-1 ${w.isEnabled ? 'bg-green-500' : 'bg-gray-300'}`} />
-                      {w.isEnabled ? '已启用' : '已停用'}
+                      <span className={`inline-block w-2 h-2 rounded-full mr-1 ${w.enable ? 'bg-green-500' : 'bg-gray-300'}`} />
+                      {w.enable ? '已启用' : '已停用'}
                     </div>
-                    {w.ipv4 && <div className="text-xs text-gray-400">{w.ipv4}</div>}
+                    {w.ip && <div className="text-xs text-gray-400">{w.ip}</div>}
                     <div className="text-xs">
                       <span className="text-blue-500">↓{fmtSpeed(w.rxSpeed)}/s</span>
                       {' '}
@@ -192,10 +192,10 @@ export function Dashboard() {
                 <div key={d.id} className="flex items-center justify-between text-sm p-1.5 rounded hover:bg-gray-50">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-green-500" />
-                    <span className="font-mono text-xs">{d.macAddress}</span>
+                    <span className="font-mono text-xs">{d.mac}</span>
                   </div>
                   <div className="text-gray-500 text-xs">
-                    {d.alias || d.hostName || d.ipAddress || '-'}
+                    {d.name || d.hostName || d.ip || '-'}
                   </div>
                 </div>
               ))}
@@ -218,7 +218,7 @@ export function Dashboard() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {blockStats.map(b => (
               <div key={b.category} className="text-center p-3 rounded bg-gray-50">
-                <div className="text-xl font-bold text-red-500">{b.totalHits}</div>
+                <div className="text-xl font-bold text-red-500">{b.count}</div>
                 <div className="text-xs text-gray-500">{categoryLabel(b.category)}</div>
                 <div className="text-xs text-gray-400">{b.count} 条规则</div>
               </div>
@@ -241,6 +241,11 @@ function categoryLabel(cat: string): string {
     Ad: '广告', Tracker: '追踪器', Malware: '恶意软件', Adult: '成人内容', Custom: '自定义',
   };
   return map[cat] || cat;
+}
+
+function wanKindLabel(kind: number): string {
+  const map: Record<number, string> = { 0: 'DHCP', 1: 'PPPoE', 2: '静态IP' };
+  return map[kind] || `类型${kind}`;
 }
 
 function StatCard({ label, value, color }: { label: string; value: string; color: string }) {
