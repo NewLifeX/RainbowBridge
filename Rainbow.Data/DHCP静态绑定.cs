@@ -17,35 +17,36 @@ namespace Rainbow.Entity;
 [Serializable]
 [DataObject]
 [Description("DHCP静态绑定。MAC绑定指定IP")]
-[BindIndex("IU_DhcpBinding_MacAddress", true, "MacAddress")]
-[BindIndex("IX_DhcpBinding_IpAddress", false, "IpAddress")]
+[BindIndex("IU_DhcpBinding_Mac", true, "Mac")]
+[BindIndex("IX_DhcpBinding_IP", false, "IP")]
+[BindIndex("IX_DhcpBinding_UpdateTime", false, "UpdateTime")]
 [BindTable("DhcpBinding", Description = "DHCP静态绑定。MAC绑定指定IP", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class DhcpBinding
 {
     #region 属性
-    private Int32 _Id;
+    private Int32 _ID;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("Id", "编号", "")]
-    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
 
-    private String? _MacAddress;
+    private String? _Mac;
     /// <summary>MAC地址</summary>
     [DisplayName("MAC地址")]
     [Description("MAC地址")]
     [DataObjectField(false, false, true, 17)]
-    [BindColumn("MacAddress", "MAC地址", "", Master = true)]
-    public String? MacAddress { get => _MacAddress; set { if (OnPropertyChanging("MacAddress", value)) { _MacAddress = value; OnPropertyChanged("MacAddress"); } } }
+    [BindColumn("Mac", "MAC地址", "", Master = true)]
+    public String? Mac { get => _Mac; set { if (OnPropertyChanging("Mac", value)) { _Mac = value; OnPropertyChanged("Mac"); } } }
 
-    private String? _IpAddress;
+    private String? _IP;
     /// <summary>绑定IP</summary>
     [DisplayName("绑定IP")]
     [Description("绑定IP")]
     [DataObjectField(false, false, true, 45)]
-    [BindColumn("IpAddress", "绑定IP", "")]
-    public String? IpAddress { get => _IpAddress; set { if (OnPropertyChanging("IpAddress", value)) { _IpAddress = value; OnPropertyChanged("IpAddress"); } } }
+    [BindColumn("IP", "绑定IP", "")]
+    public String? IP { get => _IP; set { if (OnPropertyChanging("IP", value)) { _IP = value; OnPropertyChanged("IP"); } } }
 
     private String? _HostName;
     /// <summary>主机名</summary>
@@ -55,38 +56,21 @@ public partial class DhcpBinding
     [BindColumn("HostName", "主机名", "")]
     public String? HostName { get => _HostName; set { if (OnPropertyChanging("HostName", value)) { _HostName = value; OnPropertyChanged("HostName"); } } }
 
-    private Int64 _DeviceId;
-    /// <summary>关联设备Id</summary>
-    [DisplayName("关联设备Id")]
-    [Description("关联设备Id")]
+    private Int32 _DeviceID;
+    /// <summary>关联设备</summary>
+    [DisplayName("关联设备")]
+    [Description("关联设备")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("DeviceId", "关联设备Id", "")]
-    public Int64 DeviceId { get => _DeviceId; set { if (OnPropertyChanging("DeviceId", value)) { _DeviceId = value; OnPropertyChanged("DeviceId"); } } }
-
-    private Boolean _IsEnabled;
-    /// <summary>是否启用</summary>
-    [DisplayName("是否启用")]
-    [Description("是否启用")]
-    [DataObjectField(false, false, false, 0)]
-    [BindColumn("IsEnabled", "是否启用", "", DefaultValue = "true")]
-    public Boolean IsEnabled { get => _IsEnabled; set { if (OnPropertyChanging("IsEnabled", value)) { _IsEnabled = value; OnPropertyChanged("IsEnabled"); } } }
+    [BindColumn("DeviceID", "关联设备", "")]
+    public Int32 DeviceID { get => _DeviceID; set { if (OnPropertyChanging("DeviceID", value)) { _DeviceID = value; OnPropertyChanged("DeviceID"); } } }
 
     private Boolean _Enable;
     /// <summary>启用</summary>
     [DisplayName("启用")]
     [Description("启用")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Enable", "启用", "", DefaultValue = "true")]
+    [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
-
-    private String? _TraceId;
-    /// <summary>链路</summary>
-    [Category("扩展")]
-    [DisplayName("链路")]
-    [Description("链路")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("TraceId", "链路", "")]
-    public String? TraceId { get => _TraceId; set { if (OnPropertyChanging("TraceId", value)) { _TraceId = value; OnPropertyChanged("TraceId"); } } }
 
     private Int32 _CreateUserID;
     /// <summary>创建用户</summary>
@@ -115,6 +99,33 @@ public partial class DhcpBinding
     [BindColumn("CreateTime", "创建时间", "")]
     public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
 
+    private Int32 _UpdateUserID;
+    /// <summary>更新用户</summary>
+    [Category("扩展")]
+    [DisplayName("更新用户")]
+    [Description("更新用户")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("UpdateUserID", "更新用户", "")]
+    public Int32 UpdateUserID { get => _UpdateUserID; set { if (OnPropertyChanging("UpdateUserID", value)) { _UpdateUserID = value; OnPropertyChanged("UpdateUserID"); } } }
+
+    private String? _UpdateIP;
+    /// <summary>更新地址</summary>
+    [Category("扩展")]
+    [DisplayName("更新地址")]
+    [Description("更新地址")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("UpdateIP", "更新地址", "")]
+    public String? UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
+
+    private DateTime _UpdateTime;
+    /// <summary>更新时间</summary>
+    [Category("扩展")]
+    [DisplayName("更新时间")]
+    [Description("更新时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("UpdateTime", "更新时间", "")]
+    public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
+
     private String? _Remark;
     /// <summary>备注</summary>
     [Category("扩展")]
@@ -133,17 +144,18 @@ public partial class DhcpBinding
     {
         get => name switch
         {
-            "Id" => _Id,
-            "MacAddress" => _MacAddress,
-            "IpAddress" => _IpAddress,
+            "ID" => _ID,
+            "Mac" => _Mac,
+            "IP" => _IP,
             "HostName" => _HostName,
-            "DeviceId" => _DeviceId,
-            "IsEnabled" => _IsEnabled,
+            "DeviceID" => _DeviceID,
             "Enable" => _Enable,
-            "TraceId" => _TraceId,
             "CreateUserID" => _CreateUserID,
             "CreateIP" => _CreateIP,
             "CreateTime" => _CreateTime,
+            "UpdateUserID" => _UpdateUserID,
+            "UpdateIP" => _UpdateIP,
+            "UpdateTime" => _UpdateTime,
             "Remark" => _Remark,
             _ => base[name]
         };
@@ -151,17 +163,18 @@ public partial class DhcpBinding
         {
             switch (name)
             {
-                case "Id": _Id = value.ToInt(); break;
-                case "MacAddress": _MacAddress = Convert.ToString(value); break;
-                case "IpAddress": _IpAddress = Convert.ToString(value); break;
+                case "ID": _ID = value.ToInt(); break;
+                case "Mac": _Mac = Convert.ToString(value); break;
+                case "IP": _IP = Convert.ToString(value); break;
                 case "HostName": _HostName = Convert.ToString(value); break;
-                case "DeviceId": _DeviceId = value.ToLong(); break;
-                case "IsEnabled": _IsEnabled = value.ToBoolean(); break;
+                case "DeviceID": _DeviceID = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
+                case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
+                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "Remark": _Remark = Convert.ToString(value); break;
                 default: base[name] = value; break;
             }
@@ -170,73 +183,81 @@ public partial class DhcpBinding
     #endregion
 
     #region 关联映射
+    /// <summary>关联设备</summary>
+    [XmlIgnore, IgnoreDataMember, ScriptIgnore]
+    public Device? Device => Extends.Get(nameof(Device), k => Device.FindByID(DeviceID));
+
+    /// <summary>关联设备</summary>
+    [Map(nameof(DeviceID), typeof(Device), "ID")]
+    public String? DeviceName => Device?.Name;
+
     #endregion
 
     #region 扩展查询
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static DhcpBinding? FindById(Int32 id)
+    public static DhcpBinding? FindByID(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.Id == id);
+        //return Find(_.ID == id);
     }
 
     /// <summary>根据MAC地址查找</summary>
-    /// <param name="macAddress">MAC地址</param>
+    /// <param name="mac">MAC地址</param>
     /// <returns>实体对象</returns>
-    public static DhcpBinding? FindByMacAddress(String? macAddress)
+    public static DhcpBinding? FindByMac(String? mac)
     {
-        if (macAddress == null) return null;
+        if (mac == null) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.MacAddress.EqualIgnoreCase(macAddress));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Mac.EqualIgnoreCase(mac));
 
         // 单对象缓存
-        return Meta.SingleCache.GetItemWithSlaveKey(macAddress) as DhcpBinding;
+        return Meta.SingleCache.GetItemWithSlaveKey(mac) as DhcpBinding;
 
-        //return Find(_.MacAddress == macAddress);
+        //return Find(_.Mac == mac);
     }
 
     /// <summary>根据绑定IP查找</summary>
-    /// <param name="ipAddress">绑定IP</param>
+    /// <param name="ip">绑定IP</param>
     /// <returns>实体列表</returns>
-    public static IList<DhcpBinding> FindAllByIpAddress(String? ipAddress)
+    public static IList<DhcpBinding> FindAllByIP(String? ip)
     {
-        if (ipAddress == null) return [];
+        if (ip == null) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.IpAddress.EqualIgnoreCase(ipAddress));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.IP.EqualIgnoreCase(ip));
 
-        return FindAll(_.IpAddress == ipAddress);
+        return FindAll(_.IP == ip);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="ipAddress">绑定IP</param>
-    /// <param name="isEnabled">是否启用</param>
+    /// <param name="ip">绑定IP</param>
+    /// <param name="deviceId">关联设备</param>
     /// <param name="enable">启用</param>
-    /// <param name="start">创建时间开始</param>
-    /// <param name="end">创建时间结束</param>
+    /// <param name="start">更新时间开始</param>
+    /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<DhcpBinding> Search(String? ipAddress, Boolean? isEnabled, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<DhcpBinding> Search(String? ip, Int32 deviceId, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
-        if (!ipAddress.IsNullOrEmpty()) exp &= _.IpAddress == ipAddress;
-        if (isEnabled != null) exp &= _.IsEnabled == isEnabled;
+        if (!ip.IsNullOrEmpty()) exp &= _.IP == ip;
+        if (deviceId >= 0) exp &= _.DeviceID == deviceId;
         if (enable != null) exp &= _.Enable == enable;
-        exp &= _.CreateTime.Between(start, end);
+        exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
         return FindAll(exp, page);
@@ -248,28 +269,22 @@ public partial class DhcpBinding
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field Id = FindByName("Id");
+        public static readonly Field ID = FindByName("ID");
 
         /// <summary>MAC地址</summary>
-        public static readonly Field MacAddress = FindByName("MacAddress");
+        public static readonly Field Mac = FindByName("Mac");
 
         /// <summary>绑定IP</summary>
-        public static readonly Field IpAddress = FindByName("IpAddress");
+        public static readonly Field IP = FindByName("IP");
 
         /// <summary>主机名</summary>
         public static readonly Field HostName = FindByName("HostName");
 
-        /// <summary>关联设备Id</summary>
-        public static readonly Field DeviceId = FindByName("DeviceId");
-
-        /// <summary>是否启用</summary>
-        public static readonly Field IsEnabled = FindByName("IsEnabled");
+        /// <summary>关联设备</summary>
+        public static readonly Field DeviceID = FindByName("DeviceID");
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
-        /// <summary>链路</summary>
-        public static readonly Field TraceId = FindByName("TraceId");
 
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserID = FindByName("CreateUserID");
@@ -279,6 +294,15 @@ public partial class DhcpBinding
 
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
+
+        /// <summary>更新用户</summary>
+        public static readonly Field UpdateUserID = FindByName("UpdateUserID");
+
+        /// <summary>更新地址</summary>
+        public static readonly Field UpdateIP = FindByName("UpdateIP");
+
+        /// <summary>更新时间</summary>
+        public static readonly Field UpdateTime = FindByName("UpdateTime");
 
         /// <summary>备注</summary>
         public static readonly Field Remark = FindByName("Remark");
@@ -290,28 +314,22 @@ public partial class DhcpBinding
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String Id = "Id";
+        public const String ID = "ID";
 
         /// <summary>MAC地址</summary>
-        public const String MacAddress = "MacAddress";
+        public const String Mac = "Mac";
 
         /// <summary>绑定IP</summary>
-        public const String IpAddress = "IpAddress";
+        public const String IP = "IP";
 
         /// <summary>主机名</summary>
         public const String HostName = "HostName";
 
-        /// <summary>关联设备Id</summary>
-        public const String DeviceId = "DeviceId";
-
-        /// <summary>是否启用</summary>
-        public const String IsEnabled = "IsEnabled";
+        /// <summary>关联设备</summary>
+        public const String DeviceID = "DeviceID";
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
-
-        /// <summary>链路</summary>
-        public const String TraceId = "TraceId";
 
         /// <summary>创建用户</summary>
         public const String CreateUserID = "CreateUserID";
@@ -321,6 +339,15 @@ public partial class DhcpBinding
 
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
+
+        /// <summary>更新用户</summary>
+        public const String UpdateUserID = "UpdateUserID";
+
+        /// <summary>更新地址</summary>
+        public const String UpdateIP = "UpdateIP";
+
+        /// <summary>更新时间</summary>
+        public const String UpdateTime = "UpdateTime";
 
         /// <summary>备注</summary>
         public const String Remark = "Remark";

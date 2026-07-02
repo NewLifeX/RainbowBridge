@@ -29,17 +29,19 @@ namespace Rainbow.Entity;
 public partial class Device : Entity<Device>
 {
     #region 对象操作
+    // 控制最大缓存数量，Find/FindAll查询方法在表行数小于该值时走实体缓存
+    private static Int32 MaxCacheCount = 1000;
+
     static Device()
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(GroupId));
+        //df.Add(nameof(Kind));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
         Meta.Interceptors.Add(new UserInterceptor { AllowEmpty = false });
         Meta.Interceptors.Add<TimeInterceptor>();
         Meta.Interceptors.Add(new IPInterceptor { AllowEmpty = false });
-        Meta.Interceptors.Add<TraceInterceptor>();
 
         // 实体缓存
         // var ec = Meta.Cache;
@@ -48,8 +50,8 @@ public partial class Device : Entity<Device>
         // 单对象缓存
         var sc = Meta.SingleCache;
         // sc.Expire = 60;
-        sc.FindSlaveKeyMethod = k => Find(_.MacAddress == k);
-        sc.GetSlaveKeyMethod = e => e.MacAddress;
+        sc.FindSlaveKeyMethod = k => Find(_.Mac == k);
+        sc.GetSlaveKeyMethod = e => e.Mac;
     }
 
     /// <summary>验证并修补数据，返回验证结果，或者通过抛出异常的方式提示验证失败。</summary>
@@ -78,7 +80,7 @@ public partial class Device : Entity<Device>
         //if (!Dirtys[nameof(UpdateIP)]) UpdateIP = ManageProvider.UserHost;
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(MacAddress));
+        // CheckExist(method == DataMethod.Insert, nameof(Mac));
 
         return true;
     }
@@ -93,23 +95,20 @@ public partial class Device : Entity<Device>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化Device[终端设备]数据……");
 
     //    var entity = new Device();
-    //    entity.Id = 0;
-    //    entity.MacAddress = "abc";
-    //    entity.IpAddress = "abc";
+    //    entity.Name = "abc";
+    //    entity.Mac = "abc";
+    //    entity.IP = "abc";
     //    entity.HostName = "abc";
-    //    entity.Alias = "abc";
-    //    entity.OwnerName = "abc";
-    //    entity.DeviceType = "abc";
-    //    entity.Icon = "abc";
+    //    entity.Kind = 0;
     //    entity.Vendor = "abc";
-    //    entity.GroupId = 0;
-    //    entity.GroupName = "abc";
-    //    entity.FirstSeen = DateTime.Now;
-    //    entity.LastSeen = DateTime.Now;
-    //    entity.IsOnline = true;
-    //    entity.IsBlocked = true;
-    //    entity.DailyOnlineSeconds = 0;
-    //    entity.DailyTrafficBytes = 0;
+    //    entity.Icon = "abc";
+    //    entity.Owner = "abc";
+    //    entity.GroupID = 0;
+    //    entity.Online = true;
+    //    entity.LastOnline = DateTime.Now;
+    //    entity.OnlineTime = 0;
+    //    entity.Traffic = 0;
+    //    entity.Logins = 0;
     //    entity.Enable = true;
     //    entity.Insert();
 
@@ -136,25 +135,15 @@ public partial class Device : Entity<Device>
 
     #region 高级查询
 
-    // Select Count(Id) as Id,OwnerName From Device Where LastSeen>'2020-01-24 00:00:00' Group By OwnerName Order By Id Desc limit 20
-    static readonly FieldCache<Device> _OwnerNameCache = new(nameof(OwnerName))
+    // Select Count(ID) as ID,Owner From Device Where UpdateTime>'2020-01-24 00:00:00' Group By Owner Order By ID Desc limit 20
+    static readonly FieldCache<Device> _OwnerCache = new(nameof(Owner))
     {
-        //Where = _.LastSeen > DateTime.Today.AddDays(-30) & Expression.Empty
+        //Where = _.UpdateTime > DateTime.Today.AddDays(-30) & Expression.Empty
     };
 
     /// <summary>获取所属人列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
     /// <returns></returns>
-    public static IDictionary<String, String> GetOwnerNameList() => _OwnerNameCache.FindAllName();
-
-    // Select Count(Id) as Id,DeviceType From Device Where LastSeen>'2020-01-24 00:00:00' Group By DeviceType Order By Id Desc limit 20
-    static readonly FieldCache<Device> _DeviceTypeCache = new(nameof(DeviceType))
-    {
-        //Where = _.LastSeen > DateTime.Today.AddDays(-30) & Expression.Empty
-    };
-
-    /// <summary>获取设备种类列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
-    /// <returns></returns>
-    public static IDictionary<String, String> GetDeviceTypeList() => _DeviceTypeCache.FindAllName();
+    public static IDictionary<String, String> GetOwnerList() => _OwnerCache.FindAllName();
     #endregion
 
     #region 业务操作

@@ -18,57 +18,58 @@ namespace Rainbow.Entity;
 [DataObject]
 [Description("WAN接口。多线路接入配置")]
 [BindIndex("IU_WanInterface_Name", true, "Name")]
-[BindIndex("IX_WanInterface_IsEnabled_IsDefault", false, "IsEnabled,IsDefault")]
+[BindIndex("IX_WanInterface_Enable_IsDefault", false, "Enable,IsDefault")]
+[BindIndex("IX_WanInterface_UpdateTime", false, "UpdateTime")]
 [BindTable("WanInterface", Description = "WAN接口。多线路接入配置", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class WanInterface
 {
     #region 属性
-    private Int32 _Id;
+    private Int32 _ID;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("Id", "编号", "")]
-    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
 
     private String? _Name;
-    /// <summary>接口名称。如 eth0, ppp0</summary>
-    [DisplayName("接口名称")]
-    [Description("接口名称。如 eth0, ppp0")]
+    /// <summary>名称。如 eth0, ppp0</summary>
+    [DisplayName("名称")]
+    [Description("名称。如 eth0, ppp0")]
     [DataObjectField(false, false, true, 20)]
-    [BindColumn("Name", "接口名称。如 eth0, ppp0", "", Master = true)]
+    [BindColumn("Name", "名称。如 eth0, ppp0", "", Master = true)]
     public String? Name { get => _Name; set { if (OnPropertyChanging("Name", value)) { _Name = value; OnPropertyChanged("Name"); } } }
 
-    private String? _Type;
-    /// <summary>接入类型。DHCP/PPPoE/Static</summary>
+    private Rainbow.Entity.WanKinds _Kind;
+    /// <summary>接入类型。0DHCP/1PPPoE/2Static</summary>
     [DisplayName("接入类型")]
-    [Description("接入类型。DHCP/PPPoE/Static")]
-    [DataObjectField(false, false, true, 20)]
-    [BindColumn("Type", "接入类型。DHCP/PPPoE/Static", "")]
-    public String? Type { get => _Type; set { if (OnPropertyChanging("Type", value)) { _Type = value; OnPropertyChanged("Type"); } } }
+    [Description("接入类型。0DHCP/1PPPoE/2Static")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Kind", "接入类型。0DHCP/1PPPoE/2Static", "")]
+    public Rainbow.Entity.WanKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
 
-    private String? _IPv4;
+    private String? _IP;
     /// <summary>IPv4地址</summary>
     [DisplayName("IPv4地址")]
     [Description("IPv4地址")]
     [DataObjectField(false, false, true, 45)]
-    [BindColumn("IPv4", "IPv4地址", "")]
-    public String? IPv4 { get => _IPv4; set { if (OnPropertyChanging("IPv4", value)) { _IPv4 = value; OnPropertyChanged("IPv4"); } } }
+    [BindColumn("IP", "IPv4地址", "")]
+    public String? IP { get => _IP; set { if (OnPropertyChanging("IP", value)) { _IP = value; OnPropertyChanged("IP"); } } }
 
-    private String? _IPv6;
+    private String? _Ip6;
     /// <summary>IPv6地址</summary>
     [DisplayName("IPv6地址")]
     [Description("IPv6地址")]
     [DataObjectField(false, false, true, 45)]
-    [BindColumn("IPv6", "IPv6地址", "")]
-    public String? IPv6 { get => _IPv6; set { if (OnPropertyChanging("IPv6", value)) { _IPv6 = value; OnPropertyChanged("IPv6"); } } }
+    [BindColumn("Ip6", "IPv6地址", "")]
+    public String? Ip6 { get => _Ip6; set { if (OnPropertyChanging("Ip6", value)) { _Ip6 = value; OnPropertyChanged("Ip6"); } } }
 
     private String? _Gateway;
-    /// <summary>网关地址</summary>
-    [DisplayName("网关地址")]
-    [Description("网关地址")]
+    /// <summary>网关</summary>
+    [DisplayName("网关")]
+    [Description("网关")]
     [DataObjectField(false, false, true, 45)]
-    [BindColumn("Gateway", "网关地址", "")]
+    [BindColumn("Gateway", "网关", "")]
     public String? Gateway { get => _Gateway; set { if (OnPropertyChanging("Gateway", value)) { _Gateway = value; OnPropertyChanged("Gateway"); } } }
 
     private String? _Netmask;
@@ -80,67 +81,59 @@ public partial class WanInterface
     public String? Netmask { get => _Netmask; set { if (OnPropertyChanging("Netmask", value)) { _Netmask = value; OnPropertyChanged("Netmask"); } } }
 
     private Int32 _Weight;
-    /// <summary>负载均衡权重。数值越大流量越多</summary>
-    [DisplayName("负载均衡权重")]
-    [Description("负载均衡权重。数值越大流量越多")]
+    /// <summary>权重。负载均衡权重，数值越大流量越多</summary>
+    [DisplayName("权重")]
+    [Description("权重。负载均衡权重，数值越大流量越多")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Weight", "负载均衡权重。数值越大流量越多", "")]
+    [BindColumn("Weight", "权重。负载均衡权重，数值越大流量越多", "")]
     public Int32 Weight { get => _Weight; set { if (OnPropertyChanging("Weight", value)) { _Weight = value; OnPropertyChanged("Weight"); } } }
 
     private Int32 _RouteTable;
-    /// <summary>路由表编号。如 100, 200</summary>
-    [DisplayName("路由表编号")]
-    [Description("路由表编号。如 100, 200")]
+    /// <summary>路由表。编号如100/200</summary>
+    [DisplayName("路由表")]
+    [Description("路由表。编号如100/200")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("RouteTable", "路由表编号。如 100, 200", "")]
+    [BindColumn("RouteTable", "路由表。编号如100/200", "")]
     public Int32 RouteTable { get => _RouteTable; set { if (OnPropertyChanging("RouteTable", value)) { _RouteTable = value; OnPropertyChanged("RouteTable"); } } }
 
     private Boolean _IsDefault;
-    /// <summary>是否默认路由</summary>
-    [DisplayName("是否默认路由")]
-    [Description("是否默认路由")]
+    /// <summary>默认路由</summary>
+    [DisplayName("默认路由")]
+    [Description("默认路由")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("IsDefault", "是否默认路由", "", DefaultValue = "false")]
+    [BindColumn("IsDefault", "默认路由", "")]
     public Boolean IsDefault { get => _IsDefault; set { if (OnPropertyChanging("IsDefault", value)) { _IsDefault = value; OnPropertyChanged("IsDefault"); } } }
 
-    private Boolean _IsEnabled;
-    /// <summary>是否启用</summary>
-    [DisplayName("是否启用")]
-    [Description("是否启用")]
-    [DataObjectField(false, false, false, 0)]
-    [BindColumn("IsEnabled", "是否启用", "", DefaultValue = "true")]
-    public Boolean IsEnabled { get => _IsEnabled; set { if (OnPropertyChanging("IsEnabled", value)) { _IsEnabled = value; OnPropertyChanged("IsEnabled"); } } }
-
     private Int64 _RxSpeed;
-    /// <summary>当前下载速率（字节/秒）</summary>
-    [DisplayName("当前下载速率（字节_秒）")]
-    [Description("当前下载速率（字节/秒）")]
+    /// <summary>下载速率。当前字节/秒</summary>
+    [DisplayName("下载速率")]
+    [Description("下载速率。当前字节/秒")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("RxSpeed", "当前下载速率（字节/秒）", "")]
+    [BindColumn("RxSpeed", "下载速率。当前字节/秒", "")]
     public Int64 RxSpeed { get => _RxSpeed; set { if (OnPropertyChanging("RxSpeed", value)) { _RxSpeed = value; OnPropertyChanged("RxSpeed"); } } }
 
     private Int64 _TxSpeed;
-    /// <summary>当前上传速率（字节/秒）</summary>
-    [DisplayName("当前上传速率（字节_秒）")]
-    [Description("当前上传速率（字节/秒）")]
+    /// <summary>上传速率。当前字节/秒</summary>
+    [DisplayName("上传速率")]
+    [Description("上传速率。当前字节/秒")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("TxSpeed", "当前上传速率（字节/秒）", "")]
+    [BindColumn("TxSpeed", "上传速率。当前字节/秒", "")]
     public Int64 TxSpeed { get => _TxSpeed; set { if (OnPropertyChanging("TxSpeed", value)) { _TxSpeed = value; OnPropertyChanged("TxSpeed"); } } }
 
     private Int64 _TotalRx;
-    /// <summary>累计下载流量（字节）</summary>
-    [DisplayName("累计下载流量（字节）")]
-    [Description("累计下载流量（字节）")]
+    /// <summary>累计下载。字节</summary>
+    [DisplayName("累计下载")]
+    [Description("累计下载。字节")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("TotalRx", "累计下载流量（字节）", "")]
+    [BindColumn("TotalRx", "累计下载。字节", "")]
     public Int64 TotalRx { get => _TotalRx; set { if (OnPropertyChanging("TotalRx", value)) { _TotalRx = value; OnPropertyChanged("TotalRx"); } } }
 
     private Int64 _TotalTx;
-    /// <summary>累计上传流量（字节）</summary>
-    [DisplayName("累计上传流量（字节）")]
-    [Description("累计上传流量（字节）")]
+    /// <summary>累计上传。字节</summary>
+    [DisplayName("累计上传")]
+    [Description("累计上传。字节")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("TotalTx", "累计上传流量（字节）", "")]
+    [BindColumn("TotalTx", "累计上传。字节", "")]
     public Int64 TotalTx { get => _TotalTx; set { if (OnPropertyChanging("TotalTx", value)) { _TotalTx = value; OnPropertyChanged("TotalTx"); } } }
 
     private Boolean _Enable;
@@ -148,17 +141,8 @@ public partial class WanInterface
     [DisplayName("启用")]
     [Description("启用")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Enable", "启用", "", DefaultValue = "true")]
+    [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
-
-    private String? _TraceId;
-    /// <summary>链路</summary>
-    [Category("扩展")]
-    [DisplayName("链路")]
-    [Description("链路")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("TraceId", "链路", "")]
-    public String? TraceId { get => _TraceId; set { if (OnPropertyChanging("TraceId", value)) { _TraceId = value; OnPropertyChanged("TraceId"); } } }
 
     private Int32 _CreateUserID;
     /// <summary>创建用户</summary>
@@ -232,23 +216,21 @@ public partial class WanInterface
     {
         get => name switch
         {
-            "Id" => _Id,
+            "ID" => _ID,
             "Name" => _Name,
-            "Type" => _Type,
-            "IPv4" => _IPv4,
-            "IPv6" => _IPv6,
+            "Kind" => _Kind,
+            "IP" => _IP,
+            "Ip6" => _Ip6,
             "Gateway" => _Gateway,
             "Netmask" => _Netmask,
             "Weight" => _Weight,
             "RouteTable" => _RouteTable,
             "IsDefault" => _IsDefault,
-            "IsEnabled" => _IsEnabled,
             "RxSpeed" => _RxSpeed,
             "TxSpeed" => _TxSpeed,
             "TotalRx" => _TotalRx,
             "TotalTx" => _TotalTx,
             "Enable" => _Enable,
-            "TraceId" => _TraceId,
             "CreateUserID" => _CreateUserID,
             "CreateIP" => _CreateIP,
             "CreateTime" => _CreateTime,
@@ -262,23 +244,21 @@ public partial class WanInterface
         {
             switch (name)
             {
-                case "Id": _Id = value.ToInt(); break;
+                case "ID": _ID = value.ToInt(); break;
                 case "Name": _Name = Convert.ToString(value); break;
-                case "Type": _Type = Convert.ToString(value); break;
-                case "IPv4": _IPv4 = Convert.ToString(value); break;
-                case "IPv6": _IPv6 = Convert.ToString(value); break;
+                case "Kind": _Kind = (Rainbow.Entity.WanKinds)value.ToInt(); break;
+                case "IP": _IP = Convert.ToString(value); break;
+                case "Ip6": _Ip6 = Convert.ToString(value); break;
                 case "Gateway": _Gateway = Convert.ToString(value); break;
                 case "Netmask": _Netmask = Convert.ToString(value); break;
                 case "Weight": _Weight = value.ToInt(); break;
                 case "RouteTable": _RouteTable = value.ToInt(); break;
                 case "IsDefault": _IsDefault = value.ToBoolean(); break;
-                case "IsEnabled": _IsEnabled = value.ToBoolean(); break;
                 case "RxSpeed": _RxSpeed = value.ToLong(); break;
                 case "TxSpeed": _TxSpeed = value.ToLong(); break;
                 case "TotalRx": _TotalRx = value.ToLong(); break;
                 case "TotalTx": _TotalTx = value.ToLong(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -299,21 +279,21 @@ public partial class WanInterface
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static WanInterface? FindById(Int32 id)
+    public static WanInterface? FindByID(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.Id == id);
+        //return Find(_.ID == id);
     }
 
-    /// <summary>根据接口名称查找</summary>
-    /// <param name="name">接口名称</param>
+    /// <summary>根据名称查找</summary>
+    /// <param name="name">名称</param>
     /// <returns>实体对象</returns>
     public static WanInterface? FindByName(String? name)
     {
@@ -331,21 +311,21 @@ public partial class WanInterface
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="isDefault">是否默认路由</param>
-    /// <param name="isEnabled">是否启用</param>
+    /// <param name="isDefault">默认路由</param>
     /// <param name="enable">启用</param>
+    /// <param name="kind">接入类型。0DHCP/1PPPoE/2Static</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<WanInterface> Search(Boolean? isDefault, Boolean? isEnabled, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<WanInterface> Search(Boolean? isDefault, Boolean? enable, Rainbow.Entity.WanKinds kind, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (isDefault != null) exp &= _.IsDefault == isDefault;
-        if (isEnabled != null) exp &= _.IsEnabled == isEnabled;
         if (enable != null) exp &= _.Enable == enable;
+        if (kind >= 0) exp &= _.Kind == kind;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -358,55 +338,49 @@ public partial class WanInterface
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field Id = FindByName("Id");
+        public static readonly Field ID = FindByName("ID");
 
-        /// <summary>接口名称。如 eth0, ppp0</summary>
+        /// <summary>名称。如 eth0, ppp0</summary>
         public static readonly Field Name = FindByName("Name");
 
-        /// <summary>接入类型。DHCP/PPPoE/Static</summary>
-        public static readonly Field Type = FindByName("Type");
+        /// <summary>接入类型。0DHCP/1PPPoE/2Static</summary>
+        public static readonly Field Kind = FindByName("Kind");
 
         /// <summary>IPv4地址</summary>
-        public static readonly Field IPv4 = FindByName("IPv4");
+        public static readonly Field IP = FindByName("IP");
 
         /// <summary>IPv6地址</summary>
-        public static readonly Field IPv6 = FindByName("IPv6");
+        public static readonly Field Ip6 = FindByName("Ip6");
 
-        /// <summary>网关地址</summary>
+        /// <summary>网关</summary>
         public static readonly Field Gateway = FindByName("Gateway");
 
         /// <summary>子网掩码</summary>
         public static readonly Field Netmask = FindByName("Netmask");
 
-        /// <summary>负载均衡权重。数值越大流量越多</summary>
+        /// <summary>权重。负载均衡权重，数值越大流量越多</summary>
         public static readonly Field Weight = FindByName("Weight");
 
-        /// <summary>路由表编号。如 100, 200</summary>
+        /// <summary>路由表。编号如100/200</summary>
         public static readonly Field RouteTable = FindByName("RouteTable");
 
-        /// <summary>是否默认路由</summary>
+        /// <summary>默认路由</summary>
         public static readonly Field IsDefault = FindByName("IsDefault");
 
-        /// <summary>是否启用</summary>
-        public static readonly Field IsEnabled = FindByName("IsEnabled");
-
-        /// <summary>当前下载速率（字节/秒）</summary>
+        /// <summary>下载速率。当前字节/秒</summary>
         public static readonly Field RxSpeed = FindByName("RxSpeed");
 
-        /// <summary>当前上传速率（字节/秒）</summary>
+        /// <summary>上传速率。当前字节/秒</summary>
         public static readonly Field TxSpeed = FindByName("TxSpeed");
 
-        /// <summary>累计下载流量（字节）</summary>
+        /// <summary>累计下载。字节</summary>
         public static readonly Field TotalRx = FindByName("TotalRx");
 
-        /// <summary>累计上传流量（字节）</summary>
+        /// <summary>累计上传。字节</summary>
         public static readonly Field TotalTx = FindByName("TotalTx");
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
-        /// <summary>链路</summary>
-        public static readonly Field TraceId = FindByName("TraceId");
 
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserID = FindByName("CreateUserID");
@@ -436,55 +410,49 @@ public partial class WanInterface
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String Id = "Id";
+        public const String ID = "ID";
 
-        /// <summary>接口名称。如 eth0, ppp0</summary>
+        /// <summary>名称。如 eth0, ppp0</summary>
         public const String Name = "Name";
 
-        /// <summary>接入类型。DHCP/PPPoE/Static</summary>
-        public const String Type = "Type";
+        /// <summary>接入类型。0DHCP/1PPPoE/2Static</summary>
+        public const String Kind = "Kind";
 
         /// <summary>IPv4地址</summary>
-        public const String IPv4 = "IPv4";
+        public const String IP = "IP";
 
         /// <summary>IPv6地址</summary>
-        public const String IPv6 = "IPv6";
+        public const String Ip6 = "Ip6";
 
-        /// <summary>网关地址</summary>
+        /// <summary>网关</summary>
         public const String Gateway = "Gateway";
 
         /// <summary>子网掩码</summary>
         public const String Netmask = "Netmask";
 
-        /// <summary>负载均衡权重。数值越大流量越多</summary>
+        /// <summary>权重。负载均衡权重，数值越大流量越多</summary>
         public const String Weight = "Weight";
 
-        /// <summary>路由表编号。如 100, 200</summary>
+        /// <summary>路由表。编号如100/200</summary>
         public const String RouteTable = "RouteTable";
 
-        /// <summary>是否默认路由</summary>
+        /// <summary>默认路由</summary>
         public const String IsDefault = "IsDefault";
 
-        /// <summary>是否启用</summary>
-        public const String IsEnabled = "IsEnabled";
-
-        /// <summary>当前下载速率（字节/秒）</summary>
+        /// <summary>下载速率。当前字节/秒</summary>
         public const String RxSpeed = "RxSpeed";
 
-        /// <summary>当前上传速率（字节/秒）</summary>
+        /// <summary>上传速率。当前字节/秒</summary>
         public const String TxSpeed = "TxSpeed";
 
-        /// <summary>累计下载流量（字节）</summary>
+        /// <summary>累计下载。字节</summary>
         public const String TotalRx = "TotalRx";
 
-        /// <summary>累计上传流量（字节）</summary>
+        /// <summary>累计上传。字节</summary>
         public const String TotalTx = "TotalTx";
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
-
-        /// <summary>链路</summary>
-        public const String TraceId = "TraceId";
 
         /// <summary>创建用户</summary>
         public const String CreateUserID = "CreateUserID";

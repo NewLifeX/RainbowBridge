@@ -4,69 +4,31 @@ using Rainbow.Services;
 
 namespace Rainbow.Web.Controllers;
 
-/// <summary>PPPoE 拨号 API</summary>
 [ApiController]
 [Route("api/pppoe")]
 public class PppoeController : ControllerBase
 {
     private readonly PppManager _pppManager;
 
-    /// <summary>实例化</summary>
-    public PppoeController(PppManager pppManager)
-    {
-        _pppManager = pppManager;
-    }
+    public PppoeController(PppManager pppManager) { _pppManager = pppManager; }
 
-    /// <summary>获取 PPPoE 状态</summary>
-    [HttpGet("status")]
-    public async Task<ActionResult> GetStatus()
-    {
-        var status = await _pppManager.GetStatusAsync();
-        return Ok(status);
-    }
+    [HttpGet("status")] public async Task<ActionResult> GetStatus() { var s = await _pppManager.GetStatusAsync(); return Ok(s); }
 
-    /// <summary>PPPoE 拨号</summary>
-    [HttpPost("connect")]
-    public async Task<ActionResult> Connect()
-    {
-        var result = await _pppManager.ConnectAsync();
-        return Ok(new { success = result.Success, message = result.Success ? "拨号成功" : result.Stderr });
-    }
+    [HttpPost("connect")] public async Task<ActionResult> Connect() { var r = await _pppManager.ConnectAsync(); return Ok(new { success = r.Success }); }
 
-    /// <summary>PPPoE 断线</summary>
-    [HttpPost("disconnect")]
-    public async Task<ActionResult> Disconnect()
-    {
-        var result = await _pppManager.DisconnectAsync();
-        return Ok(new { success = result.Success, message = result.Success ? "已断线" : result.Stderr });
-    }
+    [HttpPost("disconnect")] public async Task<ActionResult> Disconnect() { var r = await _pppManager.DisconnectAsync(); return Ok(new { success = r.Success }); }
 
-    /// <summary>获取 PPPoE 账号</summary>
-    [HttpGet("account")]
-    public ActionResult<IList<PppoeAccount>> GetAccounts()
-    {
-        var list = PppoeAccount.FindAllWithCache();
-        return Ok(list);
-    }
+    [HttpGet("account")] public ActionResult<IList<PppoeAccount>> GetAccounts() => Ok(PppoeAccount.FindAllWithCache());
 
-    /// <summary>保存 PPPoE 账号</summary>
     [HttpPost("account")]
     public ActionResult SaveAccount([FromBody] PppoeAccount account)
     {
-        var existing = PppoeAccount.Find(PppoeAccount._.InterfaceName == account.InterfaceName);
-        if (existing != null)
-        {
-            existing.UserName = account.UserName;
-            existing.Password = account.Password;
-            existing.AutoReconnect = account.AutoReconnect;
-            existing.ReconnectDelay = account.ReconnectDelay;
-            existing.Update();
-        }
-        else
-        {
-            account.Insert();
-        }
-
+        var existing = PppoeAccount.Find(PppoeAccount._.Interface == account.Interface);
+        if (existing != null) { existing.Name = account.Name; existing.Password = account.Password; existing.Interface = account.Interface; existing.Enable = account.Enable; existing.Update(); }
+        else account.Insert();
         return Ok(new { success = true });
     }
+
+    [HttpDelete("account/{id}")]
+    public ActionResult DeleteAccount(Int32 id) { var e = PppoeAccount.FindByID(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
 }

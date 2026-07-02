@@ -1,0 +1,14 @@
+namespace Rainbow.Entity;
+
+/// <summary>DNS 规则类型枚举</summary>
+public enum RuleKinds
+{
+    /// <summary>上游DNS</summary>
+    上游 = 0,
+
+    /// <summary>域名劫持</summary>
+    劫持 = 1,
+
+    /// <summary>域名屏蔽</summary>
+    屏蔽 = 2,
+}

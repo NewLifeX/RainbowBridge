@@ -22,13 +22,13 @@ namespace Rainbow.Entity;
 public partial class ConfigSnapshot
 {
     #region 属性
-    private Int32 _Id;
+    private Int32 _ID;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("Id", "编号", "")]
-    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
 
     private String? _FileName;
     /// <summary>文件名</summary>
@@ -47,11 +47,11 @@ public partial class ConfigSnapshot
     public String? BackupPath { get => _BackupPath; set { if (OnPropertyChanging("BackupPath", value)) { _BackupPath = value; OnPropertyChanged("BackupPath"); } } }
 
     private Int64 _FileSize;
-    /// <summary>文件大小（字节）</summary>
-    [DisplayName("文件大小（字节）")]
-    [Description("文件大小（字节）")]
+    /// <summary>文件大小。字节</summary>
+    [DisplayName("文件大小")]
+    [Description("文件大小。字节")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("FileSize", "文件大小（字节）", "")]
+    [BindColumn("FileSize", "文件大小。字节", "")]
     public Int64 FileSize { get => _FileSize; set { if (OnPropertyChanging("FileSize", value)) { _FileSize = value; OnPropertyChanged("FileSize"); } } }
 
     private String? _SourcePath;
@@ -67,17 +67,8 @@ public partial class ConfigSnapshot
     [DisplayName("启用")]
     [Description("启用")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Enable", "启用", "", DefaultValue = "true")]
+    [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
-
-    private String? _TraceId;
-    /// <summary>链路</summary>
-    [Category("扩展")]
-    [DisplayName("链路")]
-    [Description("链路")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("TraceId", "链路", "")]
-    public String? TraceId { get => _TraceId; set { if (OnPropertyChanging("TraceId", value)) { _TraceId = value; OnPropertyChanged("TraceId"); } } }
 
     private Int32 _CreateUserID;
     /// <summary>创建用户</summary>
@@ -124,13 +115,12 @@ public partial class ConfigSnapshot
     {
         get => name switch
         {
-            "Id" => _Id,
+            "ID" => _ID,
             "FileName" => _FileName,
             "BackupPath" => _BackupPath,
             "FileSize" => _FileSize,
             "SourcePath" => _SourcePath,
             "Enable" => _Enable,
-            "TraceId" => _TraceId,
             "CreateUserID" => _CreateUserID,
             "CreateIP" => _CreateIP,
             "CreateTime" => _CreateTime,
@@ -141,13 +131,12 @@ public partial class ConfigSnapshot
         {
             switch (name)
             {
-                case "Id": _Id = value.ToInt(); break;
+                case "ID": _ID = value.ToInt(); break;
                 case "FileName": _FileName = Convert.ToString(value); break;
                 case "BackupPath": _BackupPath = Convert.ToString(value); break;
                 case "FileSize": _FileSize = value.ToLong(); break;
                 case "SourcePath": _SourcePath = Convert.ToString(value); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -165,17 +154,17 @@ public partial class ConfigSnapshot
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static ConfigSnapshot? FindById(Int32 id)
+    public static ConfigSnapshot? FindByID(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.Id == id);
+        //return Find(_.ID == id);
     }
     #endregion
 
@@ -204,7 +193,7 @@ public partial class ConfigSnapshot
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field Id = FindByName("Id");
+        public static readonly Field ID = FindByName("ID");
 
         /// <summary>文件名</summary>
         public static readonly Field FileName = FindByName("FileName");
@@ -212,7 +201,7 @@ public partial class ConfigSnapshot
         /// <summary>备份路径</summary>
         public static readonly Field BackupPath = FindByName("BackupPath");
 
-        /// <summary>文件大小（字节）</summary>
+        /// <summary>文件大小。字节</summary>
         public static readonly Field FileSize = FindByName("FileSize");
 
         /// <summary>源文件路径</summary>
@@ -220,9 +209,6 @@ public partial class ConfigSnapshot
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
-        /// <summary>链路</summary>
-        public static readonly Field TraceId = FindByName("TraceId");
 
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserID = FindByName("CreateUserID");
@@ -243,7 +229,7 @@ public partial class ConfigSnapshot
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String Id = "Id";
+        public const String ID = "ID";
 
         /// <summary>文件名</summary>
         public const String FileName = "FileName";
@@ -251,7 +237,7 @@ public partial class ConfigSnapshot
         /// <summary>备份路径</summary>
         public const String BackupPath = "BackupPath";
 
-        /// <summary>文件大小（字节）</summary>
+        /// <summary>文件大小。字节</summary>
         public const String FileSize = "FileSize";
 
         /// <summary>源文件路径</summary>
@@ -259,9 +245,6 @@ public partial class ConfigSnapshot
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
-
-        /// <summary>链路</summary>
-        public const String TraceId = "TraceId";
 
         /// <summary>创建用户</summary>
         public const String CreateUserID = "CreateUserID";

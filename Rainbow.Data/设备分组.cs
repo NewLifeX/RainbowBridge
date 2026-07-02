@@ -18,25 +18,26 @@ namespace Rainbow.Entity;
 [DataObject]
 [Description("设备分组。树形分组，支持家人/孩子/IoT等场景")]
 [BindIndex("IU_DeviceGroup_Name", true, "Name")]
-[BindIndex("IX_DeviceGroup_ParentId_SortOrder", false, "ParentId,SortOrder")]
+[BindIndex("IX_DeviceGroup_ParentID_Sort", false, "ParentID,Sort")]
+[BindIndex("IX_DeviceGroup_UpdateTime", false, "UpdateTime")]
 [BindTable("DeviceGroup", Description = "设备分组。树形分组，支持家人/孩子/IoT等场景", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class DeviceGroup
 {
     #region 属性
-    private Int32 _Id;
+    private Int32 _ID;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("Id", "编号", "")]
-    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
 
     private String? _Name;
-    /// <summary>分组名称</summary>
-    [DisplayName("分组名称")]
-    [Description("分组名称")]
+    /// <summary>名称</summary>
+    [DisplayName("名称")]
+    [Description("名称")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("Name", "分组名称", "", Master = true)]
+    [BindColumn("Name", "名称", "", Master = true)]
     public String? Name { get => _Name; set { if (OnPropertyChanging("Name", value)) { _Name = value; OnPropertyChanged("Name"); } } }
 
     private String? _Description;
@@ -55,38 +56,29 @@ public partial class DeviceGroup
     [BindColumn("Icon", "图标", "")]
     public String? Icon { get => _Icon; set { if (OnPropertyChanging("Icon", value)) { _Icon = value; OnPropertyChanged("Icon"); } } }
 
-    private Int32 _ParentId;
-    /// <summary>父分组。0=顶级</summary>
-    [DisplayName("父分组")]
-    [Description("父分组。0=顶级")]
+    private Int32 _ParentID;
+    /// <summary>父级。0=顶级</summary>
+    [DisplayName("父级")]
+    [Description("父级。0=顶级")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("ParentId", "父分组。0=顶级", "")]
-    public Int32 ParentId { get => _ParentId; set { if (OnPropertyChanging("ParentId", value)) { _ParentId = value; OnPropertyChanged("ParentId"); } } }
+    [BindColumn("ParentID", "父级。0=顶级", "")]
+    public Int32 ParentID { get => _ParentID; set { if (OnPropertyChanging("ParentID", value)) { _ParentID = value; OnPropertyChanged("ParentID"); } } }
 
-    private Int32 _SortOrder;
-    /// <summary>排序</summary>
+    private Int32 _Sort;
+    /// <summary>排序。同级内排序</summary>
     [DisplayName("排序")]
-    [Description("排序")]
+    [Description("排序。同级内排序")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("SortOrder", "排序", "")]
-    public Int32 SortOrder { get => _SortOrder; set { if (OnPropertyChanging("SortOrder", value)) { _SortOrder = value; OnPropertyChanged("SortOrder"); } } }
+    [BindColumn("Sort", "排序。同级内排序", "")]
+    public Int32 Sort { get => _Sort; set { if (OnPropertyChanging("Sort", value)) { _Sort = value; OnPropertyChanged("Sort"); } } }
 
     private Boolean _Enable;
     /// <summary>启用</summary>
     [DisplayName("启用")]
     [Description("启用")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Enable", "启用", "", DefaultValue = "true")]
+    [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
-
-    private String? _TraceId;
-    /// <summary>链路</summary>
-    [Category("扩展")]
-    [DisplayName("链路")]
-    [Description("链路")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("TraceId", "链路", "")]
-    public String? TraceId { get => _TraceId; set { if (OnPropertyChanging("TraceId", value)) { _TraceId = value; OnPropertyChanged("TraceId"); } } }
 
     private Int32 _CreateUserID;
     /// <summary>创建用户</summary>
@@ -160,14 +152,13 @@ public partial class DeviceGroup
     {
         get => name switch
         {
-            "Id" => _Id,
+            "ID" => _ID,
             "Name" => _Name,
             "Description" => _Description,
             "Icon" => _Icon,
-            "ParentId" => _ParentId,
-            "SortOrder" => _SortOrder,
+            "ParentID" => _ParentID,
+            "Sort" => _Sort,
             "Enable" => _Enable,
-            "TraceId" => _TraceId,
             "CreateUserID" => _CreateUserID,
             "CreateIP" => _CreateIP,
             "CreateTime" => _CreateTime,
@@ -181,14 +172,13 @@ public partial class DeviceGroup
         {
             switch (name)
             {
-                case "Id": _Id = value.ToInt(); break;
+                case "ID": _ID = value.ToInt(); break;
                 case "Name": _Name = Convert.ToString(value); break;
                 case "Description": _Description = Convert.ToString(value); break;
                 case "Icon": _Icon = Convert.ToString(value); break;
-                case "ParentId": _ParentId = value.ToInt(); break;
-                case "SortOrder": _SortOrder = value.ToInt(); break;
+                case "ParentID": _ParentID = value.ToInt(); break;
+                case "Sort": _Sort = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -209,21 +199,21 @@ public partial class DeviceGroup
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static DeviceGroup? FindById(Int32 id)
+    public static DeviceGroup? FindByID(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.Id == id);
+        //return Find(_.ID == id);
     }
 
-    /// <summary>根据分组名称查找</summary>
-    /// <param name="name">分组名称</param>
+    /// <summary>根据名称查找</summary>
+    /// <param name="name">名称</param>
     /// <returns>实体对象</returns>
     public static DeviceGroup? FindByName(String? name)
     {
@@ -238,38 +228,38 @@ public partial class DeviceGroup
         //return Find(_.Name == name);
     }
 
-    /// <summary>根据父分组、排序查找</summary>
-    /// <param name="parentId">父分组</param>
-    /// <param name="sortOrder">排序</param>
+    /// <summary>根据父级、排序查找</summary>
+    /// <param name="parentId">父级</param>
+    /// <param name="sort">排序</param>
     /// <returns>实体列表</returns>
-    public static IList<DeviceGroup> FindAllByParentIdAndSortOrder(Int32 parentId, Int32 sortOrder)
+    public static IList<DeviceGroup> FindAllByParentIDAndSort(Int32 parentId, Int32 sort)
     {
         if (parentId < 0) return [];
-        if (sortOrder < 0) return [];
+        if (sort < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ParentId == parentId && e.SortOrder == sortOrder);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ParentID == parentId && e.Sort == sort);
 
-        return FindAll(_.ParentId == parentId & _.SortOrder == sortOrder);
+        return FindAll(_.ParentID == parentId & _.Sort == sort);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="parentId">父分组。0=顶级</param>
-    /// <param name="sortOrder">排序</param>
+    /// <param name="parentId">父级。0=顶级</param>
+    /// <param name="sort">排序。同级内排序</param>
     /// <param name="enable">启用</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<DeviceGroup> Search(Int32 parentId, Int32 sortOrder, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<DeviceGroup> Search(Int32 parentId, Int32 sort, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
-        if (parentId >= 0) exp &= _.ParentId == parentId;
-        if (sortOrder >= 0) exp &= _.SortOrder == sortOrder;
+        if (parentId >= 0) exp &= _.ParentID == parentId;
+        if (sort >= 0) exp &= _.Sort == sort;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -283,9 +273,9 @@ public partial class DeviceGroup
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field Id = FindByName("Id");
+        public static readonly Field ID = FindByName("ID");
 
-        /// <summary>分组名称</summary>
+        /// <summary>名称</summary>
         public static readonly Field Name = FindByName("Name");
 
         /// <summary>描述</summary>
@@ -294,17 +284,14 @@ public partial class DeviceGroup
         /// <summary>图标</summary>
         public static readonly Field Icon = FindByName("Icon");
 
-        /// <summary>父分组。0=顶级</summary>
-        public static readonly Field ParentId = FindByName("ParentId");
+        /// <summary>父级。0=顶级</summary>
+        public static readonly Field ParentID = FindByName("ParentID");
 
-        /// <summary>排序</summary>
-        public static readonly Field SortOrder = FindByName("SortOrder");
+        /// <summary>排序。同级内排序</summary>
+        public static readonly Field Sort = FindByName("Sort");
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
-        /// <summary>链路</summary>
-        public static readonly Field TraceId = FindByName("TraceId");
 
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserID = FindByName("CreateUserID");
@@ -334,9 +321,9 @@ public partial class DeviceGroup
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String Id = "Id";
+        public const String ID = "ID";
 
-        /// <summary>分组名称</summary>
+        /// <summary>名称</summary>
         public const String Name = "Name";
 
         /// <summary>描述</summary>
@@ -345,17 +332,14 @@ public partial class DeviceGroup
         /// <summary>图标</summary>
         public const String Icon = "Icon";
 
-        /// <summary>父分组。0=顶级</summary>
-        public const String ParentId = "ParentId";
+        /// <summary>父级。0=顶级</summary>
+        public const String ParentID = "ParentID";
 
-        /// <summary>排序</summary>
-        public const String SortOrder = "SortOrder";
+        /// <summary>排序。同级内排序</summary>
+        public const String Sort = "Sort";
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
-
-        /// <summary>链路</summary>
-        public const String TraceId = "TraceId";
 
         /// <summary>创建用户</summary>
         public const String CreateUserID = "CreateUserID";

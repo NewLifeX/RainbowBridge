@@ -36,13 +36,12 @@ public partial class DnsRule : Entity<DnsRule>
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(SortOrder));
+        //df.Add(nameof(Kind));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
         Meta.Interceptors.Add(new UserInterceptor { AllowEmpty = false });
         Meta.Interceptors.Add<TimeInterceptor>();
         Meta.Interceptors.Add(new IPInterceptor { AllowEmpty = false });
-        Meta.Interceptors.Add<TraceInterceptor>();
 
         // 实体缓存
         // var ec = Meta.Cache;
@@ -87,13 +86,11 @@ public partial class DnsRule : Entity<DnsRule>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化DnsRule[DNS规则]数据……");
 
     //    var entity = new DnsRule();
-    //    entity.Id = 0;
     //    entity.Domain = "abc";
-    //    entity.TargetIp = "abc";
-    //    entity.MatchType = "abc";
-    //    entity.RuleType = "abc";
-    //    entity.IsEnabled = true;
-    //    entity.SortOrder = 0;
+    //    entity.TargetIP = "abc";
+    //    entity.Kind = 0;
+    //    entity.RuleKind = 0;
+    //    entity.Sort = 0;
     //    entity.Enable = true;
     //    entity.Insert();
 
@@ -120,15 +117,15 @@ public partial class DnsRule : Entity<DnsRule>
 
     #region 高级查询
 
-    // Select Count(Id) as Id,RuleType From DnsRule Where CreateTime>'2020-01-24 00:00:00' Group By RuleType Order By Id Desc limit 20
-    static readonly FieldCache<DnsRule> _RuleTypeCache = new(nameof(RuleType))
-    {
-        //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
-    };
+    // Select Count(ID) as ID,Category From DnsRule Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
+    //static readonly FieldCache<DnsRule> _CategoryCache = new(nameof(Category))
+    //{
+    //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
+    //};
 
-    /// <summary>获取规则类型列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
-    /// <returns></returns>
-    public static IDictionary<String, String> GetRuleTypeList() => _RuleTypeCache.FindAllName();
+    ///// <summary>获取类别列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
+    ///// <returns></returns>
+    //public static IDictionary<String, String> GetCategoryList() => _CategoryCache.FindAllName();
     #endregion
 
     #region 业务操作

@@ -23,20 +23,20 @@ namespace Rainbow.Entity;
 public partial class NetworkLog
 {
     #region 属性
-    private Int64 _Id;
+    private Int64 _ID;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, false, false, 0)]
-    [BindColumn("Id", "编号", "", DataScale = "time")]
-    public Int64 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+    [BindColumn("ID", "编号", "", DataScale = "time")]
+    public Int64 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
 
     private String? _Action;
-    /// <summary>操作类型。如 PppoeConnect/FirewallAdd/DeviceBlock</summary>
+    /// <summary>操作类型。如PppoeConnect/FirewallAdd/DeviceBlock</summary>
     [DisplayName("操作类型")]
-    [Description("操作类型。如 PppoeConnect/FirewallAdd/DeviceBlock")]
+    [Description("操作类型。如PppoeConnect/FirewallAdd/DeviceBlock")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("Action", "操作类型。如 PppoeConnect/FirewallAdd/DeviceBlock", "")]
+    [BindColumn("Action", "操作类型。如PppoeConnect/FirewallAdd/DeviceBlock", "")]
     public String? Action { get => _Action; set { if (OnPropertyChanging("Action", value)) { _Action = value; OnPropertyChanged("Action"); } } }
 
     private String? _Command;
@@ -79,20 +79,20 @@ public partial class NetworkLog
     [BindColumn("Stderr", "标准错误", "")]
     public String? Stderr { get => _Stderr; set { if (OnPropertyChanging("Stderr", value)) { _Stderr = value; OnPropertyChanged("Stderr"); } } }
 
-    private Int32 _ElapsedMs;
-    /// <summary>耗时（毫秒）</summary>
-    [DisplayName("耗时（毫秒）")]
-    [Description("耗时（毫秒）")]
+    private Int32 _Elapsed;
+    /// <summary>耗时。毫秒</summary>
+    [DisplayName("耗时")]
+    [Description("耗时。毫秒")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("ElapsedMs", "耗时（毫秒）", "")]
-    public Int32 ElapsedMs { get => _ElapsedMs; set { if (OnPropertyChanging("ElapsedMs", value)) { _ElapsedMs = value; OnPropertyChanged("ElapsedMs"); } } }
+    [BindColumn("Elapsed", "耗时。毫秒", "")]
+    public Int32 Elapsed { get => _Elapsed; set { if (OnPropertyChanging("Elapsed", value)) { _Elapsed = value; OnPropertyChanged("Elapsed"); } } }
 
     private Boolean _Success;
-    /// <summary>是否成功</summary>
-    [DisplayName("是否成功")]
-    [Description("是否成功")]
+    /// <summary>成功</summary>
+    [DisplayName("成功")]
+    [Description("成功")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Success", "是否成功", "", DefaultValue = "false")]
+    [BindColumn("Success", "成功", "")]
     public Boolean Success { get => _Success; set { if (OnPropertyChanging("Success", value)) { _Success = value; OnPropertyChanged("Success"); } } }
 
     private Boolean _Enable;
@@ -100,17 +100,8 @@ public partial class NetworkLog
     [DisplayName("启用")]
     [Description("启用")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Enable", "启用", "", DefaultValue = "true")]
+    [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
-
-    private String? _TraceId;
-    /// <summary>链路</summary>
-    [Category("扩展")]
-    [DisplayName("链路")]
-    [Description("链路")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("TraceId", "链路", "")]
-    public String? TraceId { get => _TraceId; set { if (OnPropertyChanging("TraceId", value)) { _TraceId = value; OnPropertyChanged("TraceId"); } } }
 
     private Int32 _CreateUserID;
     /// <summary>创建用户</summary>
@@ -148,17 +139,16 @@ public partial class NetworkLog
     {
         get => name switch
         {
-            "Id" => _Id,
+            "ID" => _ID,
             "Action" => _Action,
             "Command" => _Command,
             "Arguments" => _Arguments,
             "ExitCode" => _ExitCode,
             "Stdout" => _Stdout,
             "Stderr" => _Stderr,
-            "ElapsedMs" => _ElapsedMs,
+            "Elapsed" => _Elapsed,
             "Success" => _Success,
             "Enable" => _Enable,
-            "TraceId" => _TraceId,
             "CreateUserID" => _CreateUserID,
             "CreateIP" => _CreateIP,
             "CreateTime" => _CreateTime,
@@ -168,17 +158,16 @@ public partial class NetworkLog
         {
             switch (name)
             {
-                case "Id": _Id = value.ToLong(); break;
+                case "ID": _ID = value.ToLong(); break;
                 case "Action": _Action = Convert.ToString(value); break;
                 case "Command": _Command = Convert.ToString(value); break;
                 case "Arguments": _Arguments = Convert.ToString(value); break;
                 case "ExitCode": _ExitCode = value.ToInt(); break;
                 case "Stdout": _Stdout = Convert.ToString(value); break;
                 case "Stderr": _Stderr = Convert.ToString(value); break;
-                case "ElapsedMs": _ElapsedMs = value.ToInt(); break;
+                case "Elapsed": _Elapsed = value.ToInt(); break;
                 case "Success": _Success = value.ToBoolean(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -195,18 +184,18 @@ public partial class NetworkLog
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static NetworkLog? FindById(Int64 id)
+    public static NetworkLog? FindByID(Int64 id)
     {
         if (id < 0) return null;
 
-        return Find(_.Id == id);
+        return Find(_.ID == id);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="action">操作类型。如 PppoeConnect/FirewallAdd/DeviceBlock</param>
-    /// <param name="success">是否成功</param>
+    /// <param name="action">操作类型。如PppoeConnect/FirewallAdd/DeviceBlock</param>
+    /// <param name="success">成功</param>
     /// <param name="createTime">创建时间</param>
     /// <param name="enable">启用</param>
     /// <param name="start">编号开始</param>
@@ -221,7 +210,7 @@ public partial class NetworkLog
         if (!action.IsNullOrEmpty()) exp &= _.Action == action;
         if (success != null) exp &= _.Success == success;
         if (enable != null) exp &= _.Enable == enable;
-        exp &= _.Id.Between(start, end, Meta.Factory.Snow);
+        exp &= _.ID.Between(start, end, Meta.Factory.Snow);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
         return FindAll(exp, page);
@@ -236,7 +225,7 @@ public partial class NetworkLog
     /// <returns>清理行数</returns>
     public static Int32 DeleteWith(DateTime start, DateTime end, Int32 maximumRows = 0)
     {
-        return Delete(_.Id.Between(start, end, Meta.Factory.Snow), maximumRows);
+        return Delete(_.ID.Between(start, end, Meta.Factory.Snow), maximumRows);
     }
     #endregion
 
@@ -245,9 +234,9 @@ public partial class NetworkLog
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field Id = FindByName("Id");
+        public static readonly Field ID = FindByName("ID");
 
-        /// <summary>操作类型。如 PppoeConnect/FirewallAdd/DeviceBlock</summary>
+        /// <summary>操作类型。如PppoeConnect/FirewallAdd/DeviceBlock</summary>
         public static readonly Field Action = FindByName("Action");
 
         /// <summary>执行的命令</summary>
@@ -265,17 +254,14 @@ public partial class NetworkLog
         /// <summary>标准错误</summary>
         public static readonly Field Stderr = FindByName("Stderr");
 
-        /// <summary>耗时（毫秒）</summary>
-        public static readonly Field ElapsedMs = FindByName("ElapsedMs");
+        /// <summary>耗时。毫秒</summary>
+        public static readonly Field Elapsed = FindByName("Elapsed");
 
-        /// <summary>是否成功</summary>
+        /// <summary>成功</summary>
         public static readonly Field Success = FindByName("Success");
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
-        /// <summary>链路</summary>
-        public static readonly Field TraceId = FindByName("TraceId");
 
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserID = FindByName("CreateUserID");
@@ -293,9 +279,9 @@ public partial class NetworkLog
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String Id = "Id";
+        public const String ID = "ID";
 
-        /// <summary>操作类型。如 PppoeConnect/FirewallAdd/DeviceBlock</summary>
+        /// <summary>操作类型。如PppoeConnect/FirewallAdd/DeviceBlock</summary>
         public const String Action = "Action";
 
         /// <summary>执行的命令</summary>
@@ -313,17 +299,14 @@ public partial class NetworkLog
         /// <summary>标准错误</summary>
         public const String Stderr = "Stderr";
 
-        /// <summary>耗时（毫秒）</summary>
-        public const String ElapsedMs = "ElapsedMs";
+        /// <summary>耗时。毫秒</summary>
+        public const String Elapsed = "Elapsed";
 
-        /// <summary>是否成功</summary>
+        /// <summary>成功</summary>
         public const String Success = "Success";
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
-
-        /// <summary>链路</summary>
-        public const String TraceId = "TraceId";
 
         /// <summary>创建用户</summary>
         public const String CreateUserID = "CreateUserID";

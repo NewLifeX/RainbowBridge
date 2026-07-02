@@ -27,7 +27,6 @@ services.AddSingleton<ConfigBackup>();
 services.AddSingleton<MonitorCollector>();
 services.AddSingleton<WanManager>();
 services.AddSingleton<PppManager>();
-services.AddSingleton<DnsmasqManager>();
 services.AddSingleton<FirewallManager>();
 
 // 拦截提示页服务（端口 9080）

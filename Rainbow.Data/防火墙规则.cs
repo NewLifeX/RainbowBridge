@@ -17,27 +17,28 @@ namespace Rainbow.Entity;
 [Serializable]
 [DataObject]
 [Description("防火墙规则。iptables DNAT/SNAT/Filter")]
-[BindIndex("IX_FirewallRule_RuleType_IsEnabled", false, "RuleType,IsEnabled")]
+[BindIndex("IX_FirewallRule_Kind_Enable", false, "Kind,Enable")]
 [BindIndex("IX_FirewallRule_ExtPort_IntPort", false, "ExtPort,IntPort")]
+[BindIndex("IX_FirewallRule_UpdateTime", false, "UpdateTime")]
 [BindTable("FirewallRule", Description = "防火墙规则。iptables DNAT/SNAT/Filter", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class FirewallRule
 {
     #region 属性
-    private Int32 _Id;
+    private Int32 _ID;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("Id", "编号", "")]
-    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
 
-    private String? _RuleType;
-    /// <summary>规则类型。DNAT/SNAT/Filter</summary>
+    private Rainbow.Entity.FirewallKinds _Kind;
+    /// <summary>规则类型。0DNAT/1SNAT/2Filter</summary>
     [DisplayName("规则类型")]
-    [Description("规则类型。DNAT/SNAT/Filter")]
-    [DataObjectField(false, false, true, 20)]
-    [BindColumn("RuleType", "规则类型。DNAT/SNAT/Filter", "")]
-    public String? RuleType { get => _RuleType; set { if (OnPropertyChanging("RuleType", value)) { _RuleType = value; OnPropertyChanged("RuleType"); } } }
+    [Description("规则类型。0DNAT/1SNAT/2Filter")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Kind", "规则类型。0DNAT/1SNAT/2Filter", "")]
+    public Rainbow.Entity.FirewallKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
 
     private String? _Protocol;
     /// <summary>协议。tcp/udp/both</summary>
@@ -55,13 +56,13 @@ public partial class FirewallRule
     [BindColumn("ExtPort", "外部端口", "")]
     public Int32 ExtPort { get => _ExtPort; set { if (OnPropertyChanging("ExtPort", value)) { _ExtPort = value; OnPropertyChanged("ExtPort"); } } }
 
-    private String? _IntIp;
+    private String? _IntIP;
     /// <summary>内网IP</summary>
     [DisplayName("内网IP")]
     [Description("内网IP")]
     [DataObjectField(false, false, true, 45)]
-    [BindColumn("IntIp", "内网IP", "")]
-    public String? IntIp { get => _IntIp; set { if (OnPropertyChanging("IntIp", value)) { _IntIp = value; OnPropertyChanged("IntIp"); } } }
+    [BindColumn("IntIP", "内网IP", "")]
+    public String? IntIP { get => _IntIP; set { if (OnPropertyChanging("IntIP", value)) { _IntIP = value; OnPropertyChanged("IntIP"); } } }
 
     private Int32 _IntPort;
     /// <summary>内网端口</summary>
@@ -71,46 +72,29 @@ public partial class FirewallRule
     [BindColumn("IntPort", "内网端口", "")]
     public Int32 IntPort { get => _IntPort; set { if (OnPropertyChanging("IntPort", value)) { _IntPort = value; OnPropertyChanged("IntPort"); } } }
 
-    private String? _InterfaceName;
-    /// <summary>绑定接口。如 eth0</summary>
+    private String? _Interface;
+    /// <summary>绑定接口。如eth0</summary>
     [DisplayName("绑定接口")]
-    [Description("绑定接口。如 eth0")]
+    [Description("绑定接口。如eth0")]
     [DataObjectField(false, false, true, 20)]
-    [BindColumn("InterfaceName", "绑定接口。如 eth0", "")]
-    public String? InterfaceName { get => _InterfaceName; set { if (OnPropertyChanging("InterfaceName", value)) { _InterfaceName = value; OnPropertyChanged("InterfaceName"); } } }
+    [BindColumn("Interface", "绑定接口。如eth0", "")]
+    public String? Interface { get => _Interface; set { if (OnPropertyChanging("Interface", value)) { _Interface = value; OnPropertyChanged("Interface"); } } }
 
-    private Boolean _IsEnabled;
-    /// <summary>是否启用</summary>
-    [DisplayName("是否启用")]
-    [Description("是否启用")]
-    [DataObjectField(false, false, false, 0)]
-    [BindColumn("IsEnabled", "是否启用", "", DefaultValue = "true")]
-    public Boolean IsEnabled { get => _IsEnabled; set { if (OnPropertyChanging("IsEnabled", value)) { _IsEnabled = value; OnPropertyChanged("IsEnabled"); } } }
-
-    private Int32 _SortOrder;
+    private Int32 _Sort;
     /// <summary>排序。越小越优先</summary>
     [DisplayName("排序")]
     [Description("排序。越小越优先")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("SortOrder", "排序。越小越优先", "")]
-    public Int32 SortOrder { get => _SortOrder; set { if (OnPropertyChanging("SortOrder", value)) { _SortOrder = value; OnPropertyChanged("SortOrder"); } } }
+    [BindColumn("Sort", "排序。越小越优先", "")]
+    public Int32 Sort { get => _Sort; set { if (OnPropertyChanging("Sort", value)) { _Sort = value; OnPropertyChanged("Sort"); } } }
 
     private Boolean _Enable;
     /// <summary>启用</summary>
     [DisplayName("启用")]
     [Description("启用")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Enable", "启用", "", DefaultValue = "true")]
+    [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
-
-    private String? _TraceId;
-    /// <summary>链路</summary>
-    [Category("扩展")]
-    [DisplayName("链路")]
-    [Description("链路")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("TraceId", "链路", "")]
-    public String? TraceId { get => _TraceId; set { if (OnPropertyChanging("TraceId", value)) { _TraceId = value; OnPropertyChanged("TraceId"); } } }
 
     private Int32 _CreateUserID;
     /// <summary>创建用户</summary>
@@ -184,17 +168,15 @@ public partial class FirewallRule
     {
         get => name switch
         {
-            "Id" => _Id,
-            "RuleType" => _RuleType,
+            "ID" => _ID,
+            "Kind" => _Kind,
             "Protocol" => _Protocol,
             "ExtPort" => _ExtPort,
-            "IntIp" => _IntIp,
+            "IntIP" => _IntIP,
             "IntPort" => _IntPort,
-            "InterfaceName" => _InterfaceName,
-            "IsEnabled" => _IsEnabled,
-            "SortOrder" => _SortOrder,
+            "Interface" => _Interface,
+            "Sort" => _Sort,
             "Enable" => _Enable,
-            "TraceId" => _TraceId,
             "CreateUserID" => _CreateUserID,
             "CreateIP" => _CreateIP,
             "CreateTime" => _CreateTime,
@@ -208,17 +190,15 @@ public partial class FirewallRule
         {
             switch (name)
             {
-                case "Id": _Id = value.ToInt(); break;
-                case "RuleType": _RuleType = Convert.ToString(value); break;
+                case "ID": _ID = value.ToInt(); break;
+                case "Kind": _Kind = (Rainbow.Entity.FirewallKinds)value.ToInt(); break;
                 case "Protocol": _Protocol = Convert.ToString(value); break;
                 case "ExtPort": _ExtPort = value.ToInt(); break;
-                case "IntIp": _IntIp = Convert.ToString(value); break;
+                case "IntIP": _IntIP = Convert.ToString(value); break;
                 case "IntPort": _IntPort = value.ToInt(); break;
-                case "InterfaceName": _InterfaceName = Convert.ToString(value); break;
-                case "IsEnabled": _IsEnabled = value.ToBoolean(); break;
-                case "SortOrder": _SortOrder = value.ToInt(); break;
+                case "Interface": _Interface = Convert.ToString(value); break;
+                case "Sort": _Sort = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -239,17 +219,17 @@ public partial class FirewallRule
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static FirewallRule? FindById(Int32 id)
+    public static FirewallRule? FindByID(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.Id == id);
+        //return Find(_.ID == id);
     }
 
     /// <summary>根据外部端口、内网端口查找</summary>
@@ -270,24 +250,22 @@ public partial class FirewallRule
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="ruleType">规则类型。DNAT/SNAT/Filter</param>
+    /// <param name="kind">规则类型。0DNAT/1SNAT/2Filter</param>
     /// <param name="extPort">外部端口</param>
     /// <param name="intPort">内网端口</param>
-    /// <param name="isEnabled">是否启用</param>
     /// <param name="enable">启用</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<FirewallRule> Search(String? ruleType, Int32 extPort, Int32 intPort, Boolean? isEnabled, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<FirewallRule> Search(Rainbow.Entity.FirewallKinds kind, Int32 extPort, Int32 intPort, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
-        if (!ruleType.IsNullOrEmpty()) exp &= _.RuleType == ruleType;
+        if (kind >= 0) exp &= _.Kind == kind;
         if (extPort >= 0) exp &= _.ExtPort == extPort;
         if (intPort >= 0) exp &= _.IntPort == intPort;
-        if (isEnabled != null) exp &= _.IsEnabled == isEnabled;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -301,10 +279,10 @@ public partial class FirewallRule
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field Id = FindByName("Id");
+        public static readonly Field ID = FindByName("ID");
 
-        /// <summary>规则类型。DNAT/SNAT/Filter</summary>
-        public static readonly Field RuleType = FindByName("RuleType");
+        /// <summary>规则类型。0DNAT/1SNAT/2Filter</summary>
+        public static readonly Field Kind = FindByName("Kind");
 
         /// <summary>协议。tcp/udp/both</summary>
         public static readonly Field Protocol = FindByName("Protocol");
@@ -313,25 +291,19 @@ public partial class FirewallRule
         public static readonly Field ExtPort = FindByName("ExtPort");
 
         /// <summary>内网IP</summary>
-        public static readonly Field IntIp = FindByName("IntIp");
+        public static readonly Field IntIP = FindByName("IntIP");
 
         /// <summary>内网端口</summary>
         public static readonly Field IntPort = FindByName("IntPort");
 
-        /// <summary>绑定接口。如 eth0</summary>
-        public static readonly Field InterfaceName = FindByName("InterfaceName");
-
-        /// <summary>是否启用</summary>
-        public static readonly Field IsEnabled = FindByName("IsEnabled");
+        /// <summary>绑定接口。如eth0</summary>
+        public static readonly Field Interface = FindByName("Interface");
 
         /// <summary>排序。越小越优先</summary>
-        public static readonly Field SortOrder = FindByName("SortOrder");
+        public static readonly Field Sort = FindByName("Sort");
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
-        /// <summary>链路</summary>
-        public static readonly Field TraceId = FindByName("TraceId");
 
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserID = FindByName("CreateUserID");
@@ -361,10 +333,10 @@ public partial class FirewallRule
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String Id = "Id";
+        public const String ID = "ID";
 
-        /// <summary>规则类型。DNAT/SNAT/Filter</summary>
-        public const String RuleType = "RuleType";
+        /// <summary>规则类型。0DNAT/1SNAT/2Filter</summary>
+        public const String Kind = "Kind";
 
         /// <summary>协议。tcp/udp/both</summary>
         public const String Protocol = "Protocol";
@@ -373,25 +345,19 @@ public partial class FirewallRule
         public const String ExtPort = "ExtPort";
 
         /// <summary>内网IP</summary>
-        public const String IntIp = "IntIp";
+        public const String IntIP = "IntIP";
 
         /// <summary>内网端口</summary>
         public const String IntPort = "IntPort";
 
-        /// <summary>绑定接口。如 eth0</summary>
-        public const String InterfaceName = "InterfaceName";
-
-        /// <summary>是否启用</summary>
-        public const String IsEnabled = "IsEnabled";
+        /// <summary>绑定接口。如eth0</summary>
+        public const String Interface = "Interface";
 
         /// <summary>排序。越小越优先</summary>
-        public const String SortOrder = "SortOrder";
+        public const String Sort = "Sort";
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
-
-        /// <summary>链路</summary>
-        public const String TraceId = "TraceId";
 
         /// <summary>创建用户</summary>
         public const String CreateUserID = "CreateUserID";

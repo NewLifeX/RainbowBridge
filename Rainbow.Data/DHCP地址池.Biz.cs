@@ -42,7 +42,6 @@ public partial class DhcpPool : Entity<DhcpPool>
         Meta.Interceptors.Add(new UserInterceptor { AllowEmpty = false });
         Meta.Interceptors.Add<TimeInterceptor>();
         Meta.Interceptors.Add(new IPInterceptor { AllowEmpty = false });
-        Meta.Interceptors.Add<TraceInterceptor>();
 
         // 实体缓存
         // var ec = Meta.Cache;
@@ -51,8 +50,8 @@ public partial class DhcpPool : Entity<DhcpPool>
         // 单对象缓存
         var sc = Meta.SingleCache;
         // sc.Expire = 60;
-        sc.FindSlaveKeyMethod = k => Find(_.Subnet == k);
-        sc.GetSlaveKeyMethod = e => e.Subnet;
+        sc.FindSlaveKeyMethod = k => Find(_.Name == k);
+        sc.GetSlaveKeyMethod = e => e.Name;
     }
 
     /// <summary>验证并修补数据，返回验证结果，或者通过抛出异常的方式提示验证失败。</summary>
@@ -81,7 +80,7 @@ public partial class DhcpPool : Entity<DhcpPool>
         //if (!Dirtys[nameof(UpdateIP)]) UpdateIP = ManageProvider.UserHost;
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(Subnet));
+        // CheckExist(method == DataMethod.Insert, nameof(Name));
 
         return true;
     }
@@ -96,16 +95,14 @@ public partial class DhcpPool : Entity<DhcpPool>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化DhcpPool[DHCP地址池]数据……");
 
     //    var entity = new DhcpPool();
-    //    entity.Id = 0;
-    //    entity.Subnet = "abc";
+    //    entity.Name = "abc";
     //    entity.Netmask = "abc";
     //    entity.RangeStart = "abc";
     //    entity.RangeEnd = "abc";
     //    entity.Gateway = "abc";
     //    entity.LeaseTime = 0;
     //    entity.DnsServers = "abc";
-    //    entity.InterfaceName = "abc";
-    //    entity.IsEnabled = true;
+    //    entity.Interface = "abc";
     //    entity.Enable = true;
     //    entity.Insert();
 
@@ -132,7 +129,7 @@ public partial class DhcpPool : Entity<DhcpPool>
 
     #region 高级查询
 
-    // Select Count(Id) as Id,Category From DhcpPool Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
+    // Select Count(ID) as ID,Category From DhcpPool Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
     //static readonly FieldCache<DhcpPool> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty

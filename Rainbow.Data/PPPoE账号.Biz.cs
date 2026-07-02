@@ -42,7 +42,6 @@ public partial class PppoeAccount : Entity<PppoeAccount>
         Meta.Interceptors.Add(new UserInterceptor { AllowEmpty = false });
         Meta.Interceptors.Add<TimeInterceptor>();
         Meta.Interceptors.Add(new IPInterceptor { AllowEmpty = false });
-        Meta.Interceptors.Add<TraceInterceptor>();
 
         // 实体缓存
         // var ec = Meta.Cache;
@@ -51,8 +50,8 @@ public partial class PppoeAccount : Entity<PppoeAccount>
         // 单对象缓存
         var sc = Meta.SingleCache;
         // sc.Expire = 60;
-        sc.FindSlaveKeyMethod = k => Find(_.InterfaceName == k);
-        sc.GetSlaveKeyMethod = e => e.InterfaceName;
+        sc.FindSlaveKeyMethod = k => Find(_.Interface == k);
+        sc.GetSlaveKeyMethod = e => e.Interface;
     }
 
     /// <summary>验证并修补数据，返回验证结果，或者通过抛出异常的方式提示验证失败。</summary>
@@ -81,7 +80,7 @@ public partial class PppoeAccount : Entity<PppoeAccount>
         //if (!Dirtys[nameof(UpdateIP)]) UpdateIP = ManageProvider.UserHost;
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(InterfaceName));
+        // CheckExist(method == DataMethod.Insert, nameof(Interface));
 
         return true;
     }
@@ -96,16 +95,15 @@ public partial class PppoeAccount : Entity<PppoeAccount>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化PppoeAccount[PPPoE账号]数据……");
 
     //    var entity = new PppoeAccount();
-    //    entity.Id = 0;
-    //    entity.UserName = "abc";
+    //    entity.Name = "abc";
     //    entity.Password = "abc";
-    //    entity.InterfaceName = "abc";
+    //    entity.Interface = "abc";
     //    entity.ServiceName = "abc";
     //    entity.AutoReconnect = true;
     //    entity.ReconnectDelay = 0;
-    //    entity.IsConnected = true;
-    //    entity.PublicIp = "abc";
-    //    entity.ConnectedTime = DateTime.Now;
+    //    entity.Connected = true;
+    //    entity.PublicIP = "abc";
+    //    entity.ConnectTime = DateTime.Now;
     //    entity.Enable = true;
     //    entity.Insert();
 
@@ -132,7 +130,7 @@ public partial class PppoeAccount : Entity<PppoeAccount>
 
     #region 高级查询
 
-    // Select Count(Id) as Id,Category From PppoeAccount Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
+    // Select Count(ID) as ID,Category From PppoeAccount Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
     //static readonly FieldCache<PppoeAccount> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty

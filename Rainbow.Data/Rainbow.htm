@@ -50,18 +50,29 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
-            <td>Int64</td>
+            <td>Int32</td>
             <td></td>
             <td></td>
-            <td title="主键">PK</td>
+            <td title="自增">AI</td>
             <td>N</td>
             <td></td>
         </tr>
 
         <tr>
-            <td>MacAddress</td>
+            <td>Name</td>
+            <td>名称</td>
+            <td>String</td>
+            <td>100</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>用户自定义的设备名，如'小明的手机'</td>
+        </tr>
+
+        <tr>
+            <td>Mac</td>
             <td>MAC地址</td>
             <td>String</td>
             <td>17</td>
@@ -72,14 +83,14 @@
         </tr>
 
         <tr>
-            <td>IpAddress</td>
-            <td>IPv4_IPv6地址</td>
+            <td>IP</td>
+            <td>IP地址</td>
             <td>String</td>
             <td>45</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>IPv4/IPv6地址</td>
+            <td>IPv4/IPv6</td>
         </tr>
 
         <tr>
@@ -94,47 +105,14 @@
         </tr>
 
         <tr>
-            <td>Alias</td>
-            <td>中文名</td>
-            <td>String</td>
-            <td>100</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>用户自定义的设备名称，如'小明的手机'</td>
-        </tr>
-
-        <tr>
-            <td>OwnerName</td>
-            <td>所属人</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>设备归属的用户姓名，一人可有多台终端</td>
-        </tr>
-
-        <tr>
-            <td>DeviceType</td>
+            <td>Kind</td>
             <td>设备种类</td>
-            <td>String</td>
-            <td>50</td>
+            <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>Phone/PC/Tablet/IoT/TV/Other</td>
-        </tr>
-
-        <tr>
-            <td>Icon</td>
-            <td>图标</td>
-            <td>String</td>
-            <td>200</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>CSS类名或图标URL，如'fa-mobile'</td>
+            <td>N</td>
+            <td>0未知/1手机/2电脑/3平板/4电视/5IoT/6其它</td>
         </tr>
 
         <tr>
@@ -149,52 +127,41 @@
         </tr>
 
         <tr>
-            <td>GroupId</td>
+            <td>Icon</td>
+            <td>图标</td>
+            <td>String</td>
+            <td>200</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>CSS类名或图标URL，如'fa-mobile'</td>
+        </tr>
+
+        <tr>
+            <td>Owner</td>
+            <td>所属人</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>设备归属的用户姓名，一人可有多台终端</td>
+        </tr>
+
+        <tr>
+            <td>GroupID</td>
             <td>分组</td>
             <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>关联DeviceGroup.Id，0=未分组</td>
+            <td>关联DeviceGroup</td>
         </tr>
 
         <tr>
-            <td>GroupName</td>
-            <td>分组名</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>冗余字段，方便列表展示</td>
-        </tr>
-
-        <tr>
-            <td>FirstSeen</td>
-            <td>首次在线时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>LastSeen</td>
-            <td>最后在线时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>IsOnline</td>
-            <td>是否在线</td>
+            <td>Online</td>
+            <td>在线</td>
             <td>Boolean</td>
             <td></td>
             <td></td>
@@ -204,36 +171,47 @@
         </tr>
 
         <tr>
-            <td>IsBlocked</td>
-            <td>是否拉黑</td>
-            <td>Boolean</td>
+            <td>LastOnline</td>
+            <td>最后在线</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>OnlineTime</td>
+            <td>在线时间</td>
+            <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>拉黑后DHCP不分发IP，iptables DROP全部流量</td>
-        </tr>
-
-        <tr>
-            <td>DailyOnlineSeconds</td>
             <td>今日在线秒数</td>
-            <td>Int64</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
         </tr>
 
         <tr>
-            <td>DailyTrafficBytes</td>
-            <td>今日流量（字节）</td>
+            <td>Traffic</td>
+            <td>流量</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
+            <td>今日流量（字节）</td>
+        </tr>
+
+        <tr>
+            <td>Logins</td>
+            <td>上线次数</td>
+            <td>Int32</td>
             <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>累计上线次数</td>
         </tr>
 
         <tr>
@@ -244,18 +222,7 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
+            <td>拉黑时禁用</td>
         </tr>
 
         <tr>
@@ -288,7 +255,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>首次发现在线</td>
         </tr>
 
         <tr>
@@ -353,7 +320,7 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
             <td>Int32</td>
             <td></td>
@@ -365,7 +332,7 @@
 
         <tr>
             <td>Name</td>
-            <td>接口名称</td>
+            <td>名称</td>
             <td>String</td>
             <td>20</td>
             <td></td>
@@ -375,18 +342,18 @@
         </tr>
 
         <tr>
-            <td>Type</td>
+            <td>Kind</td>
             <td>接入类型</td>
-            <td>String</td>
-            <td>20</td>
+            <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>DHCP/PPPoE/Static</td>
+            <td>N</td>
+            <td>0DHCP/1PPPoE/2Static</td>
         </tr>
 
         <tr>
-            <td>IPv4</td>
+            <td>IP</td>
             <td>IPv4地址</td>
             <td>String</td>
             <td>45</td>
@@ -397,7 +364,7 @@
         </tr>
 
         <tr>
-            <td>IPv6</td>
+            <td>Ip6</td>
             <td>IPv6地址</td>
             <td>String</td>
             <td>45</td>
@@ -409,7 +376,7 @@
 
         <tr>
             <td>Gateway</td>
-            <td>网关地址</td>
+            <td>网关</td>
             <td>String</td>
             <td>45</td>
             <td></td>
@@ -431,40 +398,29 @@
 
         <tr>
             <td>Weight</td>
-            <td>负载均衡权重</td>
+            <td>权重</td>
             <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>数值越大流量越多</td>
+            <td>负载均衡权重，数值越大流量越多</td>
         </tr>
 
         <tr>
             <td>RouteTable</td>
-            <td>路由表编号</td>
+            <td>路由表</td>
             <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>如 100, 200</td>
+            <td>编号如100/200</td>
         </tr>
 
         <tr>
             <td>IsDefault</td>
-            <td>是否默认路由</td>
-            <td>Boolean</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>IsEnabled</td>
-            <td>是否启用</td>
+            <td>默认路由</td>
             <td>Boolean</td>
             <td></td>
             <td></td>
@@ -475,46 +431,46 @@
 
         <tr>
             <td>RxSpeed</td>
-            <td>当前下载速率（字节_秒）</td>
+            <td>下载速率</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>当前下载速率（字节/秒）</td>
+            <td>当前字节/秒</td>
         </tr>
 
         <tr>
             <td>TxSpeed</td>
-            <td>当前上传速率（字节_秒）</td>
+            <td>上传速率</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>当前上传速率（字节/秒）</td>
+            <td>当前字节/秒</td>
         </tr>
 
         <tr>
             <td>TotalRx</td>
-            <td>累计下载流量（字节）</td>
+            <td>累计下载</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
+            <td>字节</td>
         </tr>
 
         <tr>
             <td>TotalTx</td>
-            <td>累计上传流量（字节）</td>
+            <td>累计上传</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
+            <td>字节</td>
         </tr>
 
         <tr>
@@ -525,17 +481,6 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
             <td></td>
         </tr>
 
@@ -634,7 +579,7 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
             <td>Int32</td>
             <td></td>
@@ -645,19 +590,19 @@
         </tr>
 
         <tr>
-            <td>UserName</td>
-            <td>宽带账号</td>
+            <td>Name</td>
+            <td>名称</td>
             <td>String</td>
             <td>100</td>
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>宽带账号</td>
         </tr>
 
         <tr>
             <td>Password</td>
-            <td>宽带密码</td>
+            <td>密码</td>
             <td>String</td>
             <td>100</td>
             <td></td>
@@ -667,14 +612,14 @@
         </tr>
 
         <tr>
-            <td>InterfaceName</td>
-            <td>物理网口</td>
+            <td>Interface</td>
+            <td>网口</td>
             <td>String</td>
             <td>20</td>
             <td></td>
             <td title="唯一索引">UQ</td>
             <td></td>
-            <td>如 eth0</td>
+            <td>物理网口如eth0</td>
         </tr>
 
         <tr>
@@ -685,7 +630,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td>ISP提供的服务名，可选</td>
+            <td>ISP提供，可选</td>
         </tr>
 
         <tr>
@@ -701,18 +646,18 @@
 
         <tr>
             <td>ReconnectDelay</td>
-            <td>重拨间隔（秒）</td>
+            <td>重拨间隔</td>
             <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>默认30</td>
+            <td>秒，默认30</td>
         </tr>
 
         <tr>
-            <td>IsConnected</td>
-            <td>是否已连接</td>
+            <td>Connected</td>
+            <td>已连接</td>
             <td>Boolean</td>
             <td></td>
             <td></td>
@@ -722,25 +667,25 @@
         </tr>
 
         <tr>
-            <td>PublicIp</td>
+            <td>PublicIP</td>
             <td>公网IP</td>
             <td>String</td>
             <td>45</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>拨号成功后获取的IP</td>
+            <td>拨号成功后获取</td>
         </tr>
 
         <tr>
-            <td>ConnectedTime</td>
-            <td>最近连接时间</td>
+            <td>ConnectTime</td>
+            <td>连接时间</td>
             <td>DateTime</td>
             <td></td>
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>最近连接时间</td>
         </tr>
 
         <tr>
@@ -751,17 +696,6 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
             <td></td>
         </tr>
 
@@ -860,7 +794,7 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
             <td>Int32</td>
             <td></td>
@@ -871,14 +805,14 @@
         </tr>
 
         <tr>
-            <td>Subnet</td>
-            <td>子网地址</td>
+            <td>Name</td>
+            <td>名称</td>
             <td>String</td>
             <td>45</td>
             <td></td>
             <td title="唯一索引">UQ</td>
             <td></td>
-            <td>如 192.168.1.0</td>
+            <td>子网地址如192.168.1.0</td>
         </tr>
 
         <tr>
@@ -889,12 +823,12 @@
             <td></td>
             <td></td>
             <td></td>
-            <td>如 255.255.255.0</td>
+            <td>如255.255.255.0</td>
         </tr>
 
         <tr>
             <td>RangeStart</td>
-            <td>地址池起始IP</td>
+            <td>起始IP</td>
             <td>String</td>
             <td>45</td>
             <td></td>
@@ -905,7 +839,7 @@
 
         <tr>
             <td>RangeEnd</td>
-            <td>地址池结束IP</td>
+            <td>结束IP</td>
             <td>String</td>
             <td>45</td>
             <td></td>
@@ -916,7 +850,7 @@
 
         <tr>
             <td>Gateway</td>
-            <td>默认网关</td>
+            <td>网关</td>
             <td>String</td>
             <td>45</td>
             <td></td>
@@ -927,46 +861,35 @@
 
         <tr>
             <td>LeaseTime</td>
-            <td>租约时间（秒）</td>
+            <td>租约时间</td>
             <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>默认86400</td>
+            <td>秒，默认86400</td>
         </tr>
 
         <tr>
             <td>DnsServers</td>
-            <td>DNS服务器（逗号分隔）</td>
+            <td>DNS服务器</td>
             <td>String</td>
             <td>500</td>
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>逗号分隔</td>
         </tr>
 
         <tr>
-            <td>InterfaceName</td>
+            <td>Interface</td>
             <td>绑定接口</td>
             <td>String</td>
             <td>20</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>如 eth0</td>
-        </tr>
-
-        <tr>
-            <td>IsEnabled</td>
-            <td>是否启用</td>
-            <td>Boolean</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
+            <td>如eth0</td>
         </tr>
 
         <tr>
@@ -977,17 +900,6 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
             <td></td>
         </tr>
 
@@ -1086,7 +998,7 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
             <td>Int32</td>
             <td></td>
@@ -1098,7 +1010,7 @@
 
         <tr>
             <td>Name</td>
-            <td>分组名称</td>
+            <td>名称</td>
             <td>String</td>
             <td>50</td>
             <td></td>
@@ -1130,8 +1042,8 @@
         </tr>
 
         <tr>
-            <td>ParentId</td>
-            <td>父分组</td>
+            <td>ParentID</td>
+            <td>父级</td>
             <td>Int32</td>
             <td></td>
             <td></td>
@@ -1141,14 +1053,14 @@
         </tr>
 
         <tr>
-            <td>SortOrder</td>
+            <td>Sort</td>
             <td>排序</td>
             <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
+            <td>同级内排序</td>
         </tr>
 
         <tr>
@@ -1159,17 +1071,6 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
             <td></td>
         </tr>
 
@@ -1268,7 +1169,7 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
             <td>Int32</td>
             <td></td>
@@ -1279,7 +1180,7 @@
         </tr>
 
         <tr>
-            <td>MacAddress</td>
+            <td>Mac</td>
             <td>MAC地址</td>
             <td>String</td>
             <td>17</td>
@@ -1290,7 +1191,7 @@
         </tr>
 
         <tr>
-            <td>IpAddress</td>
+            <td>IP</td>
             <td>绑定IP</td>
             <td>String</td>
             <td>45</td>
@@ -1312,20 +1213,9 @@
         </tr>
 
         <tr>
-            <td>DeviceId</td>
-            <td>关联设备Id</td>
-            <td>Int64</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>IsEnabled</td>
-            <td>是否启用</td>
-            <td>Boolean</td>
+            <td>DeviceID</td>
+            <td>关联设备</td>
+            <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
@@ -1341,17 +1231,6 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
             <td></td>
         </tr>
 
@@ -1389,6 +1268,39 @@
         </tr>
 
         <tr>
+            <td>UpdateUserID</td>
+            <td>更新用户</td>
+            <td>Int32</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>UpdateIP</td>
+            <td>更新地址</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>UpdateTime</td>
+            <td>更新时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+
+        <tr>
             <td>Remark</td>
             <td>备注</td>
             <td>String</td>
@@ -1417,7 +1329,7 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
             <td>Int32</td>
             <td></td>
@@ -1429,24 +1341,24 @@
 
         <tr>
             <td>Domain</td>
-            <td>域名_关键词</td>
+            <td>域名</td>
             <td>String</td>
             <td>200</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>域名/关键词</td>
+            <td></td>
         </tr>
 
         <tr>
-            <td>MatchType</td>
+            <td>Kind</td>
             <td>匹配方式</td>
-            <td>String</td>
-            <td>20</td>
+            <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>Exact/Wildcard/Regex/Keyword</td>
+            <td>N</td>
+            <td>0精确/1通配/2正则/3关键词</td>
         </tr>
 
         <tr>
@@ -1472,7 +1384,7 @@
         </tr>
 
         <tr>
-            <td>HitCount</td>
+            <td>Hits</td>
             <td>命中次数</td>
             <td>Int64</td>
             <td></td>
@@ -1483,8 +1395,8 @@
         </tr>
 
         <tr>
-            <td>LastHitTime</td>
-            <td>最后命中时间</td>
+            <td>LastHit</td>
+            <td>最后命中</td>
             <td>DateTime</td>
             <td></td>
             <td></td>
@@ -1494,18 +1406,7 @@
         </tr>
 
         <tr>
-            <td>IsEnabled</td>
-            <td>是否启用</td>
-            <td>Boolean</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>SortOrder</td>
+            <td>Sort</td>
             <td>排序</td>
             <td>Int32</td>
             <td></td>
@@ -1523,17 +1424,6 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
             <td></td>
         </tr>
 
@@ -1632,7 +1522,7 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
             <td>Int32</td>
             <td></td>
@@ -1644,61 +1534,50 @@
 
         <tr>
             <td>Domain</td>
-            <td>域名_模式</td>
+            <td>域名</td>
             <td>String</td>
             <td>200</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>域名/模式。如 example.com 或 *.example.com</td>
+            <td>如example.com或*.example.com</td>
         </tr>
 
         <tr>
-            <td>TargetIp</td>
+            <td>TargetIP</td>
             <td>目标IP</td>
             <td>String</td>
             <td>45</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>劫持到的IP地址，或上游DNS服务器IP</td>
+            <td>劫持目标或上游DNS服务器IP</td>
         </tr>
 
         <tr>
-            <td>MatchType</td>
+            <td>Kind</td>
             <td>匹配方式</td>
-            <td>String</td>
-            <td>20</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>Exact精确/Wildcard通配/Regex正则</td>
-        </tr>
-
-        <tr>
-            <td>RuleType</td>
-            <td>规则类型</td>
-            <td>String</td>
-            <td>20</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>Upstream/Override/Block</td>
-        </tr>
-
-        <tr>
-            <td>IsEnabled</td>
-            <td>是否启用</td>
-            <td>Boolean</td>
+            <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
+            <td>0精确/1通配/2正则</td>
         </tr>
 
         <tr>
-            <td>SortOrder</td>
+            <td>RuleKind</td>
+            <td>规则类型</td>
+            <td>Int32</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>0上游/1劫持/2屏蔽</td>
+        </tr>
+
+        <tr>
+            <td>Sort</td>
             <td>排序</td>
             <td>Int32</td>
             <td></td>
@@ -1716,17 +1595,6 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
             <td></td>
         </tr>
 
@@ -1825,7 +1693,7 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
             <td>Int32</td>
             <td></td>
@@ -1836,14 +1704,14 @@
         </tr>
 
         <tr>
-            <td>RuleType</td>
+            <td>Kind</td>
             <td>规则类型</td>
-            <td>String</td>
-            <td>20</td>
+            <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>DNAT/SNAT/Filter</td>
+            <td>N</td>
+            <td>0DNAT/1SNAT/2Filter</td>
         </tr>
 
         <tr>
@@ -1869,7 +1737,7 @@
         </tr>
 
         <tr>
-            <td>IntIp</td>
+            <td>IntIP</td>
             <td>内网IP</td>
             <td>String</td>
             <td>45</td>
@@ -1891,29 +1759,18 @@
         </tr>
 
         <tr>
-            <td>InterfaceName</td>
+            <td>Interface</td>
             <td>绑定接口</td>
             <td>String</td>
             <td>20</td>
             <td></td>
             <td></td>
             <td></td>
-            <td>如 eth0</td>
+            <td>如eth0</td>
         </tr>
 
         <tr>
-            <td>IsEnabled</td>
-            <td>是否启用</td>
-            <td>Boolean</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>SortOrder</td>
+            <td>Sort</td>
             <td>排序</td>
             <td>Int32</td>
             <td></td>
@@ -1931,17 +1788,6 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
             <td></td>
         </tr>
 
@@ -2040,7 +1886,7 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
             <td>Int64</td>
             <td></td>
@@ -2058,7 +1904,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td>如 PppoeConnect/FirewallAdd/DeviceBlock</td>
+            <td>如PppoeConnect/FirewallAdd/DeviceBlock</td>
         </tr>
 
         <tr>
@@ -2117,19 +1963,19 @@
         </tr>
 
         <tr>
-            <td>ElapsedMs</td>
-            <td>耗时（毫秒）</td>
+            <td>Elapsed</td>
+            <td>耗时</td>
             <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
+            <td>毫秒</td>
         </tr>
 
         <tr>
             <td>Success</td>
-            <td>是否成功</td>
+            <td>成功</td>
             <td>Boolean</td>
             <td></td>
             <td></td>
@@ -2146,17 +1992,6 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
             <td></td>
         </tr>
 
@@ -2211,7 +2046,7 @@
     </thead>
     <tbody>
         <tr>
-            <td>Id</td>
+            <td>ID</td>
             <td>编号</td>
             <td>Int32</td>
             <td></td>
@@ -2245,13 +2080,13 @@
 
         <tr>
             <td>FileSize</td>
-            <td>文件大小（字节）</td>
+            <td>文件大小</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
+            <td>字节</td>
         </tr>
 
         <tr>
@@ -2273,17 +2108,6 @@
             <td></td>
             <td></td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>TraceId</td>
-            <td>链路</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td></td>
             <td></td>
         </tr>
 

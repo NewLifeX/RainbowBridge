@@ -36,13 +36,12 @@ public partial class DhcpBinding : Entity<DhcpBinding>
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(DeviceId));
+        //df.Add(nameof(DeviceID));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
         Meta.Interceptors.Add(new UserInterceptor { AllowEmpty = false });
         Meta.Interceptors.Add<TimeInterceptor>();
         Meta.Interceptors.Add(new IPInterceptor { AllowEmpty = false });
-        Meta.Interceptors.Add<TraceInterceptor>();
 
         // 实体缓存
         // var ec = Meta.Cache;
@@ -51,8 +50,8 @@ public partial class DhcpBinding : Entity<DhcpBinding>
         // 单对象缓存
         var sc = Meta.SingleCache;
         // sc.Expire = 60;
-        sc.FindSlaveKeyMethod = k => Find(_.MacAddress == k);
-        sc.GetSlaveKeyMethod = e => e.MacAddress;
+        sc.FindSlaveKeyMethod = k => Find(_.Mac == k);
+        sc.GetSlaveKeyMethod = e => e.Mac;
     }
 
     /// <summary>验证并修补数据，返回验证结果，或者通过抛出异常的方式提示验证失败。</summary>
@@ -73,12 +72,15 @@ public partial class DhcpBinding : Entity<DhcpBinding>
         if (user != null)
         {
             if (method == DataMethod.Insert && !Dirtys[nameof(CreateUserID)]) CreateUserID = user.ID;
+            if (!Dirtys[nameof(UpdateUserID)]) UpdateUserID = user.ID;
         }*/
         //if (method == DataMethod.Insert && !Dirtys[nameof(CreateTime)]) CreateTime = DateTime.Now;
+        //if (!Dirtys[nameof(UpdateTime)]) UpdateTime = DateTime.Now;
         //if (method == DataMethod.Insert && !Dirtys[nameof(CreateIP)]) CreateIP = ManageProvider.UserHost;
+        //if (!Dirtys[nameof(UpdateIP)]) UpdateIP = ManageProvider.UserHost;
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(MacAddress));
+        // CheckExist(method == DataMethod.Insert, nameof(Mac));
 
         return true;
     }
@@ -93,12 +95,10 @@ public partial class DhcpBinding : Entity<DhcpBinding>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化DhcpBinding[DHCP静态绑定]数据……");
 
     //    var entity = new DhcpBinding();
-    //    entity.Id = 0;
-    //    entity.MacAddress = "abc";
-    //    entity.IpAddress = "abc";
+    //    entity.Mac = "abc";
+    //    entity.IP = "abc";
     //    entity.HostName = "abc";
-    //    entity.DeviceId = 0;
-    //    entity.IsEnabled = true;
+    //    entity.DeviceID = 0;
     //    entity.Enable = true;
     //    entity.Insert();
 
@@ -121,26 +121,19 @@ public partial class DhcpBinding : Entity<DhcpBinding>
     #endregion
 
     #region 扩展属性
-    /// <summary>关联设备Id</summary>
-    [XmlIgnore, IgnoreDataMember, ScriptIgnore]
-    public Device? Device => Extends.Get(nameof(Device), k => Device.FindById(DeviceId));
-
-    /// <summary>关联设备Id</summary>
-    [Map(nameof(DeviceId), typeof(Device), "Id")]
-    public String? DeviceMacAddress => Device?.MacAddress;
     #endregion
 
     #region 高级查询
 
-    // Select Count(Id) as Id,IpAddress From DhcpBinding Where CreateTime>'2020-01-24 00:00:00' Group By IpAddress Order By Id Desc limit 20
-    static readonly FieldCache<DhcpBinding> _IpAddressCache = new(nameof(IpAddress))
+    // Select Count(ID) as ID,IP From DhcpBinding Where CreateTime>'2020-01-24 00:00:00' Group By IP Order By ID Desc limit 20
+    static readonly FieldCache<DhcpBinding> _IPCache = new(nameof(IP))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
     };
 
     /// <summary>获取绑定IP列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
     /// <returns></returns>
-    public static IDictionary<String, String> GetIpAddressList() => _IpAddressCache.FindAllName();
+    public static IDictionary<String, String> GetIPList() => _IPCache.FindAllName();
     #endregion
 
     #region 业务操作

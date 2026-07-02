@@ -17,84 +17,68 @@ namespace Rainbow.Entity;
 [Serializable]
 [DataObject]
 [Description("DNS规则。上游DNS/域名劫持/广告屏蔽")]
-[BindIndex("IX_DnsRule_Domain_RuleType", false, "Domain,RuleType")]
-[BindIndex("IX_DnsRule_RuleType_IsEnabled", false, "RuleType,IsEnabled")]
+[BindIndex("IX_DnsRule_Domain_RuleKind", false, "Domain,RuleKind")]
+[BindIndex("IX_DnsRule_RuleKind_Enable", false, "RuleKind,Enable")]
+[BindIndex("IX_DnsRule_UpdateTime", false, "UpdateTime")]
 [BindTable("DnsRule", Description = "DNS规则。上游DNS/域名劫持/广告屏蔽", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class DnsRule
 {
     #region 属性
-    private Int32 _Id;
+    private Int32 _ID;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("Id", "编号", "")]
-    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
 
     private String? _Domain;
-    /// <summary>域名/模式。如 example.com 或 *.example.com</summary>
-    [DisplayName("域名_模式")]
-    [Description("域名/模式。如 example.com 或 *.example.com")]
+    /// <summary>域名。如example.com或*.example.com</summary>
+    [DisplayName("域名")]
+    [Description("域名。如example.com或*.example.com")]
     [DataObjectField(false, false, true, 200)]
-    [BindColumn("Domain", "域名/模式。如 example.com 或 *.example.com", "", Master = true)]
+    [BindColumn("Domain", "域名。如example.com或*.example.com", "", Master = true)]
     public String? Domain { get => _Domain; set { if (OnPropertyChanging("Domain", value)) { _Domain = value; OnPropertyChanged("Domain"); } } }
 
-    private String? _TargetIp;
-    /// <summary>目标IP。劫持到的IP地址，或上游DNS服务器IP</summary>
+    private String? _TargetIP;
+    /// <summary>目标IP。劫持目标或上游DNS服务器IP</summary>
     [DisplayName("目标IP")]
-    [Description("目标IP。劫持到的IP地址，或上游DNS服务器IP")]
+    [Description("目标IP。劫持目标或上游DNS服务器IP")]
     [DataObjectField(false, false, true, 45)]
-    [BindColumn("TargetIp", "目标IP。劫持到的IP地址，或上游DNS服务器IP", "")]
-    public String? TargetIp { get => _TargetIp; set { if (OnPropertyChanging("TargetIp", value)) { _TargetIp = value; OnPropertyChanged("TargetIp"); } } }
+    [BindColumn("TargetIP", "目标IP。劫持目标或上游DNS服务器IP", "")]
+    public String? TargetIP { get => _TargetIP; set { if (OnPropertyChanging("TargetIP", value)) { _TargetIP = value; OnPropertyChanged("TargetIP"); } } }
 
-    private String? _MatchType;
-    /// <summary>匹配方式。Exact精确/Wildcard通配/Regex正则</summary>
+    private Rainbow.Entity.MatchKinds _Kind;
+    /// <summary>匹配方式。0精确/1通配/2正则</summary>
     [DisplayName("匹配方式")]
-    [Description("匹配方式。Exact精确/Wildcard通配/Regex正则")]
-    [DataObjectField(false, false, true, 20)]
-    [BindColumn("MatchType", "匹配方式。Exact精确/Wildcard通配/Regex正则", "")]
-    public String? MatchType { get => _MatchType; set { if (OnPropertyChanging("MatchType", value)) { _MatchType = value; OnPropertyChanged("MatchType"); } } }
-
-    private String? _RuleType;
-    /// <summary>规则类型。Upstream/Override/Block</summary>
-    [DisplayName("规则类型")]
-    [Description("规则类型。Upstream/Override/Block")]
-    [DataObjectField(false, false, true, 20)]
-    [BindColumn("RuleType", "规则类型。Upstream/Override/Block", "")]
-    public String? RuleType { get => _RuleType; set { if (OnPropertyChanging("RuleType", value)) { _RuleType = value; OnPropertyChanged("RuleType"); } } }
-
-    private Boolean _IsEnabled;
-    /// <summary>是否启用</summary>
-    [DisplayName("是否启用")]
-    [Description("是否启用")]
+    [Description("匹配方式。0精确/1通配/2正则")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("IsEnabled", "是否启用", "", DefaultValue = "true")]
-    public Boolean IsEnabled { get => _IsEnabled; set { if (OnPropertyChanging("IsEnabled", value)) { _IsEnabled = value; OnPropertyChanged("IsEnabled"); } } }
+    [BindColumn("Kind", "匹配方式。0精确/1通配/2正则", "")]
+    public Rainbow.Entity.MatchKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
 
-    private Int32 _SortOrder;
+    private Rainbow.Entity.RuleKinds _RuleKind;
+    /// <summary>规则类型。0上游/1劫持/2屏蔽</summary>
+    [DisplayName("规则类型")]
+    [Description("规则类型。0上游/1劫持/2屏蔽")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("RuleKind", "规则类型。0上游/1劫持/2屏蔽", "")]
+    public Rainbow.Entity.RuleKinds RuleKind { get => _RuleKind; set { if (OnPropertyChanging("RuleKind", value)) { _RuleKind = value; OnPropertyChanged("RuleKind"); } } }
+
+    private Int32 _Sort;
     /// <summary>排序。越小越优先</summary>
     [DisplayName("排序")]
     [Description("排序。越小越优先")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("SortOrder", "排序。越小越优先", "")]
-    public Int32 SortOrder { get => _SortOrder; set { if (OnPropertyChanging("SortOrder", value)) { _SortOrder = value; OnPropertyChanged("SortOrder"); } } }
+    [BindColumn("Sort", "排序。越小越优先", "")]
+    public Int32 Sort { get => _Sort; set { if (OnPropertyChanging("Sort", value)) { _Sort = value; OnPropertyChanged("Sort"); } } }
 
     private Boolean _Enable;
     /// <summary>启用</summary>
     [DisplayName("启用")]
     [Description("启用")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Enable", "启用", "", DefaultValue = "true")]
+    [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
-
-    private String? _TraceId;
-    /// <summary>链路</summary>
-    [Category("扩展")]
-    [DisplayName("链路")]
-    [Description("链路")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("TraceId", "链路", "")]
-    public String? TraceId { get => _TraceId; set { if (OnPropertyChanging("TraceId", value)) { _TraceId = value; OnPropertyChanged("TraceId"); } } }
 
     private Int32 _CreateUserID;
     /// <summary>创建用户</summary>
@@ -168,15 +152,13 @@ public partial class DnsRule
     {
         get => name switch
         {
-            "Id" => _Id,
+            "ID" => _ID,
             "Domain" => _Domain,
-            "TargetIp" => _TargetIp,
-            "MatchType" => _MatchType,
-            "RuleType" => _RuleType,
-            "IsEnabled" => _IsEnabled,
-            "SortOrder" => _SortOrder,
+            "TargetIP" => _TargetIP,
+            "Kind" => _Kind,
+            "RuleKind" => _RuleKind,
+            "Sort" => _Sort,
             "Enable" => _Enable,
-            "TraceId" => _TraceId,
             "CreateUserID" => _CreateUserID,
             "CreateIP" => _CreateIP,
             "CreateTime" => _CreateTime,
@@ -190,15 +172,13 @@ public partial class DnsRule
         {
             switch (name)
             {
-                case "Id": _Id = value.ToInt(); break;
+                case "ID": _ID = value.ToInt(); break;
                 case "Domain": _Domain = Convert.ToString(value); break;
-                case "TargetIp": _TargetIp = Convert.ToString(value); break;
-                case "MatchType": _MatchType = Convert.ToString(value); break;
-                case "RuleType": _RuleType = Convert.ToString(value); break;
-                case "IsEnabled": _IsEnabled = value.ToBoolean(); break;
-                case "SortOrder": _SortOrder = value.ToInt(); break;
+                case "TargetIP": _TargetIP = Convert.ToString(value); break;
+                case "Kind": _Kind = (Rainbow.Entity.MatchKinds)value.ToInt(); break;
+                case "RuleKind": _RuleKind = (Rainbow.Entity.RuleKinds)value.ToInt(); break;
+                case "Sort": _Sort = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -219,52 +199,52 @@ public partial class DnsRule
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static DnsRule? FindById(Int32 id)
+    public static DnsRule? FindByID(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.Id == id);
+        //return Find(_.ID == id);
     }
 
-    /// <summary>根据域名_模式、规则类型查找</summary>
-    /// <param name="domain">域名_模式</param>
-    /// <param name="ruleType">规则类型</param>
+    /// <summary>根据域名、规则类型查找</summary>
+    /// <param name="domain">域名</param>
+    /// <param name="ruleKind">规则类型</param>
     /// <returns>实体列表</returns>
-    public static IList<DnsRule> FindAllByDomainAndRuleType(String? domain, String? ruleType)
+    public static IList<DnsRule> FindAllByDomainAndRuleKind(String? domain, Rainbow.Entity.RuleKinds ruleKind)
     {
         if (domain == null) return [];
-        if (ruleType == null) return [];
+        if (ruleKind < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Domain.EqualIgnoreCase(domain) && e.RuleType.EqualIgnoreCase(ruleType));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Domain.EqualIgnoreCase(domain) && e.RuleKind == ruleKind);
 
-        return FindAll(_.Domain == domain & _.RuleType == ruleType);
+        return FindAll(_.Domain == domain & _.RuleKind == ruleKind);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="ruleType">规则类型。Upstream/Override/Block</param>
-    /// <param name="isEnabled">是否启用</param>
+    /// <param name="ruleKind">规则类型。0上游/1劫持/2屏蔽</param>
     /// <param name="enable">启用</param>
+    /// <param name="kind">匹配方式。0精确/1通配/2正则</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<DnsRule> Search(String? ruleType, Boolean? isEnabled, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<DnsRule> Search(Rainbow.Entity.RuleKinds ruleKind, Boolean? enable, Rainbow.Entity.MatchKinds kind, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
-        if (!ruleType.IsNullOrEmpty()) exp &= _.RuleType == ruleType;
-        if (isEnabled != null) exp &= _.IsEnabled == isEnabled;
+        if (ruleKind >= 0) exp &= _.RuleKind == ruleKind;
         if (enable != null) exp &= _.Enable == enable;
+        if (kind >= 0) exp &= _.Kind == kind;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -277,31 +257,25 @@ public partial class DnsRule
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field Id = FindByName("Id");
+        public static readonly Field ID = FindByName("ID");
 
-        /// <summary>域名/模式。如 example.com 或 *.example.com</summary>
+        /// <summary>域名。如example.com或*.example.com</summary>
         public static readonly Field Domain = FindByName("Domain");
 
-        /// <summary>目标IP。劫持到的IP地址，或上游DNS服务器IP</summary>
-        public static readonly Field TargetIp = FindByName("TargetIp");
+        /// <summary>目标IP。劫持目标或上游DNS服务器IP</summary>
+        public static readonly Field TargetIP = FindByName("TargetIP");
 
-        /// <summary>匹配方式。Exact精确/Wildcard通配/Regex正则</summary>
-        public static readonly Field MatchType = FindByName("MatchType");
+        /// <summary>匹配方式。0精确/1通配/2正则</summary>
+        public static readonly Field Kind = FindByName("Kind");
 
-        /// <summary>规则类型。Upstream/Override/Block</summary>
-        public static readonly Field RuleType = FindByName("RuleType");
-
-        /// <summary>是否启用</summary>
-        public static readonly Field IsEnabled = FindByName("IsEnabled");
+        /// <summary>规则类型。0上游/1劫持/2屏蔽</summary>
+        public static readonly Field RuleKind = FindByName("RuleKind");
 
         /// <summary>排序。越小越优先</summary>
-        public static readonly Field SortOrder = FindByName("SortOrder");
+        public static readonly Field Sort = FindByName("Sort");
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
-        /// <summary>链路</summary>
-        public static readonly Field TraceId = FindByName("TraceId");
 
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserID = FindByName("CreateUserID");
@@ -331,31 +305,25 @@ public partial class DnsRule
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String Id = "Id";
+        public const String ID = "ID";
 
-        /// <summary>域名/模式。如 example.com 或 *.example.com</summary>
+        /// <summary>域名。如example.com或*.example.com</summary>
         public const String Domain = "Domain";
 
-        /// <summary>目标IP。劫持到的IP地址，或上游DNS服务器IP</summary>
-        public const String TargetIp = "TargetIp";
+        /// <summary>目标IP。劫持目标或上游DNS服务器IP</summary>
+        public const String TargetIP = "TargetIP";
 
-        /// <summary>匹配方式。Exact精确/Wildcard通配/Regex正则</summary>
-        public const String MatchType = "MatchType";
+        /// <summary>匹配方式。0精确/1通配/2正则</summary>
+        public const String Kind = "Kind";
 
-        /// <summary>规则类型。Upstream/Override/Block</summary>
-        public const String RuleType = "RuleType";
-
-        /// <summary>是否启用</summary>
-        public const String IsEnabled = "IsEnabled";
+        /// <summary>规则类型。0上游/1劫持/2屏蔽</summary>
+        public const String RuleKind = "RuleKind";
 
         /// <summary>排序。越小越优先</summary>
-        public const String SortOrder = "SortOrder";
+        public const String Sort = "Sort";
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
-
-        /// <summary>链路</summary>
-        public const String TraceId = "TraceId";
 
         /// <summary>创建用户</summary>
         public const String CreateUserID = "CreateUserID";

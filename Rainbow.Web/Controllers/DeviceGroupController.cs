@@ -3,48 +3,23 @@ using Rainbow.Entity;
 
 namespace Rainbow.Web.Controllers;
 
-/// <summary>设备分组 API</summary>
 [ApiController]
 [Route("api/device-groups")]
 public class DeviceGroupController : ControllerBase
 {
-    /// <summary>获取所有分组</summary>
-    [HttpGet]
-    public ActionResult<IList<DeviceGroup>> GetGroups()
-    {
-        var list = DeviceGroup.FindAllWithCache();
-        return Ok(list);
-    }
+    [HttpGet] public ActionResult<IList<DeviceGroup>> GetGroups() => Ok(DeviceGroup.FindAllWithCache());
 
-    /// <summary>添加分组</summary>
-    [HttpPost]
-    public ActionResult Add([FromBody] DeviceGroup group)
-    {
-        group.Insert();
-        return Ok(new { success = true, id = group.Id });
-    }
+    [HttpPost] public ActionResult Add([FromBody] DeviceGroup group) { group.Insert(); return Ok(new { success = true }); }
 
-    /// <summary>更新分组</summary>
     [HttpPut("{id}")]
     public ActionResult Update(Int32 id, [FromBody] DeviceGroup group)
     {
-        var entity = DeviceGroup.FindById(id);
+        var entity = DeviceGroup.FindByID(id);
         if (entity == null) return NotFound();
-        entity.Name = group.Name;
-        entity.Description = group.Description;
-        entity.Icon = group.Icon;
-        entity.ParentId = group.ParentId;
+        entity.Name = group.Name; entity.Description = group.Description; entity.Icon = group.Icon; entity.ParentID = group.ParentID;
         entity.Update();
         return Ok(new { success = true });
     }
 
-    /// <summary>删除分组</summary>
-    [HttpDelete("{id}")]
-    public ActionResult Delete(Int32 id)
-    {
-        var entity = DeviceGroup.FindById(id);
-        if (entity == null) return NotFound();
-        entity.Delete();
-        return Ok(new { success = true });
-    }
+    [HttpDelete("{id}")] public ActionResult Delete(Int32 id) { var e = DeviceGroup.FindByID(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
 }

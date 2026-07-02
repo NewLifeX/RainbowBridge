@@ -17,49 +17,50 @@ namespace Rainbow.Entity;
 [Serializable]
 [DataObject]
 [Description("PPPoE账号。宽带拨号账号配置")]
-[BindIndex("IU_PppoeAccount_InterfaceName", true, "InterfaceName")]
+[BindIndex("IU_PppoeAccount_Interface", true, "Interface")]
+[BindIndex("IX_PppoeAccount_UpdateTime", false, "UpdateTime")]
 [BindTable("PppoeAccount", Description = "PPPoE账号。宽带拨号账号配置", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class PppoeAccount
 {
     #region 属性
-    private Int32 _Id;
+    private Int32 _ID;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("Id", "编号", "")]
-    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
 
-    private String? _UserName;
-    /// <summary>宽带账号</summary>
-    [DisplayName("宽带账号")]
-    [Description("宽带账号")]
+    private String? _Name;
+    /// <summary>名称。宽带账号</summary>
+    [DisplayName("名称")]
+    [Description("名称。宽带账号")]
     [DataObjectField(false, false, true, 100)]
-    [BindColumn("UserName", "宽带账号", "")]
-    public String? UserName { get => _UserName; set { if (OnPropertyChanging("UserName", value)) { _UserName = value; OnPropertyChanged("UserName"); } } }
+    [BindColumn("Name", "名称。宽带账号", "")]
+    public String? Name { get => _Name; set { if (OnPropertyChanging("Name", value)) { _Name = value; OnPropertyChanged("Name"); } } }
 
     private String? _Password;
-    /// <summary>宽带密码</summary>
-    [DisplayName("宽带密码")]
-    [Description("宽带密码")]
+    /// <summary>密码</summary>
+    [DisplayName("密码")]
+    [Description("密码")]
     [DataObjectField(false, false, true, 100)]
-    [BindColumn("Password", "宽带密码", "")]
+    [BindColumn("Password", "密码", "")]
     public String? Password { get => _Password; set { if (OnPropertyChanging("Password", value)) { _Password = value; OnPropertyChanged("Password"); } } }
 
-    private String? _InterfaceName;
-    /// <summary>物理网口。如 eth0</summary>
-    [DisplayName("物理网口")]
-    [Description("物理网口。如 eth0")]
+    private String? _Interface;
+    /// <summary>网口。物理网口如eth0</summary>
+    [DisplayName("网口")]
+    [Description("网口。物理网口如eth0")]
     [DataObjectField(false, false, true, 20)]
-    [BindColumn("InterfaceName", "物理网口。如 eth0", "", Master = true)]
-    public String? InterfaceName { get => _InterfaceName; set { if (OnPropertyChanging("InterfaceName", value)) { _InterfaceName = value; OnPropertyChanged("InterfaceName"); } } }
+    [BindColumn("Interface", "网口。物理网口如eth0", "", Master = true)]
+    public String? Interface { get => _Interface; set { if (OnPropertyChanging("Interface", value)) { _Interface = value; OnPropertyChanged("Interface"); } } }
 
     private String? _ServiceName;
-    /// <summary>服务名。ISP提供的服务名，可选</summary>
+    /// <summary>服务名。ISP提供，可选</summary>
     [DisplayName("服务名")]
-    [Description("服务名。ISP提供的服务名，可选")]
+    [Description("服务名。ISP提供，可选")]
     [DataObjectField(false, false, true, 100)]
-    [BindColumn("ServiceName", "服务名。ISP提供的服务名，可选", "")]
+    [BindColumn("ServiceName", "服务名。ISP提供，可选", "")]
     public String? ServiceName { get => _ServiceName; set { if (OnPropertyChanging("ServiceName", value)) { _ServiceName = value; OnPropertyChanged("ServiceName"); } } }
 
     private Boolean _AutoReconnect;
@@ -67,57 +68,48 @@ public partial class PppoeAccount
     [DisplayName("自动重拨")]
     [Description("自动重拨。断线后自动重连")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("AutoReconnect", "自动重拨。断线后自动重连", "", DefaultValue = "true")]
+    [BindColumn("AutoReconnect", "自动重拨。断线后自动重连", "")]
     public Boolean AutoReconnect { get => _AutoReconnect; set { if (OnPropertyChanging("AutoReconnect", value)) { _AutoReconnect = value; OnPropertyChanged("AutoReconnect"); } } }
 
     private Int32 _ReconnectDelay;
-    /// <summary>重拨间隔（秒）。默认30</summary>
-    [DisplayName("重拨间隔（秒）")]
-    [Description("重拨间隔（秒）。默认30")]
+    /// <summary>重拨间隔。秒，默认30</summary>
+    [DisplayName("重拨间隔")]
+    [Description("重拨间隔。秒，默认30")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("ReconnectDelay", "重拨间隔（秒）。默认30", "")]
+    [BindColumn("ReconnectDelay", "重拨间隔。秒，默认30", "")]
     public Int32 ReconnectDelay { get => _ReconnectDelay; set { if (OnPropertyChanging("ReconnectDelay", value)) { _ReconnectDelay = value; OnPropertyChanged("ReconnectDelay"); } } }
 
-    private Boolean _IsConnected;
-    /// <summary>是否已连接</summary>
-    [DisplayName("是否已连接")]
-    [Description("是否已连接")]
+    private Boolean _Connected;
+    /// <summary>已连接</summary>
+    [DisplayName("已连接")]
+    [Description("已连接")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("IsConnected", "是否已连接", "", DefaultValue = "false")]
-    public Boolean IsConnected { get => _IsConnected; set { if (OnPropertyChanging("IsConnected", value)) { _IsConnected = value; OnPropertyChanged("IsConnected"); } } }
+    [BindColumn("Connected", "已连接", "")]
+    public Boolean Connected { get => _Connected; set { if (OnPropertyChanging("Connected", value)) { _Connected = value; OnPropertyChanged("Connected"); } } }
 
-    private String? _PublicIp;
-    /// <summary>公网IP。拨号成功后获取的IP</summary>
+    private String? _PublicIP;
+    /// <summary>公网IP。拨号成功后获取</summary>
     [DisplayName("公网IP")]
-    [Description("公网IP。拨号成功后获取的IP")]
+    [Description("公网IP。拨号成功后获取")]
     [DataObjectField(false, false, true, 45)]
-    [BindColumn("PublicIp", "公网IP。拨号成功后获取的IP", "")]
-    public String? PublicIp { get => _PublicIp; set { if (OnPropertyChanging("PublicIp", value)) { _PublicIp = value; OnPropertyChanged("PublicIp"); } } }
+    [BindColumn("PublicIP", "公网IP。拨号成功后获取", "")]
+    public String? PublicIP { get => _PublicIP; set { if (OnPropertyChanging("PublicIP", value)) { _PublicIP = value; OnPropertyChanged("PublicIP"); } } }
 
-    private DateTime _ConnectedTime;
-    /// <summary>最近连接时间</summary>
-    [DisplayName("最近连接时间")]
-    [Description("最近连接时间")]
+    private DateTime _ConnectTime;
+    /// <summary>连接时间。最近连接时间</summary>
+    [DisplayName("连接时间")]
+    [Description("连接时间。最近连接时间")]
     [DataObjectField(false, false, true, 0)]
-    [BindColumn("ConnectedTime", "最近连接时间", "")]
-    public DateTime ConnectedTime { get => _ConnectedTime; set { if (OnPropertyChanging("ConnectedTime", value)) { _ConnectedTime = value; OnPropertyChanged("ConnectedTime"); } } }
+    [BindColumn("ConnectTime", "连接时间。最近连接时间", "")]
+    public DateTime ConnectTime { get => _ConnectTime; set { if (OnPropertyChanging("ConnectTime", value)) { _ConnectTime = value; OnPropertyChanged("ConnectTime"); } } }
 
     private Boolean _Enable;
     /// <summary>启用</summary>
     [DisplayName("启用")]
     [Description("启用")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Enable", "启用", "", DefaultValue = "true")]
+    [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
-
-    private String? _TraceId;
-    /// <summary>链路</summary>
-    [Category("扩展")]
-    [DisplayName("链路")]
-    [Description("链路")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("TraceId", "链路", "")]
-    public String? TraceId { get => _TraceId; set { if (OnPropertyChanging("TraceId", value)) { _TraceId = value; OnPropertyChanged("TraceId"); } } }
 
     private Int32 _CreateUserID;
     /// <summary>创建用户</summary>
@@ -191,18 +183,17 @@ public partial class PppoeAccount
     {
         get => name switch
         {
-            "Id" => _Id,
-            "UserName" => _UserName,
+            "ID" => _ID,
+            "Name" => _Name,
             "Password" => _Password,
-            "InterfaceName" => _InterfaceName,
+            "Interface" => _Interface,
             "ServiceName" => _ServiceName,
             "AutoReconnect" => _AutoReconnect,
             "ReconnectDelay" => _ReconnectDelay,
-            "IsConnected" => _IsConnected,
-            "PublicIp" => _PublicIp,
-            "ConnectedTime" => _ConnectedTime,
+            "Connected" => _Connected,
+            "PublicIP" => _PublicIP,
+            "ConnectTime" => _ConnectTime,
             "Enable" => _Enable,
-            "TraceId" => _TraceId,
             "CreateUserID" => _CreateUserID,
             "CreateIP" => _CreateIP,
             "CreateTime" => _CreateTime,
@@ -216,18 +207,17 @@ public partial class PppoeAccount
         {
             switch (name)
             {
-                case "Id": _Id = value.ToInt(); break;
-                case "UserName": _UserName = Convert.ToString(value); break;
+                case "ID": _ID = value.ToInt(); break;
+                case "Name": _Name = Convert.ToString(value); break;
                 case "Password": _Password = Convert.ToString(value); break;
-                case "InterfaceName": _InterfaceName = Convert.ToString(value); break;
+                case "Interface": _Interface = Convert.ToString(value); break;
                 case "ServiceName": _ServiceName = Convert.ToString(value); break;
                 case "AutoReconnect": _AutoReconnect = value.ToBoolean(); break;
                 case "ReconnectDelay": _ReconnectDelay = value.ToInt(); break;
-                case "IsConnected": _IsConnected = value.ToBoolean(); break;
-                case "PublicIp": _PublicIp = Convert.ToString(value); break;
-                case "ConnectedTime": _ConnectedTime = value.ToDateTime(); break;
+                case "Connected": _Connected = value.ToBoolean(); break;
+                case "PublicIP": _PublicIP = Convert.ToString(value); break;
+                case "ConnectTime": _ConnectTime = value.ToDateTime(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -248,52 +238,52 @@ public partial class PppoeAccount
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static PppoeAccount? FindById(Int32 id)
+    public static PppoeAccount? FindByID(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.Id == id);
+        //return Find(_.ID == id);
     }
 
-    /// <summary>根据物理网口查找</summary>
-    /// <param name="interfaceName">物理网口</param>
+    /// <summary>根据网口查找</summary>
+    /// <param name="@interface">网口</param>
     /// <returns>实体对象</returns>
-    public static PppoeAccount? FindByInterfaceName(String? interfaceName)
+    public static PppoeAccount? FindByInterface(String? @interface)
     {
-        if (interfaceName == null) return null;
+        if (@interface == null) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.InterfaceName.EqualIgnoreCase(interfaceName));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Interface.EqualIgnoreCase(@interface));
 
         // 单对象缓存
-        return Meta.SingleCache.GetItemWithSlaveKey(interfaceName) as PppoeAccount;
+        return Meta.SingleCache.GetItemWithSlaveKey(@interface) as PppoeAccount;
 
-        //return Find(_.InterfaceName == interfaceName);
+        //return Find(_.Interface == @interface);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
     /// <param name="autoReconnect">自动重拨。断线后自动重连</param>
-    /// <param name="isConnected">是否已连接</param>
+    /// <param name="connected">已连接</param>
     /// <param name="enable">启用</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<PppoeAccount> Search(Boolean? autoReconnect, Boolean? isConnected, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<PppoeAccount> Search(Boolean? autoReconnect, Boolean? connected, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (autoReconnect != null) exp &= _.AutoReconnect == autoReconnect;
-        if (isConnected != null) exp &= _.IsConnected == isConnected;
+        if (connected != null) exp &= _.Connected == connected;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -307,40 +297,37 @@ public partial class PppoeAccount
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field Id = FindByName("Id");
+        public static readonly Field ID = FindByName("ID");
 
-        /// <summary>宽带账号</summary>
-        public static readonly Field UserName = FindByName("UserName");
+        /// <summary>名称。宽带账号</summary>
+        public static readonly Field Name = FindByName("Name");
 
-        /// <summary>宽带密码</summary>
+        /// <summary>密码</summary>
         public static readonly Field Password = FindByName("Password");
 
-        /// <summary>物理网口。如 eth0</summary>
-        public static readonly Field InterfaceName = FindByName("InterfaceName");
+        /// <summary>网口。物理网口如eth0</summary>
+        public static readonly Field Interface = FindByName("Interface");
 
-        /// <summary>服务名。ISP提供的服务名，可选</summary>
+        /// <summary>服务名。ISP提供，可选</summary>
         public static readonly Field ServiceName = FindByName("ServiceName");
 
         /// <summary>自动重拨。断线后自动重连</summary>
         public static readonly Field AutoReconnect = FindByName("AutoReconnect");
 
-        /// <summary>重拨间隔（秒）。默认30</summary>
+        /// <summary>重拨间隔。秒，默认30</summary>
         public static readonly Field ReconnectDelay = FindByName("ReconnectDelay");
 
-        /// <summary>是否已连接</summary>
-        public static readonly Field IsConnected = FindByName("IsConnected");
+        /// <summary>已连接</summary>
+        public static readonly Field Connected = FindByName("Connected");
 
-        /// <summary>公网IP。拨号成功后获取的IP</summary>
-        public static readonly Field PublicIp = FindByName("PublicIp");
+        /// <summary>公网IP。拨号成功后获取</summary>
+        public static readonly Field PublicIP = FindByName("PublicIP");
 
-        /// <summary>最近连接时间</summary>
-        public static readonly Field ConnectedTime = FindByName("ConnectedTime");
+        /// <summary>连接时间。最近连接时间</summary>
+        public static readonly Field ConnectTime = FindByName("ConnectTime");
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
-        /// <summary>链路</summary>
-        public static readonly Field TraceId = FindByName("TraceId");
 
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserID = FindByName("CreateUserID");
@@ -370,40 +357,37 @@ public partial class PppoeAccount
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String Id = "Id";
+        public const String ID = "ID";
 
-        /// <summary>宽带账号</summary>
-        public const String UserName = "UserName";
+        /// <summary>名称。宽带账号</summary>
+        public const String Name = "Name";
 
-        /// <summary>宽带密码</summary>
+        /// <summary>密码</summary>
         public const String Password = "Password";
 
-        /// <summary>物理网口。如 eth0</summary>
-        public const String InterfaceName = "InterfaceName";
+        /// <summary>网口。物理网口如eth0</summary>
+        public const String Interface = "Interface";
 
-        /// <summary>服务名。ISP提供的服务名，可选</summary>
+        /// <summary>服务名。ISP提供，可选</summary>
         public const String ServiceName = "ServiceName";
 
         /// <summary>自动重拨。断线后自动重连</summary>
         public const String AutoReconnect = "AutoReconnect";
 
-        /// <summary>重拨间隔（秒）。默认30</summary>
+        /// <summary>重拨间隔。秒，默认30</summary>
         public const String ReconnectDelay = "ReconnectDelay";
 
-        /// <summary>是否已连接</summary>
-        public const String IsConnected = "IsConnected";
+        /// <summary>已连接</summary>
+        public const String Connected = "Connected";
 
-        /// <summary>公网IP。拨号成功后获取的IP</summary>
-        public const String PublicIp = "PublicIp";
+        /// <summary>公网IP。拨号成功后获取</summary>
+        public const String PublicIP = "PublicIP";
 
-        /// <summary>最近连接时间</summary>
-        public const String ConnectedTime = "ConnectedTime";
+        /// <summary>连接时间。最近连接时间</summary>
+        public const String ConnectTime = "ConnectTime";
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
-
-        /// <summary>链路</summary>
-        public const String TraceId = "TraceId";
 
         /// <summary>创建用户</summary>
         public const String CreateUserID = "CreateUserID";
