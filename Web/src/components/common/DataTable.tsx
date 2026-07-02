@@ -45,9 +45,15 @@ interface DataTableProps<T> {
   toolbar?: ReactNode
   /** 额外 class */
   className?: string
+  /** 启用批量选择 */
+  selectable?: boolean
+  /** 已选中行 key 集合 */
+  selected?: Set<string | number>
+  /** 选中状态变化 */
+  onSelectionChange?: (selected: Set<string | number>) => void
 }
 
-/** 通用数据表格 —— 组合模式：查询栏 → 工具栏 → 表格 → 分页器 */
+/** 通用数据表格 —— 组合模式：查询栏 → 工具栏 → 表格 → 分页器。支持批量选择 */
 export function DataTable<T extends Record<string, unknown>>({
   data,
   columns,
@@ -59,6 +65,9 @@ export function DataTable<T extends Record<string, unknown>>({
   loading = false,
   toolbar,
   className,
+  selectable = false,
+  selected: selectedProp,
+  onSelectionChange,
 }: DataTableProps<T>) {
   // 搜索
   const [search, setSearch] = useState('')
@@ -66,6 +75,31 @@ export function DataTable<T extends Record<string, unknown>>({
   const [sort, setSort] = useState<SortState>({ key: '', dir: null })
   // 分页
   const [page, setPage] = useState(1)
+
+  // 批量选择（内部状态，受控时使用外部）
+  const [internalSelected, setInternalSelected] = useState<Set<string | number>>(new Set())
+  const selected = selectedProp ?? internalSelected
+  const setSelected = onSelectionChange ?? setInternalSelected
+
+  // 全选/取消全选当前页
+  const toggleSelectAll = () => {
+    const newSelected = new Set(selected)
+    const allKeys = paged.map((row, i) => rowKey(row, i))
+    const allSelected = allKeys.every((k) => newSelected.has(k))
+    if (allSelected) {
+      allKeys.forEach((k) => newSelected.delete(k))
+    } else {
+      allKeys.forEach((k) => newSelected.add(k))
+    }
+    setSelected(newSelected)
+  }
+
+  const toggleSelect = (key: string | number) => {
+    const newSelected = new Set(selected)
+    if (newSelected.has(key)) newSelected.delete(key)
+    else newSelected.add(key)
+    setSelected(newSelected)
+  }
 
   // 搜索过滤
   const filtered = useMemo(() => {
@@ -155,6 +189,16 @@ export function DataTable<T extends Record<string, unknown>>({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]">
+              {selectable && (
+                <th className="py-2.5 px-3 w-10">
+                  <input
+                    type="checkbox"
+                    checked={paged.length > 0 && paged.every((row, i) => selected.has(rowKey(row, i)))}
+                    onChange={toggleSelectAll}
+                    className="rounded border-[var(--color-border-default)]"
+                  />
+                </th>
+              )}
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -186,6 +230,7 @@ export function DataTable<T extends Record<string, unknown>>({
               /* 加载骨架屏 */
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={`skeleton-${i}`} className="border-b border-[var(--color-border-subtle)]">
+                  {selectable && <td className="py-3 px-3 w-10"><div className="h-4 w-4 bg-[var(--color-surface-2)] rounded shimmer" /></td>}
                   {columns.map((col) => (
                     <td key={col.key} className="py-3 px-3">
                       <div className="h-4 bg-[var(--color-surface-2)] rounded shimmer" />
@@ -196,17 +241,32 @@ export function DataTable<T extends Record<string, unknown>>({
             ) : paged.length === 0 ? (
               /* 空态 */
               <tr>
-                <td colSpan={columns.length} className="py-16 text-center">
+                <td colSpan={selectable ? columns.length + 1 : columns.length} className="py-16 text-center">
                   <Icon name="inbox" size="xl" className="text-[var(--color-text-muted)] mb-2" />
                   <p className="text-sm text-[var(--color-text-tertiary)]">{emptyText}</p>
                 </td>
               </tr>
             ) : (
-              paged.map((row, idx) => (
+              paged.map((row, idx) => {
+                const key = rowKey(row, idx);
+                return (
                 <tr
-                  key={rowKey(row, idx)}
-                  className="border-b border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-1)] transition-colors"
+                  key={key}
+                  className={cn(
+                    'border-b border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-1)] transition-colors',
+                    selected.has(key) && 'bg-[color:var(--color-brand-50)] dark:bg-[color:var(--color-brand-900)]/20',
+                  )}
                 >
+                  {selectable && (
+                    <td className="py-2.5 px-3 w-10">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(key)}
+                        onChange={() => toggleSelect(key)}
+                        className="rounded border-[var(--color-border-default)]"
+                      />
+                    </td>
+                  )}
                   {columns.map((col) => (
                     <td key={col.key} className={cn('py-2.5 px-3 text-[var(--color-text-primary)]', col.className)}>
                       {col.render ? col.render(row, idx) : String(row[col.key] ?? '-')}

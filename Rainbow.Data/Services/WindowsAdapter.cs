@@ -3,7 +3,7 @@ using System.IO;
 
 namespace Rainbow.Services;
 
-/// <summary>Windows 适配器。通过 WMI 采集系统信息，基础 CRUD 能力</summary>
+/// <summary>Windows 适配器。基础 CRUD 能力，系统信息采集用 .NET 内置 API</summary>
 public class WindowsAdapter : IOSAdapter
 {
     /// <summary>平台名称</summary>
@@ -17,7 +17,7 @@ public class WindowsAdapter : IOSAdapter
         ConnectionCount = GetConnectionCount(),
     };
 
-    /// <summary>获取功能支持度。Windows 不支持 PPPoE/DHCP/DNS/防火墙</summary>
+    /// <summary>获取功能支持度。Windows 不支持 PPPoE/DHCP/DNS/防火墙等 Linux 网络功能</summary>
     public Dictionary<String, Boolean> GetCapabilities() => new()
     {
         ["pppoe"] = false,
@@ -31,14 +31,10 @@ public class WindowsAdapter : IOSAdapter
         ["ids"] = false,
     };
 
-    /// <summary>CPU 使用率（占位）</summary>
-    public Double GetCpuUsage()
-    {
-        // Windows 环境下 /proc 不可用，预留 WMI 实现
-        return 0;
-    }
+    /// <summary>CPU 使用率。Windows netstandard2.0 下不可用系统级 PerformanceCounter</summary>
+    public Double GetCpuUsage() => 0;
 
-    /// <summary>内存使用率（占位）</summary>
+    /// <summary>内存使用率。netstandard2.0 下不可用</summary>
     public Double GetMemoryUsage() => 0;
 
     /// <summary>磁盘使用率</summary>
@@ -55,9 +51,9 @@ public class WindowsAdapter : IOSAdapter
         return 0;
     }
 
-    /// <summary>运行时间</summary>
+    /// <summary>运行时间。使用 Environment.TickCount64</summary>
     public Int64 GetUptimeSeconds() => NewLife.Runtime.TickCount64 / 1000;
 
-    /// <summary>连接数（占位）</summary>
+    /// <summary>连接数。Windows 不做 conntrack 连接跟踪</summary>
     public Int32 GetConnectionCount() => 0;
 }
