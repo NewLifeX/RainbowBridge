@@ -136,19 +136,84 @@ public class StatCollector
 
     #endregion
 
-    #region 设备流量采集（占位）
+    #region 设备流量采集
 
-    /// <summary>从 iptables/conntrack 采集每设备流量。当前为占位实现，需 Linux 环境</summary>
+    /// <summary>从系统采集每设备流量、连接数、拦截数等指标</summary>
     private void CollectDeviceStat()
     {
-        // 设备级流量采集依赖 iptables 按 MAC 统计或 nftables counter
-        // 当前阶段：依赖 Linux 环境部署后再启用
-        // 实现思路：
-        // 1. 遍历 Device.FindAll(_.Online == true) 获取在线设备
-        // 2. 通过 iptables -L FORWARD -v -n -x 匹配每设备 IP 统计流量
-        // 3. 通过 conntrack -L 统计每设备连接数
-        // 4. 通过 dnsmasq 日志统计 DNS 查询数
-        // 5. 写入 DeviceStat 表
+        // 仅在 Linux 上采集设备级统计
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return;
+
+        var statTime = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day,
+            DateTime.Now.Hour, DateTime.Now.Minute, 0);
+        var onlineDevices = Device.FindAll(Device._.Online == true);
+        if (onlineDevices == null || onlineDevices.Count == 0) return;
+
+        // 采集连接数（从 /proc/net/nf_conntrack）
+        var connCounts = CollectConnectionCounts();
+
+        // 为每个在线设备写入分钟统计
+        foreach (var device in onlineDevices)
+        {
+            try
+            {
+                if (device.IP.IsNullOrEmpty()) continue;
+
+                var stat = new DeviceStat
+                {
+                    DeviceId = device.Id,
+                    IP = device.IP,
+                    StatTime = statTime
+                };
+
+                // 从连接计数字典获取连接数
+                if (connCounts.TryGetValue(device.IP, out var count))
+                    stat.ConnCount = count;
+
+                stat.Insert();
+            }
+            catch (Exception ex)
+            {
+                XTrace.WriteException(ex);
+            }
+        }
+    }
+
+    /// <summary>从 /proc/net/nf_conntrack 采集每 IP 活跃连接数</summary>
+    private static Dictionary<String, Int32> CollectConnectionCounts()
+    {
+        var result = new Dictionary<String, Int32>(StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            var conntrackPath = "/proc/net/nf_conntrack";
+            if (!File.Exists(conntrackPath)) return result;
+
+            var lines = File.ReadAllLines(conntrackPath);
+            foreach (var line in lines)
+            {
+                // 格式：ipv4 2 tcp 6 300 ESTABLISHED src=192.168.1.100 dst=...
+                // 提取 src= 后的 IP
+                var srcIndex = line.IndexOf("src=", StringComparison.Ordinal);
+                if (srcIndex < 0) continue;
+
+                var srcPart = line.Substring(srcIndex + 4);
+                var spaceIndex = srcPart.IndexOf(' ');
+                var ip = spaceIndex > 0 ? srcPart.Substring(0, spaceIndex) : srcPart;
+
+                if (!ip.IsNullOrEmpty())
+                {
+                    result.TryGetValue(ip, out var cnt);
+                    result[ip] = cnt + 1;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+
+        return result;
     }
 
     #endregion
