@@ -15,7 +15,7 @@ public class DhcpBindingController : ControllerBase
     public ActionResult BulkImport([FromBody] List<DhcpBinding> bindings)
     {
         if (bindings == null || bindings.Count == 0)
-            return BadRequest(new { error = "绑定列表不能为空" });
+            return BadRequest(new { error = ApiMessages.BulkImportEmpty(HttpContext) });
 
         var added = 0;
         var skipped = 0;
@@ -28,7 +28,7 @@ public class DhcpBindingController : ControllerBase
             b.Insert();
             added++;
         }
-        return Ok(new { success = true, added, skipped, total = bindings.Count });
+        return Ok(new { success = true, added, skipped, total = bindings.Count, message = ApiMessages.ImportSuccess(HttpContext, added, skipped) });
     }
 
     [HttpDelete("{id}")] public ActionResult Delete(Int32 id) { var e = DhcpBinding.FindById(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }

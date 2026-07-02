@@ -2,9 +2,11 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
 import zh from '@/locales/zh.json'
+import en from '@/locales/en.json'
 
 const resources = {
   zh: { translation: zh },
+  en: { translation: en },
 }
 
 // 从 localStorage 读取已保存的语言设置
