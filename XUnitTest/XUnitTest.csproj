@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Rainbow.Data\Rainbow.Data.csproj" />
+    <ProjectReference Include="..\Rainbow.Web\Rainbow.Web.csproj" />
   </ItemGroup>
 
   <!-- 复制 Rainbow.config 到输出目录供 XCode 加载连接字符串 -->
