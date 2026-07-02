@@ -9,11 +9,12 @@ namespace XUnitTest.Rainbow.Controllers;
 public class SystemControllerTests
 {
     private static MonitorCollector CreateMonitor() => new();
+    private static IOSAdapter CreateAdapter() => AdapterFactory.Create();
 
     [Fact(DisplayName = "System_GetStats_返回统计信息")]
     public async Task GetStats_ReturnsStats()
     {
-        var controller = new SystemController(CreateMonitor());
+        var controller = new SystemController(CreateMonitor(), CreateAdapter());
         var result = await controller.GetStats() as OkObjectResult;
 
         Assert.NotNull(result);
@@ -28,17 +29,17 @@ public class SystemControllerTests
     [Fact(DisplayName = "System_GetTraffic_返回网口流量列表")]
     public async Task GetTraffic_ReturnsList()
     {
-        var controller = new SystemController(CreateMonitor());
+        var controller = new SystemController(CreateMonitor(), CreateAdapter());
         var result = await controller.GetTraffic() as OkObjectResult;
 
         Assert.NotNull(result);
         Assert.Equal(200, result.StatusCode);
     }
 
-    [Fact(DisplayName = "System_GetInfo_返回系统信息")]
+    [Fact(DisplayName = "System_GetInfo_返回系统信息含平台能力")]
     public void GetInfo_ReturnsSystemInfo()
     {
-        var controller = new SystemController(CreateMonitor());
+        var controller = new SystemController(CreateMonitor(), CreateAdapter());
         var result = controller.GetInfo() as OkObjectResult;
 
         Assert.NotNull(result);
@@ -48,5 +49,6 @@ public class SystemControllerTests
         Assert.NotNull(type.GetProperty("dotNetVersion"));
         Assert.NotNull(type.GetProperty("isLinux"));
         Assert.NotNull(type.GetProperty("capabilities"));
+        Assert.NotNull(type.GetProperty("platform"));
     }
 }

@@ -11,18 +11,20 @@ namespace Rainbow.Web.Controllers;
 public class SystemController : ControllerBase
 {
     private readonly MonitorCollector _monitor;
+    private readonly IOSAdapter _adapter;
 
     /// <summary>实例化</summary>
-    public SystemController(MonitorCollector monitor)
+    public SystemController(MonitorCollector monitor, IOSAdapter adapter)
     {
         _monitor = monitor;
+        _adapter = adapter;
     }
 
     /// <summary>获取系统实时统计</summary>
     [HttpGet("stats")]
     public async Task<IActionResult> GetStats()
     {
-        var sysInfo = _monitor.GetSystemInfo();
+        var sysInfo = _adapter.GetSystemInfo();
         var netStats = await _monitor.GetNetworkStatsAsync();
 
         // 汇总所有非 lo 接口的流量速率
@@ -40,8 +42,8 @@ public class SystemController : ControllerBase
         return Ok(new
         {
             cpuUsage = sysInfo.CpuUsage,
-            memoryUsage = _monitor.GetMemoryUsage(),
-            diskUsage = _monitor.GetDiskUsage(),
+            memoryUsage = _adapter.GetMemoryUsage(),
+            diskUsage = _adapter.GetDiskUsage(),
             uptimeSeconds = sysInfo.UptimeSeconds,
             connectionCount = sysInfo.ConnectionCount,
             memoryTotal = sysInfo.MemoryTotal,
@@ -83,16 +85,46 @@ public class SystemController : ControllerBase
             dotNetVersion = Environment.Version.ToString(),
             startTime = DateTime.Now.AddMilliseconds(-Environment.TickCount64),
             isLinux,
-            capabilities = new
-            {
-                pppoe = isLinux,
-                dhcp = isLinux,
-                dnsmasq = isLinux,
-                iptables = isLinux,
-                iproute2 = isLinux,
-                wireguard = isLinux,
-                vlan = isLinux
-            }
+            platform = _adapter.Platform,
+            capabilities = _adapter.GetCapabilities()
         });
+    }
+
+    /// <summary>Ping 连通性测试</summary>
+    [HttpGet("ping")]
+    public async Task<IActionResult> Ping([FromQuery] String host)
+    {
+        if (String.IsNullOrWhiteSpace(host))
+            return BadRequest(new { error = "host 不能为空" });
+
+        // 简单防注入：仅允许域名和 IP 字符
+        if (host.Any(c => !Char.IsLetterOrDigit(c) && c != '.' && c != '-' && c != ':'))
+            return BadRequest(new { error = "无效的主机地址" });
+
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "ping",
+                Arguments = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(
+                    System.Runtime.InteropServices.OSPlatform.Windows) ? $"-n 4 {host}" : $"-c 4 {host}",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+
+            using var process = System.Diagnostics.Process.Start(psi);
+            if (process == null) return Ok(new { output = "无法启动 ping 进程" });
+
+            var output = await process.StandardOutput.ReadToEndAsync();
+            await process.WaitForExitAsync();
+
+            return Ok(new { output = output.Trim(), exitCode = process.ExitCode });
+        }
+        catch (Exception ex)
+        {
+            return Ok(new { output = $"诊断失败: {ex.Message}" });
+        }
     }
 }

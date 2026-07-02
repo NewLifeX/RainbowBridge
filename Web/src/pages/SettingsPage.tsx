@@ -6,8 +6,9 @@ import { ScrollArea } from '@/components/common/ScrollArea'
 import { useSettingsStore, type ThemeMode } from '@/stores/settingsStore'
 import { getSystemInfo, logout, type SystemInfo } from '@/lib/api'
 import { useAuth } from '@/App'
+import { showToast } from '@/stores/toastStore'
 
-type SettingsTab = 'general' | 'appearance' | 'about'
+type SettingsTab = 'general' | 'appearance' | 'diagnostics' | 'about'
 
 interface TabItem {
   id: SettingsTab
@@ -18,6 +19,7 @@ interface TabItem {
 const tabs: TabItem[] = [
   { id: 'general', icon: 'tune', label: '常规' },
   { id: 'appearance', icon: 'palette', label: '外观' },
+  { id: 'diagnostics', icon: 'network_check', label: '诊断' },
   { id: 'about', icon: 'info', label: '关于' },
 ]
 
@@ -68,6 +70,9 @@ export function SettingsPage() {
         {activeTab === 'appearance' && (
           <AppearanceSection theme={theme} onThemeChange={(m) => update({ theme: m })} />
         )}
+        {activeTab === 'diagnostics' && (
+          <DiagnosticsSection />
+        )}
         {activeTab === 'about' && (
           <AboutSection info={info} />
         )}
@@ -105,6 +110,22 @@ function GeneralSection({ user, isAdmin }: { user: { account?: string; nickname?
       <div className="mt-8">
         <SectionHeader icon="settings" label="操作" color="brand" />
         <div className="space-y-3">
+          {/* 配置备份 */}
+          <SettingsRow
+            label="配置备份"
+            desc="备份当前系统配置到文件"
+            action={
+              <Button variant="secondary" size="sm" onClick={async () => {
+                try {
+                  const res = await fetch('/api/backup/create', { method: 'POST' });
+                  if (res.ok) showToast('success', '配置已备份');
+                  else showToast('error', '备份失败');
+                } catch { showToast('error', '备份失败'); }
+              }}>
+                立即备份
+              </Button>
+            }
+          />
           {/* 后台管理 */}
           {isAdmin && (
             <SettingsRow
@@ -275,6 +296,86 @@ function InfoItem({ icon, label, value }: { icon: string; label: string; value: 
       <span className="text-sm text-[var(--color-text-primary)] break-all">
         {value || <span className="text-[var(--color-text-muted)]">—</span>}
       </span>
+    </div>
+  )
+}
+
+// ── 网络诊断 ──
+
+function DiagnosticsSection() {
+  const [target, setTarget] = useState('')
+  const [result, setResult] = useState('')
+  const [running, setRunning] = useState(false)
+
+  const runPing = async () => {
+    if (!target.trim()) { showToast('warning', '请输入目标地址'); return }
+    setRunning(true)
+    setResult('正在 ping...')
+    try {
+      const res = await fetch(`/api/system/ping?host=${encodeURIComponent(target.trim())}`)
+      const data = await res.json()
+      setResult(data.output || data.message || JSON.stringify(data))
+    } catch {
+      setResult('诊断失败，请检查后端服务是否运行')
+    }
+    setRunning(false)
+  }
+
+  return (
+    <div>
+      <SectionHeader icon="network_check" label="网络诊断" color="blue" />
+      <div className="space-y-4">
+        {/* Ping 工具 */}
+        <div className="p-4 rounded-xl bg-[var(--color-surface-1)] border border-[var(--color-border-subtle)]">
+          <h4 className="text-sm font-semibold text-[var(--color-text-primary)] mb-3">Ping 连通性测试</h4>
+          <div className="flex gap-2 mb-3">
+            <input
+              type="text"
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') runPing() }}
+              placeholder="输入域名或 IP，如 baidu.com 或 192.168.1.1"
+              className="flex-1 px-3 py-2 text-sm rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
+            />
+            <Button variant="primary" size="sm" onClick={runPing} disabled={running}>
+              Ping
+            </Button>
+          </div>
+          {result && (
+            <pre className="text-xs font-mono text-[var(--color-text-secondary)] bg-[var(--color-surface-0)] rounded-lg p-3 max-h-64 overflow-y-auto whitespace-pre-wrap">
+              {result}
+            </pre>
+          )}
+        </div>
+
+        {/* 快捷诊断目标 */}
+        <div className="p-4 rounded-xl bg-[var(--color-surface-1)] border border-[var(--color-border-subtle)]">
+          <h4 className="text-sm font-semibold text-[var(--color-text-primary)] mb-3">常用诊断</h4>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { label: '百度', host: 'baidu.com' },
+              { label: 'Google DNS', host: '8.8.8.8' },
+              { label: 'Cloudflare DNS', host: '1.1.1.1' },
+              { label: '网关', host: '192.168.1.1' },
+            ].map((item) => (
+              <Button key={item.host} variant="ghost" size="sm"
+                onClick={() => { setTarget(item.host); setTimeout(() => document.querySelector<HTMLInputElement>('input[placeholder*="输入域名"]')?.dispatchEvent(new Event('change', { bubbles: true })), 0) }}>
+                {item.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* 网络接口信息 */}
+        <div className="p-4 rounded-xl bg-[var(--color-surface-1)] border border-[var(--color-border-subtle)]">
+          <h4 className="text-sm font-semibold text-[var(--color-text-primary)] mb-3">说明</h4>
+          <ul className="text-xs text-[var(--color-text-tertiary)] space-y-1">
+            <li>• Ping 功能需要后端支持 Shell 命令执行</li>
+            <li>• 仅在 Linux 环境下支持完整诊断功能</li>
+            <li>• Windows/macOS 下可通过系统自带终端进行网络诊断</li>
+          </ul>
+        </div>
+      </div>
     </div>
   )
 }

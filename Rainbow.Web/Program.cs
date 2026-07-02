@@ -31,6 +31,9 @@ services.AddSingleton<FirewallManager>();
 services.AddSingleton<StatCollector>();
 services.AddSingleton<StatAggregator>();
 
+// 跨平台适配器
+services.AddSingleton<IOSAdapter>(_ => AdapterFactory.Create());
+
 // 拦截提示页服务（端口 9080）
 services.AddHostedService<BlockPageService>();
 
