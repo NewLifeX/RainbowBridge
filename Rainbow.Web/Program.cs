@@ -9,6 +9,7 @@ using Rainbow;
 using Rainbow.Entity;
 using Rainbow.Services;
 using Rainbow.Web;
+using Scalar.AspNetCore;
 
 // 启用控制台日志
 XTrace.UseConsole();
@@ -67,6 +68,9 @@ services.AddCors(options =>
 // 引入魔方（提供 /admin 后台管理：用户/角色/日志/配置，StarChat 模式）
 services.AddCube();
 
+// OpenAPI 支持（Scalar 交互式 API 文档）
+services.AddOpenApi();
+
 // 注册 Rainbow 扩展（预留服务注册点）
 services.AddRainbow();
 
@@ -94,6 +98,18 @@ app.UseAuthorization();
 // 路由：Cube 控制器 + API 控制器
 app.MapDefaultControllerRoute();
 app.MapControllers();
+
+// Scalar 交互式 API 文档（开发环境）
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(options =>
+    {
+        options.WithTitle("Rainbow API")
+               .WithTheme(ScalarTheme.Purple)
+               .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient);
+    });
+}
 
 // 静态文件（嵌入资源 + SPA 回退，Cube → API 路由之后，不被静态文件中间件拦截）
 app.UseRainbow();
