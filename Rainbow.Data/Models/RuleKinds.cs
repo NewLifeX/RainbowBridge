@@ -11,4 +11,7 @@ public enum RuleKinds
 
     /// <summary>域名屏蔽</summary>
     屏蔽 = 2,
+
+    /// <summary>白名单（儿童模式允许的域名）</summary>
+    白名单 = 3,
 }

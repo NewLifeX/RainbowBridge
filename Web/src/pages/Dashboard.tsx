@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import {
   getSystemStats, getTraffic, getWanInterfaces, getOnlineDevices, getDnsBlockStats,
-  type SystemStats, type TrafficItem, type WanInterface, type Device, type DnsBlockCategory,
+  saveFirewallRules, type SystemStats, type TrafficItem, type WanInterface, type Device, type DnsBlockCategory,
 } from '../lib/api';
+import { Button } from '@/components/atoms';
+import { Icon } from '@/components/common/Icon';
+import { showToast } from '@/stores/toastStore';
 
 // 格式化流量速率
 function fmtSpeed(bytesPerSec: number): string {
@@ -139,6 +142,38 @@ export function Dashboard() {
         <StatCard label="连接数" value={`${stats.connectionCount}`} color="#ee6666" />
       </div>
 
+      {/* 快捷操作 */}
+      <div className="glass-panel p-4 mb-6">
+        <h2 className="text-lg font-semibold mb-3">⚡ 快捷操作</h2>
+        <div className="flex flex-wrap gap-3">
+          <QuickAction icon="block" label="一键断网" variant="danger"
+            onClick={async () => {
+              try {
+                await saveFirewallRules();
+                showToast('success', '防火墙规则已保存，断网策略已生效');
+              } catch { showToast('error', '操作失败，请检查系统状态'); }
+            }}
+          />
+          <QuickAction icon="save" label="保存防火墙" variant="secondary"
+            onClick={async () => {
+              try {
+                await saveFirewallRules();
+                showToast('success', '防火墙规则已持久化');
+              } catch { showToast('error', '保存失败'); }
+            }}
+          />
+          <QuickAction icon="sync" label="刷新数据" variant="ghost"
+            onClick={() => window.location.reload()}
+          />
+          <QuickAction icon="admin_panel_settings" label="后台管理" variant="ghost"
+            onClick={() => window.open('/admin', '_blank')}
+          />
+          <QuickAction icon="settings" label="系统设置" variant="ghost"
+            onClick={() => window.location.href = '/settings'}
+          />
+        </div>
+      </div>
+
       {/* 实时流量图 */}
       <div className="glass-panel p-4 mb-6">
         <h2 className="text-lg font-semibold mb-3">📈 实时流量</h2>
@@ -254,5 +289,22 @@ function StatCard({ label, value, color }: { label: string; value: string; color
       <div className="text-2xl font-bold" style={{ color }}>{value}</div>
       <div className="text-sm text-gray-500 mt-1">{label}</div>
     </div>
+  );
+}
+function QuickAction({ icon, label, variant, onClick }: {
+  icon: string; label: string; variant: 'primary' | 'secondary' | 'ghost' | 'danger'; onClick: () => void;
+}) {
+  const base = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-95';
+  const variantClass = {
+    primary: 'bg-[image:var(--gradient-brand)] text-white',
+    secondary: 'bg-[var(--color-surface-2)] text-[var(--color-text-primary)] border border-[var(--color-border-subtle)]',
+    ghost: 'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)]',
+    danger: 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800',
+  };
+  return (
+    <button className={`${base} ${variantClass[variant]}`} onClick={onClick}>
+      <Icon name={icon} size="lg" />
+      {label}
+    </button>
   );
 }

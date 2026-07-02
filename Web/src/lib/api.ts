@@ -116,8 +116,15 @@ export function updateDnsRule(id: number, rule: { domain?: string; ip?: string; 
 export function deleteDnsRule(id: number) { return del(`/dns/rules/${id}`); }
 export function getDnsBlacklist() { return get<DnsBlacklistItem[]>('/dns/blacklist'); }
 export function getDnsBlockStats() { return get<DnsBlockCategory[]>('/dns/blacklist/categories'); }
+export function getDnsBlockDetailedStats(top?: number) { return get<DnsBlockDetailedStats>(`/dns/blacklist/stats${top ? `?top=${top}` : ''}`); }
 export function addDnsBlacklist(item: { domain: string; category?: string }) { return post('/dns/blacklist', item); }
 export function deleteDnsBlacklist(id: number) { return del(`/dns/blacklist/${id}`); }
+
+// ── DNS 儿童模式 ──
+export function getChildrenMode() { return get<{ enabled: boolean; whitelistRuleCount: number }>('/dns/children-mode'); }
+export function toggleChildrenMode(enable: boolean) { return post<{ success: boolean; enabled: boolean }>('/dns/children-mode', { enable }); }
+export function getDnsWhitelist() { return get<DnsRule[]>('/dns/whitelist'); }
+export function addDnsWhitelist(rule: { domain: string; ip: string }) { return post('/dns/whitelist', rule); }
 
 // ── 防火墙 ──
 export function getFirewallRules() { return get<FirewallRule[]>('/firewall/rules'); }
@@ -159,5 +166,6 @@ export interface DhcpPool { id: number; interfaceName: string; startIp: string; 
 export interface DhcpBinding { id: number; mac: string; ip: string; hostName: string; enable: boolean; }
 export interface DnsRule { id: number; domain: string; ip: string; kind: number; enable: boolean; }
 export interface DnsBlacklistItem { id: number; domain: string; category: string; source: string; enable: boolean; }
-export interface DnsBlockCategory { category: string; count: number; }
+export interface DnsBlockCategory { category: string; count: number; totalHits?: number; }
+export interface DnsBlockDetailedStats { totalHits: number; totalRules: number; categories: Array<{ category: string; ruleCount: number; hitCount: number }>; topDomains: Array<{ domain: string; category: string; hits: number }>; }
 export interface FirewallRule { id: number; kind: number; protocol: string; extPort: number; intIP: string; intPort: number; enable: boolean; }
