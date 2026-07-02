@@ -137,9 +137,18 @@ export interface UserProfile {
 
 export function fetchUserProfile() { return get<UserProfile>('/user/profile') }
 
+// ── 用户管理 (Member) ──
+
+export interface Member { id: number; name: string; displayName: string; mobile: string; role: string; monthlyQuota: number; enable: boolean; deviceCount?: number }
+
+export function getMembers() { return get<Member[]>('/members') }
+export function addMember(m: { name: string; displayName?: string; mobile?: string; role?: string }) { return post<Member>('/members', m) }
+export function updateMember(id: number, m: { name?: string; displayName?: string; mobile?: string; role?: string; monthlyQuota?: number }) { return put<Member>(`/members/${id}`, m) }
+export function deleteMember(id: number) { return del(`/members/${id}`) }
+
 // ── 类型定义 ──
 export interface SystemStats { cpuUsage: number; memoryUsage: number; diskUsage: number; uptimeSeconds: number; connectionCount: number; rxSpeed: number; txSpeed: number; }
-export interface SystemInfo { os: string; hostName: string; kernelVersion: string; isLinux: boolean; capabilities?: Record<string, boolean>; }
+export interface SystemInfo { os: string; hostName: string; kernelVersion: string; isLinux: boolean; capabilities?: Record<string, boolean>; osVersion?: string; dotNetVersion?: string; }
 export interface TrafficItem { name: string; rxSpeed: number; txSpeed: number; rxBytes: number; txBytes: number; }
 export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupID?: number; }
 export interface DeviceGroup { id: number; name: string; parentId: number; remark?: string; }

@@ -12,6 +12,8 @@ import { PppoePage } from './pages/PppoePage'
 import { DhcpPage } from './pages/DhcpPage'
 import { DnsPage } from './pages/DnsPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { MembersPage } from './pages/MembersPage'
+import { StatsPage } from './pages/StatsPage'
 
 // ── Auth Context ──
 
@@ -62,6 +64,8 @@ export default function App() {
             <Route path="/wan/dhcp" element={<DhcpPage />} />
             <Route path="/firewall" element={<FirewallPage />} />
             <Route path="/firewall/dns" element={<DnsPage />} />
+            <Route path="/members" element={<MembersPage />} />
+            <Route path="/stats" element={<StatsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
