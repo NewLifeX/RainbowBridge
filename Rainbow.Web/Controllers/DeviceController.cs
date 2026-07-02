@@ -20,7 +20,7 @@ public class DeviceController : ControllerBase
     [HttpGet("{id}")]
     public ActionResult<Device> GetDevice(Int32 id)
     {
-        var device = Device.FindByID(id);
+        var device = Device.FindById(id);
         if (device == null) return NotFound(new { error = "设备不存在" });
         return Ok(device);
     }
@@ -36,7 +36,7 @@ public class DeviceController : ControllerBase
     public ActionResult<IList<Device>> GetByOwner([FromQuery] String owner)
     {
         if (owner.IsNullOrEmpty()) return BadRequest(new { error = "owner 不能为空" });
-        var list = Device.FindAll(Device._.Owner == owner);
+        var list = Device.FindAll(Device._.MemberId == owner);
         return Ok(list);
     }
 
@@ -53,12 +53,12 @@ public class DeviceController : ControllerBase
     [HttpPut("{id}/detail")]
     public ActionResult UpdateDetail(Int32 id, [FromBody] DeviceDetailDto dto)
     {
-        var device = Device.FindByID(id);
+        var device = Device.FindById(id);
         if (device == null) return NotFound(new { error = "设备不存在" });
-        if (!dto.Owner.IsNullOrEmpty()) device.Owner = dto.Owner;
+        if (dto.MemberId.HasValue) device.MemberId = dto.MemberId.Value;
         if (dto.Kind.HasValue) device.Kind = (DeviceKinds)dto.Kind.Value;
         if (!dto.Icon.IsNullOrEmpty()) device.Icon = dto.Icon;
-        if (dto.GroupID.HasValue) device.GroupID = dto.GroupID.Value;
+        if (dto.GroupId.HasValue) device.GroupId = dto.GroupId.Value;
         if (!dto.Remark.IsNullOrEmpty()) device.Remark = dto.Remark;
         device.Update();
         return Ok(new { success = true });
@@ -87,22 +87,22 @@ public class DeviceController : ControllerBase
     [HttpGet("{id}/policies")]
     public ActionResult GetPolicies(Int32 id)
     {
-        var device = Device.FindByID(id);
+        var device = Device.FindById(id);
         if (device == null) return NotFound(new { error = "设备不存在" });
         var policies = new List<Object>();
-        if (!device.Owner.IsNullOrEmpty())
+        if (device.MemberId > 0)
         {
-            var ownerDevices = Device.FindAll(Device._.Owner == device.Owner);
-            policies.Add(new { type = "owner", owner = device.Owner, count = ownerDevices.Count, online = ownerDevices.Count(d => d.Online) });
+            var ownerDevices = Device.FindAll(Device._.MemberId == device.MemberId);
+            policies.Add(new { type = "member", memberId = device.MemberId, count = ownerDevices.Count, online = ownerDevices.Count(d => d.Online) });
         }
-        policies.Add(new { type = "device", enable = device.Enable, online = device.Online, group = device.Group?.Name, owner = device.Owner });
+        policies.Add(new { type = "device", enable = device.Enable, online = device.Online, group = device.Group?.Name, memberId = device.MemberId });
         return Ok(policies);
     }
 
     [HttpPost("group-block/{groupId}")]
     public ActionResult BlockGroup(Int32 groupId)
     {
-        var devices = Device.FindAll(Device._.GroupID == groupId & Device._.Enable == true);
+        var devices = Device.FindAll(Device._.GroupId == groupId & Device._.Enable == true);
         var count = 0;
         foreach (var d in devices) { d.Enable = false; d.Update(); count++; }
         return Ok(new { success = true, blockedCount = count });
@@ -111,7 +111,7 @@ public class DeviceController : ControllerBase
     [HttpPost("group-unblock/{groupId}")]
     public ActionResult UnblockGroup(Int32 groupId)
     {
-        var devices = Device.FindAll(Device._.GroupID == groupId & Device._.Enable == false);
+        var devices = Device.FindAll(Device._.GroupId == groupId & Device._.Enable == false);
         var count = 0;
         foreach (var d in devices) { d.Enable = true; d.Update(); count++; }
         return Ok(new { success = true, unblockedCount = count });
@@ -122,9 +122,9 @@ public class NameDto { public String Name { get; set; } = ""; }
 
 public class DeviceDetailDto
 {
-    public String Owner { get; set; }
+    public Int32? MemberId { get; set; }
     public Int32? Kind { get; set; }
     public String Icon { get; set; }
-    public Int32? GroupID { get; set; }
+    public Int32? GroupId { get; set; }
     public String Remark { get; set; }
 }

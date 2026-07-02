@@ -16,7 +16,7 @@ public class DnsBlacklistController : ControllerBase
         if (!category.IsNullOrEmpty()) exp &= DnsBlacklist._.Category == category;
         if (!source.IsNullOrEmpty()) exp &= DnsBlacklist._.Source == source;
         exp &= DnsBlacklist._.Enable == true;
-        return Ok(DnsBlacklist.FindAll(exp, DnsBlacklist._.ID.Asc(), null, 0, 500));
+        return Ok(DnsBlacklist.FindAll(exp, DnsBlacklist._.Id.Asc(), null, 0, 500));
     }
 
     [HttpGet("categories")]
@@ -28,5 +28,5 @@ public class DnsBlacklistController : ControllerBase
 
     [HttpPost] public ActionResult Add([FromBody] DnsBlacklist item) { item.Source = "User"; item.Insert(); return Ok(new { success = true }); }
 
-    [HttpDelete("{id}")] public ActionResult Delete(Int32 id) { var e = DnsBlacklist.FindByID(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
+    [HttpDelete("{id}")] public ActionResult Delete(Int32 id) { var e = DnsBlacklist.FindById(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
 }

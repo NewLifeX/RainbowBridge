@@ -11,5 +11,5 @@ public class DhcpBindingController : ControllerBase
 
     [HttpPost] public ActionResult Add([FromBody] DhcpBinding binding) { binding.Insert(); return Ok(new { success = true }); }
 
-    [HttpDelete("{id}")] public ActionResult Delete(Int32 id) { var e = DhcpBinding.FindByID(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
+    [HttpDelete("{id}")] public ActionResult Delete(Int32 id) { var e = DhcpBinding.FindById(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
 }

@@ -22,13 +22,13 @@ namespace Rainbow.Entity;
 public partial class ConfigSnapshot
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String? _FileName;
     /// <summary>文件名</summary>
@@ -70,23 +70,23 @@ public partial class ConfigSnapshot
     [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
 
-    private Int32 _CreateUserID;
+    private Int32 _CreateUserId;
     /// <summary>创建用户</summary>
     [Category("扩展")]
     [DisplayName("创建用户")]
     [Description("创建用户")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("CreateUserID", "创建用户", "")]
-    public Int32 CreateUserID { get => _CreateUserID; set { if (OnPropertyChanging("CreateUserID", value)) { _CreateUserID = value; OnPropertyChanged("CreateUserID"); } } }
+    [BindColumn("CreateUserId", "创建用户", "")]
+    public Int32 CreateUserId { get => _CreateUserId; set { if (OnPropertyChanging("CreateUserId", value)) { _CreateUserId = value; OnPropertyChanged("CreateUserId"); } } }
 
-    private String? _CreateIP;
+    private String? _CreateIp;
     /// <summary>创建地址</summary>
     [Category("扩展")]
     [DisplayName("创建地址")]
     [Description("创建地址")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("CreateIP", "创建地址", "")]
-    public String? CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
+    [BindColumn("CreateIp", "创建地址", "")]
+    public String? CreateIp { get => _CreateIp; set { if (OnPropertyChanging("CreateIp", value)) { _CreateIp = value; OnPropertyChanged("CreateIp"); } } }
 
     private DateTime _CreateTime;
     /// <summary>创建时间</summary>
@@ -115,14 +115,14 @@ public partial class ConfigSnapshot
     {
         get => name switch
         {
-            "ID" => _ID,
+            "Id" => _Id,
             "FileName" => _FileName,
             "BackupPath" => _BackupPath,
             "FileSize" => _FileSize,
             "SourcePath" => _SourcePath,
             "Enable" => _Enable,
-            "CreateUserID" => _CreateUserID,
-            "CreateIP" => _CreateIP,
+            "CreateUserId" => _CreateUserId,
+            "CreateIp" => _CreateIp,
             "CreateTime" => _CreateTime,
             "Remark" => _Remark,
             _ => base[name]
@@ -131,14 +131,14 @@ public partial class ConfigSnapshot
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
                 case "FileName": _FileName = Convert.ToString(value); break;
                 case "BackupPath": _BackupPath = Convert.ToString(value); break;
                 case "FileSize": _FileSize = value.ToLong(); break;
                 case "SourcePath": _SourcePath = Convert.ToString(value); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "CreateUserID": _CreateUserID = value.ToInt(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateUserId": _CreateUserId = value.ToInt(); break;
+                case "CreateIp": _CreateIp = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "Remark": _Remark = Convert.ToString(value); break;
                 default: base[name] = value; break;
@@ -154,17 +154,17 @@ public partial class ConfigSnapshot
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static ConfigSnapshot? FindByID(Int32 id)
+    public static ConfigSnapshot? FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
     #endregion
 
@@ -193,7 +193,7 @@ public partial class ConfigSnapshot
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>文件名</summary>
         public static readonly Field FileName = FindByName("FileName");
@@ -211,10 +211,10 @@ public partial class ConfigSnapshot
         public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建用户</summary>
-        public static readonly Field CreateUserID = FindByName("CreateUserID");
+        public static readonly Field CreateUserId = FindByName("CreateUserId");
 
         /// <summary>创建地址</summary>
-        public static readonly Field CreateIP = FindByName("CreateIP");
+        public static readonly Field CreateIp = FindByName("CreateIp");
 
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
@@ -229,7 +229,7 @@ public partial class ConfigSnapshot
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>文件名</summary>
         public const String FileName = "FileName";
@@ -247,10 +247,10 @@ public partial class ConfigSnapshot
         public const String Enable = "Enable";
 
         /// <summary>创建用户</summary>
-        public const String CreateUserID = "CreateUserID";
+        public const String CreateUserId = "CreateUserId";
 
         /// <summary>创建地址</summary>
-        public const String CreateIP = "CreateIP";
+        public const String CreateIp = "CreateIp";
 
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";

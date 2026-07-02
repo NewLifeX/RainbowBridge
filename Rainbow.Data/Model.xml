@@ -43,7 +43,7 @@
   <Tables>
     <Table Name="Device" Description="终端设备。记录所有DHCP设备，含在线和历史，支持分组和策略">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Length="100" Description="名称。用户自定义的设备名，如'小明的手机'" />
         <Column Name="Mac" DataType="String" Master="True" Length="17" Description="MAC地址。格式 AA:BB:CC:DD:EE:FF" />
         <Column Name="IP" DataType="String" Length="45" Description="IP地址。IPv4/IPv6" />
@@ -51,19 +51,19 @@
         <Column Name="Kind" DataType="Int32" Description="设备种类。0未知/1手机/2电脑/3平板/4电视/5IoT/6其它" Type="Rainbow.Entity.DeviceKinds" />
         <Column Name="Vendor" DataType="String" Length="100" Description="厂商。通过MAC前缀识别的设备厂商" />
         <Column Name="Icon" DataType="String" Length="200" Description="图标。CSS类名或图标URL，如'fa-mobile'" />
-        <Column Name="Owner" DataType="String" Description="所属人。设备归属的用户姓名，一人可有多台终端" />
-        <Column Name="GroupID" DataType="Int32" Map="DeviceGroup@ID@Name" Description="分组。关联DeviceGroup" />
+        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="所属成员。关联Member表，一人可有多台终端" />
+        <Column Name="GroupId" DataType="Int32" Map="DeviceGroup@Id@Name" Description="分组。关联DeviceGroup" />
         <Column Name="Online" DataType="Boolean" Description="在线" />
         <Column Name="LastOnline" DataType="DateTime" Description="最后在线" />
-        <Column Name="OnlineTime" DataType="Int32" Description="在线时间。今日在线秒数" />
+        <Column Name="OnlineTime" DataType="Int32" ItemType="TimeSpan" Description="在线时间。今日在线秒数" />
         <Column Name="Traffic" DataType="Int64" Description="流量。今日流量（字节）" />
         <Column Name="Logins" DataType="Int32" Description="上线次数。累计上线次数" />
         <Column Name="Enable" DataType="Boolean" Description="启用。拉黑时禁用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间。首次发现在线" Category="扩展" />
-        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" />
-        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
@@ -71,15 +71,15 @@
         <Index Columns="Mac" Unique="True" />
         <Index Columns="Online,LastOnline" />
         <Index Columns="Enable" />
-        <Index Columns="Owner" />
-        <Index Columns="GroupID" />
+        <Index Columns="MemberId" />
+        <Index Columns="GroupId" />
         <Index Columns="Kind" />
         <Index Columns="UpdateTime" />
       </Indexes>
     </Table>
     <Table Name="WanInterface" Description="WAN接口。多线路接入配置">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Master="True" Length="20" Description="名称。如 eth0, ppp0" />
         <Column Name="Kind" DataType="Int32" Description="接入类型。0DHCP/1PPPoE/2Static" Type="Rainbow.Entity.WanKinds" />
         <Column Name="IP" DataType="String" Length="45" Description="IPv4地址" />
@@ -94,11 +94,11 @@
         <Column Name="TotalRx" DataType="Int64" Description="累计下载。字节" />
         <Column Name="TotalTx" DataType="Int64" Description="累计上传。字节" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
-        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" />
-        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
@@ -110,7 +110,7 @@
     </Table>
     <Table Name="PppoeAccount" Description="PPPoE账号。宽带拨号账号配置">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Length="100" Description="名称。宽带账号" />
         <Column Name="Password" DataType="String" Length="100" Description="密码" />
         <Column Name="Interface" DataType="String" Master="True" Length="20" Description="网口。物理网口如eth0" />
@@ -118,14 +118,14 @@
         <Column Name="AutoReconnect" DataType="Boolean" Description="自动重拨。断线后自动重连" />
         <Column Name="ReconnectDelay" DataType="Int32" Description="重拨间隔。秒，默认30" />
         <Column Name="Connected" DataType="Boolean" Description="已连接" />
-        <Column Name="PublicIP" DataType="String" Length="45" Description="公网IP。拨号成功后获取" />
+        <Column Name="PublicIp" DataType="String" Length="45" Description="公网IP。拨号成功后获取" />
         <Column Name="ConnectTime" DataType="DateTime" Description="连接时间。最近连接时间" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
-        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" />
-        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
@@ -136,7 +136,7 @@
     </Table>
     <Table Name="DhcpPool" Description="DHCP地址池。IPv4/IPv6地址分配配置">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Master="True" Length="45" Description="名称。子网地址如192.168.1.0" />
         <Column Name="Netmask" DataType="String" Length="45" Description="子网掩码。如255.255.255.0" />
         <Column Name="RangeStart" DataType="String" Length="45" Description="起始IP" />
@@ -146,11 +146,11 @@
         <Column Name="DnsServers" DataType="String" Length="500" Description="DNS服务器。逗号分隔" />
         <Column Name="Interface" DataType="String" Length="20" Description="绑定接口。如eth0" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
-        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" />
-        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
@@ -161,40 +161,40 @@
     </Table>
     <Table Name="DeviceGroup" Description="设备分组。树形分组，支持家人/孩子/IoT等场景">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Master="True" Description="名称" />
         <Column Name="Description" DataType="String" Length="200" Description="描述" />
         <Column Name="Icon" DataType="String" Length="200" Description="图标" />
-        <Column Name="ParentID" DataType="Int32" Description="父级。0=顶级" />
+        <Column Name="ParentId" DataType="Int32" Description="父级。0=顶级" />
         <Column Name="Sort" DataType="Int32" Description="排序。同级内排序" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
-        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" />
-        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
       <Indexes>
         <Index Columns="Name" Unique="True" />
-        <Index Columns="ParentID,Sort" />
+        <Index Columns="ParentId,Sort" />
         <Index Columns="UpdateTime" />
       </Indexes>
     </Table>
     <Table Name="DhcpBinding" Description="DHCP静态绑定。MAC绑定指定IP">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Mac" DataType="String" Master="True" Length="17" Description="MAC地址" />
         <Column Name="IP" DataType="String" Length="45" Description="绑定IP" />
         <Column Name="HostName" DataType="String" Length="100" Description="主机名" />
-        <Column Name="DeviceID" DataType="Int32" Map="Device@ID@Name" Description="关联设备" />
+        <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
-        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" />
-        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
@@ -206,7 +206,7 @@
     </Table>
     <Table Name="DnsBlacklist" Description="DNS黑名单。分类域名黑名单，内置+自定义">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Domain" DataType="String" Master="True" Length="200" Description="域名" />
         <Column Name="Kind" DataType="Int32" Description="匹配方式。0精确/1通配/2正则/3关键词" Type="Rainbow.Entity.MatchKinds" />
         <Column Name="Category" DataType="String" Description="分类。Ad/Tracker/Malware/Adult/Custom" />
@@ -215,11 +215,11 @@
         <Column Name="LastHit" DataType="DateTime" Description="最后命中" />
         <Column Name="Sort" DataType="Int32" Description="排序" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
-        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" />
-        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
@@ -233,18 +233,18 @@
     </Table>
     <Table Name="DnsRule" Description="DNS规则。上游DNS/域名劫持/广告屏蔽">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Domain" DataType="String" Master="True" Length="200" Description="域名。如example.com或*.example.com" />
-        <Column Name="TargetIP" DataType="String" Length="45" Description="目标IP。劫持目标或上游DNS服务器IP" />
+        <Column Name="TargetIp" DataType="String" Length="45" Description="目标IP。劫持目标或上游DNS服务器IP" />
         <Column Name="Kind" DataType="Int32" Description="匹配方式。0精确/1通配/2正则" Type="Rainbow.Entity.MatchKinds" />
         <Column Name="RuleKind" DataType="Int32" Description="规则类型。0上游/1劫持/2屏蔽" Type="Rainbow.Entity.RuleKinds" />
         <Column Name="Sort" DataType="Int32" Description="排序。越小越优先" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
-        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" />
-        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
@@ -256,20 +256,20 @@
     </Table>
     <Table Name="FirewallRule" Description="防火墙规则。iptables DNAT/SNAT/Filter">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Kind" DataType="Int32" Description="规则类型。0DNAT/1SNAT/2Filter" Type="Rainbow.Entity.FirewallKinds" />
         <Column Name="Protocol" DataType="String" Length="10" Description="协议。tcp/udp/both" />
         <Column Name="ExtPort" DataType="Int32" Description="外部端口" />
-        <Column Name="IntIP" DataType="String" Length="45" Description="内网IP" />
+        <Column Name="IntIp" DataType="String" Length="45" Description="内网IP" />
         <Column Name="IntPort" DataType="Int32" Description="内网端口" />
         <Column Name="Interface" DataType="String" Length="20" Description="绑定接口。如eth0" />
         <Column Name="Sort" DataType="Int32" Description="排序。越小越优先" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
-        <Column Name="UpdateUserID" DataType="Int32" Description="更新用户" Category="扩展" />
-        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
@@ -281,7 +281,7 @@
     </Table>
     <Table Name="NetworkLog" Description="网络日志。记录所有Shell命令执行和关键操作">
       <Columns>
-        <Column Name="ID" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
         <Column Name="Action" DataType="String" Description="操作类型。如PppoeConnect/FirewallAdd/DeviceBlock" />
         <Column Name="Command" DataType="String" Length="200" Description="执行的命令" />
         <Column Name="Arguments" DataType="String" Length="1000" Description="命令参数" />
@@ -291,30 +291,313 @@
         <Column Name="Elapsed" DataType="Int32" Description="耗时。毫秒" />
         <Column Name="Success" DataType="Boolean" Description="成功" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
       </Columns>
       <Indexes>
-        <Index Columns="Action,ID" />
-        <Index Columns="Success,ID" />
+        <Index Columns="Action,Id" />
+        <Index Columns="Success,Id" />
       </Indexes>
     </Table>
     <Table Name="ConfigSnapshot" Description="配置快照。系统配置文件备份记录">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="FileName" DataType="String" Master="True" Length="200" Description="文件名" />
         <Column Name="BackupPath" DataType="String" Length="500" Description="备份路径" />
         <Column Name="FileSize" DataType="Int64" Description="文件大小。字节" />
         <Column Name="SourcePath" DataType="String" Length="500" Description="源文件路径" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
-        <Column Name="CreateUserID" DataType="Int32" Description="创建用户" Category="扩展" />
-        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
       <Indexes>
         <Index Columns="FileName,CreateTime" />
+      </Indexes>
+    </Table>
+    <Table Name="Member" Description="家庭成员。家庭网络成员档案，关联设备归属和统计">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Name" DataType="String" Master="True" Description="成员姓名。如'张三'，用于设备归属匹配" />
+        <Column Name="DisplayName" DataType="String" Description="显示名。页面展示用昵称，如'爸爸'" />
+        <Column Name="Mobile" DataType="String" Length="20" Description="手机号。可用于推送告警通知" />
+        <Column Name="Email" DataType="String" Length="100" Description="邮箱。用于发送周报/月报" />
+        <Column Name="Avatar" DataType="String" Length="200" Description="头像URL。前端展示用" />
+        <Column Name="Role" DataType="String" Length="20" Description="角色。Parent=家长(可管理)/Child=孩子(受限)/Guest=访客(限时)" />
+        <Column Name="MonthlyQuota" DataType="Int64" Description="月度流量配额。字节，0=不限。超出后触发告警并可限速" />
+        <Column Name="Enable" DataType="Boolean" Description="启用" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="Name" Unique="True" />
+        <Index Columns="Role,Enable" />
+        <Index Columns="UpdateTime" />
+      </Indexes>
+    </Table>
+    <Table Name="DeviceOnline" Description="设备在线快照。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表">
+      <Columns>
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号。雪花ID，保留历史快照" />
+        <Column Name="IP" DataType="String" Length="45" Description="IP地址。当前活跃IP，IPv4/IPv6。统计时优先从此表按IP查DeviceId" />
+        <Column Name="Mac" DataType="String" Length="17" Description="MAC地址。ARP解析得到，是设备唯一标识。映射第一优先级：MAC精确匹配Device表" />
+        <Column Name="HostName" DataType="String" Length="100" Description="主机名。DHCP/mDNS上报，如'XiaoMing-PC'。用于人工识别设备" />
+        <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备。通过MAC查Device表得到，首次未知=0，后续自动关联" />
+        <Column Name="Interface" DataType="String" Length="20" Description="所在网口。如eth0/br-lan/wlan0。同IP在不同网口=不同设备，用于多网段隔离" />
+        <Column Name="LeaseExpire" DataType="DateTime" Description="DHCP租约过期。过期后IP可能被回收分配给其他设备，是IP漂移的预警信号" />
+        <Column Name="PrevMac" DataType="String" Length="17" Description="前一MAC。IP漂移时的旧MAC，审计关键：本次MAC≠上次MAC→IP已换设备→触发DeviceHistory事件" />
+        <Column Name="PrevDeviceId" DataType="Int32" Description="前一设备ID。IP漂移时旧设备关联。事后统计可按PrevDeviceId修正历史数据" />
+        <Column Name="MacChangedTime" DataType="DateTime" Description="MAC变更时间。IP漂移发生的精确时刻，用于精确定位漂移窗口" />
+        <Column Name="FirstSeen" DataType="DateTime" Description="首次出现。本次会话首次在ARP表中出现的时间，即上线时刻" />
+        <Column Name="LastSeen" DataType="DateTime" Description="最后活跃。每分钟更新。LastSeen超过2分钟未更新→设备已下线→触发Offline事件" />
+        <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="本日在线秒数。每分钟+60，用于快速展示今日在线时长，无需查DeviceHistory" />
+        <Column Name="IsOnline" DataType="Boolean" Description="是否在线。LastSeen在2分钟以内=True。用于仪表盘实时在线数统计和告警" />
+        <Column Name="RxBytes" DataType="Int64" Description="本日累计接收字节。从iptables计数器累加。异常暴增→大流量下载或视频播放" />
+        <Column Name="TxBytes" DataType="Int64" Description="本日累计发送字节。上行&gt;下行→P2P上传或直播推流，需关注是否异常" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间。每次采集同步时更新" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="IP" Unique="True" />
+        <Index Columns="Mac,IsOnline" />
+        <Index Columns="DeviceId,IsOnline" />
+        <Index Columns="Interface" />
+        <Index Columns="LastSeen" />
+      </Indexes>
+    </Table>
+    <Table Name="DeviceHistory" Description="设备历史。记录设备上下线和IP/MAC变更等生命周期事件，是AI分析设备行为模式的核心数据源">
+      <Columns>
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号。雪花ID，事件自带时间信息" />
+        <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备。事件所属设备" />
+        <Column Name="Mac" DataType="String" Length="17" Description="MAC地址。冗余存储，方便设备无关查询" />
+        <Column Name="IP" DataType="String" Length="45" Description="IP地址。事件发生时的IP，事后审计可据此关联统计表" />
+        <Column Name="Action" DataType="String" Length="20" Description="事件类型。Online=上线/Offline=下线/IpChanged=IP变更/Reconnect=重连/NewDevice=新设备发现。Online事件发生后设备开始产生流量，Offline后停止" />
+        <Column Name="OldIP" DataType="String" Length="45" Description="旧IP。IpChanged事件时记录变更前的IP，用于追踪设备IP变化轨迹" />
+        <Column Name="HostName" DataType="String" Length="100" Description="主机名。事件时的DHCP/mDNS主机名" />
+        <Column Name="Interface" DataType="String" Length="20" Description="所在网口。定位设备连接的物理位置（客厅AP/书房交换机等）" />
+        <Column Name="Duration" DataType="Int32" ItemType="TimeSpan" Description="在线时长。秒。Offline事件时=本次在线总时长，用于计算日均在线时长" />
+        <Column Name="LeaseExpire" DataType="DateTime" Description="租约过期。DHCP租约到期时间，离线事件记录最后一次租约" />
+        <Column Name="Time" DataType="DateTime" Description="事件时间。精确的事件发生时刻，是时序分析的基础时间轴" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注。如'租约到期自然下线'、'手动标记离线'、'WiFi信号弱导致断线'" />
+      </Columns>
+      <Indexes>
+        <Index Columns="DeviceId,Time" />
+        <Index Columns="Action,Time" />
+        <Index Columns="IP,Time" />
+        <Index Columns="Mac,Time" />
+      </Indexes>
+    </Table>
+    <Table Name="InterfaceStat" Description="网口分钟统计。每分钟从/proc/net/dev采集，按天分表。记录网口级流量和硬件错误，是网络健康诊断的基础数据" ConnName="RainbowStat">
+      <Columns>
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号。雪花ID=分钟级时间戳，按天分表自动清理旧数据" />
+        <Column Name="InterfaceName" DataType="String" Length="20" Description="网口名。如eth0/ppp0/br-lan。关联WanInterface.Name进行多线路分析" />
+        <Column Name="RxBytes" DataType="Int64" Description="接收字节数。每秒变化率=下行带宽占用。持续满载→运营商带宽不足或大流量下载，需升级套餐" />
+        <Column Name="RxPackets" DataType="Int64" Description="接收包数。配合RxBytes得平均包大小=RxBytes/RxPackets。均值&lt;200字节且包量巨大→疑似DDoS小包攻击或DNS放大" />
+        <Column Name="RxErrors" DataType="Int64" Description="接收硬件错误。CRC校验失败。正常恒为0；持续增长→网线老化/光模块故障/网卡硬件问题，需物理排查" />
+        <Column Name="RxDropped" DataType="Int64" Description="接收丢包。内核缓冲区溢出丢弃。持续增长→CPU来不及处理，需调大ring buffer或升级CPU。用户感知为卡顿/断流" />
+        <Column Name="RxFifo" DataType="Int64" Description="接收FIFO溢出。网卡硬件缓冲区溢出，比RxDropped更底层。增长→PCIe带宽不足或中断合并配置不当" />
+        <Column Name="RxFrame" DataType="Int64" Description="帧对齐错误。主因=双工模式不匹配(一端全双工一端半双工)。增长→检查网口协商速率和双工模式" />
+        <Column Name="RxMulticast" DataType="Int64" Description="接收组播包。家庭场景=IPTV/局域网设备发现(mDNS/SSDP)。异常暴增→组播风暴，需检查IGMP Snooping" />
+        <Column Name="TxBytes" DataType="Int64" Description="发送字节数。上行带宽占用。P2P上传或视频推流会显著推高" />
+        <Column Name="TxPackets" DataType="Int64" Description="发送包数。小包率偏高→可能是syn flood或扫描行为" />
+        <Column Name="TxErrors" DataType="Int64" Description="发送硬件错误。正常恒为0；增长→网卡驱动bug或DMA故障" />
+        <Column Name="TxDropped" DataType="Int64" Description="发送丢包。发送队列满丢弃=出口拥塞最直接证据。持续增长→带宽不足或QoS队列太小，需限速或升级" />
+        <Column Name="TxFifo" DataType="Int64" Description="发送FIFO溢出。发送方向硬件缓冲区溢出" />
+        <Column Name="TxCarrier" DataType="Int64" Description="载波丢失计数。网线物理断开/松动的直接证据。相邻两次差值&gt;0→此刻发生链路断开，是断网告警最快触发条件" />
+        <Column Name="TxColls" DataType="Int64" Description="发送碰撞次数。全双工交换机环境恒为0。增长→网口半双工或接入集线器" />
+        <Column Name="StatTime" DataType="DateTime" Description="统计时间。精确到分钟，如2026-07-02 14:30:00" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="InterfaceName,Id" />
+        <Index Columns="StatTime" />
+      </Indexes>
+    </Table>
+    <Table Name="InterfaceHourStat" Description="网口小时统计。从InterfaceStat按小时汇总，含速率峰值和掉线次数。用于日报和小时级趋势分析" ConnName="RainbowStat">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="InterfaceName" DataType="String" Length="20" Description="网口名" />
+        <Column Name="StatHour" DataType="DateTime" Description="统计小时。如2026-07-02 14:00:00" />
+        <Column Name="RxBytes" DataType="Int64" Description="小时接收字节合计。SUM(InterfaceStat.RxBytes)" />
+        <Column Name="RxPackets" DataType="Int64" Description="小时接收包合计" />
+        <Column Name="RxBytesMax" DataType="Int64" Description="分钟接收峰值。字节/秒。定位带宽瓶颈精确发生的分钟。峰值接近线路带宽→需扩容或QoS限速" />
+        <Column Name="RxPacketsMax" DataType="Int64" Description="分钟接收包峰值。小包PPS过高→可能DDoS攻击" />
+        <Column Name="RxErrors" DataType="Int64" Description="接收错误合计。&gt;0→该小时内有硬件异常" />
+        <Column Name="RxDropped" DataType="Int64" Description="接收丢包合计。&gt;0→该小时内有拥塞" />
+        <Column Name="TxBytes" DataType="Int64" Description="小时发送字节合计" />
+        <Column Name="TxPackets" DataType="Int64" Description="小时发送包合计" />
+        <Column Name="TxBytesMax" DataType="Int64" Description="分钟发送峰值。字节/秒" />
+        <Column Name="TxPacketsMax" DataType="Int64" Description="分钟发送包峰值" />
+        <Column Name="TxErrors" DataType="Int64" Description="发送错误合计" />
+        <Column Name="TxDropped" DataType="Int64" Description="发送丢包合计" />
+        <Column Name="TxCarrier" DataType="Int64" Description="载波丢失次数。&gt;0→该小时内有物理断网" />
+        <Column Name="RxMulticast" DataType="Int64" Description="组播包合计" />
+        <Column Name="OfflineCount" DataType="Int32" Description="掉线次数。该小时内网口down/up次数。&gt;3次→链路不稳定，需检查网线/光模块/对端交换机" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="InterfaceName,StatHour" Unique="True" />
+      </Indexes>
+    </Table>
+    <Table Name="InterfaceDayStat" Description="网口日统计。从InterfaceHourStat按天汇总，含日峰值。用于周报和月度趋势分析" ConnName="RainbowStat">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="InterfaceName" DataType="String" Length="20" Description="网口名" />
+        <Column Name="StatDay" DataType="DateTime" Description="统计日。如2026-07-02" />
+        <Column Name="RxBytes" DataType="Int64" Description="日接收字节合计" />
+        <Column Name="TxBytes" DataType="Int64" Description="日发送字节合计" />
+        <Column Name="RxBytesMax" DataType="Int64" Description="小时接收峰值。字节/小时。定位每日流量高峰时段" />
+        <Column Name="TxBytesMax" DataType="Int64" Description="小时发送峰值" />
+        <Column Name="RxErrors" DataType="Int64" Description="日接收错误合计" />
+        <Column Name="RxDropped" DataType="Int64" Description="日接收丢包合计" />
+        <Column Name="TxErrors" DataType="Int64" Description="日发送错误合计" />
+        <Column Name="TxDropped" DataType="Int64" Description="日发送丢包合计" />
+        <Column Name="TxCarrier" DataType="Int64" Description="日载波丢失次数" />
+        <Column Name="OfflineCount" DataType="Int32" Description="日掉线次数。&gt;10次→严重不稳定，需排查链路" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="InterfaceName,StatDay" Unique="True" />
+      </Indexes>
+    </Table>
+    <Table Name="DeviceStat" Description="设备分钟统计。每分钟从iptables/conntrack采集，按天分表。记录每台终端的上网行为和连接质量" ConnName="RainbowStat">
+      <Columns>
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号。雪花ID，按天分表" />
+        <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备。映射优先级：1.MAC精确匹配 2.DeviceOnline.IP查DeviceOnline.DeviceId 3.Device.FindByIp取最近" />
+        <Column Name="IP" DataType="String" Length="45" Description="采集时的IP。冗余存储，事后若发现映射错误可按IP+时间修正。次要映射键" />
+        <Column Name="RxBytes" DataType="Int64" Description="本分钟接收字节。每分钟差值=该设备下行速率。峰值时刻与视频播放/大文件下载时段重合" />
+        <Column Name="TxBytes" DataType="Int64" Description="本分钟发送字节。上行/下行比例反转→P2P上传或直播推流" />
+        <Column Name="RxPackets" DataType="Int64" Description="本分钟接收包数。小包率=RxPackets*512&lt;RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)" />
+        <Column Name="TxPackets" DataType="Int64" Description="本分钟发送包数" />
+        <Column Name="ConnCount" DataType="Int32" Description="当前活跃连接数。来自conntrack。手机正常50-150；&gt;500→P2P/BT下载；&gt;2000→疑似DDoS僵尸或挖矿木马" />
+        <Column Name="NewConnRate" DataType="Int32" Description="本分钟新建连接数。正常&lt;100；&gt;300→P2P连接建立；&gt;1000→端口扫描攻击特征，需立即关注" />
+        <Column Name="DnsQueries" DataType="Int32" Description="DNS查询次数。来自dnsmasq日志。正常50-200/分钟；&gt;500→域名扫描或DNS隧道" />
+        <Column Name="BlockedCount" DataType="Int32" Description="防火墙拦截数。安全策略命中量。持续增长→该设备正在访问黑名单域名/IP，安全风险" />
+        <Column Name="TcpRetrans" DataType="Int32" Description="TCP重传次数。来自conntrack统计。重传率&gt;5%→该设备WiFi信号弱或网线质量差，用户体验严重下降" />
+        <Column Name="AvgRtt" DataType="Int32" Description="平均往返时延。毫秒，通过ping/tcping统计。&lt;10ms极佳；&gt;100ms明显延迟；&gt;500ms基本不可用。用于定位WiFi干扰或运营商问题" />
+        <Column Name="StatTime" DataType="DateTime" Description="统计时间。精确到分钟" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="DeviceId,Id" />
+        <Index Columns="IP,Id" />
+        <Index Columns="StatTime" />
+      </Indexes>
+    </Table>
+    <Table Name="DeviceHourStat" Description="设备小时统计。从DeviceStat按小时汇总。用于日报和单设备行为趋势分析" ConnName="RainbowStat">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备" />
+        <Column Name="StatHour" DataType="DateTime" Description="统计小时" />
+        <Column Name="RxBytes" DataType="Int64" Description="小时接收字节合计" />
+        <Column Name="TxBytes" DataType="Int64" Description="小时发送字节合计" />
+        <Column Name="RxBytesMax" DataType="Int64" Description="分钟接收峰值。字节/分。定位该设备带宽消耗最大的分钟" />
+        <Column Name="TxBytesMax" DataType="Int64" Description="分钟发送峰值" />
+        <Column Name="ConnCountMax" DataType="Int32" Description="最大连接数。连接数峰值时刻=设备网络活动最密集时刻" />
+        <Column Name="TcpRetrans" DataType="Int32" Description="TCP重传合计。小时重传&gt;500→该设备WiFi/网线质量严重差" />
+        <Column Name="AvgRttMin" DataType="Int32" Description="最小时延。ms。反映最佳网络状态" />
+        <Column Name="AvgRttMax" DataType="Int32" Description="最大时延。ms。RttMax-RttMin=抖动，&gt;100ms严重影响VoIP/游戏" />
+        <Column Name="BlockedCount" DataType="Int32" Description="防火墙拦截合计" />
+        <Column Name="DnsQueries" DataType="Int32" Description="DNS查询合计" />
+        <Column Name="OfflineCount" DataType="Int32" Description="掉线次数。小时掉线&gt;3→设备WiFi信号极差或频繁休眠唤醒" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="DeviceId,StatHour" Unique="True" />
+      </Indexes>
+    </Table>
+    <Table Name="DeviceDayStat" Description="设备日统计。从DeviceHourStat按天汇总。用于周报和单设备长期行为分析" ConnName="RainbowStat">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备" />
+        <Column Name="StatDay" DataType="DateTime" Description="统计日" />
+        <Column Name="RxBytes" DataType="Int64" Description="日接收字节合计。日流量&gt;10GB→大量视频下载，可能超出月度配额" />
+        <Column Name="TxBytes" DataType="Int64" Description="日发送字节合计" />
+        <Column Name="RxBytesMax" DataType="Int64" Description="小时接收峰值。定位每日流量高峰时段(通常是晚间19-22点)" />
+        <Column Name="TxBytesMax" DataType="Int64" Description="小时发送峰值" />
+        <Column Name="TotalConns" DataType="Int64" Description="日总连接数。异常暴增(&gt;10万)→设备可能中病毒发起扫描" />
+        <Column Name="TcpRetrans" DataType="Int32" Description="TCP重传合计。日重传&gt;1000→设备网络质量长期差，建议检查网线/WiFi信道" />
+        <Column Name="BlockedCount" DataType="Int32" Description="日防火墙拦截合计" />
+        <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="日在线秒数。反映设备使用时长。异常短(&lt;600秒)→设备可能故障或用户外出" />
+        <Column Name="OfflineCount" DataType="Int32" Description="日掉线次数" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="DeviceId,StatDay" Unique="True" />
+      </Indexes>
+    </Table>
+    <Table Name="MemberStat" Description="成员分钟统计。汇总该成员所有设备每分钟行为。用于成员级流量账单和家长控制" ConnName="RainbowStat">
+      <Columns>
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号。雪花ID，按天分表" />
+        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="关联成员。汇总该成员所有Device的DeviceStat" />
+        <Column Name="DeviceCount" DataType="Int32" Description="当前在线设备数。一人多设备同时在线。突然增加→新设备接入，关注是否未经授权" />
+        <Column Name="RxBytes" DataType="Int64" Description="所有设备接收字节汇总。家庭流量账单依据，可设置月度配额告警" />
+        <Column Name="TxBytes" DataType="Int64" Description="所有设备发送字节汇总" />
+        <Column Name="RxPackets" DataType="Int64" Description="接收包汇总" />
+        <Column Name="TxPackets" DataType="Int64" Description="发送包汇总" />
+        <Column Name="TotalConns" DataType="Int32" Description="所有设备总连接数。异常高→某设备可能在跑P2P或被控" />
+        <Column Name="NewConnRate" DataType="Int32" Description="每分钟新建连接汇总" />
+        <Column Name="DnsQueries" DataType="Int32" Description="DNS查询汇总。分析该成员的域名访问模式，异常域名可关联到具体成员" />
+        <Column Name="BlockedCount" DataType="Int32" Description="防火墙拦截汇总。反映该成员的安全风险等级：持续高→可能误入钓鱼/恶意网站" />
+        <Column Name="TcpRetrans" DataType="Int32" Description="TCP重传汇总。重传集中在某成员→该成员WiFi环境差。可推送APP提醒靠近路由器" />
+        <Column Name="AvgRtt" DataType="Int32" Description="平均时延。加权平均，反映该成员整体上网流畅度" />
+        <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="本分钟在线秒数。0-60。60=全程在线；&lt;60=该分钟有设备断网或休眠" />
+        <Column Name="StatTime" DataType="DateTime" Description="统计时间" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="MemberId,Id" />
+        <Index Columns="StatTime" />
+      </Indexes>
+    </Table>
+    <Table Name="MemberHourStat" Description="成员小时统计。从MemberStat按小时汇总。用于成员日报和行为趋势" ConnName="RainbowStat">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="关联成员" />
+        <Column Name="StatHour" DataType="DateTime" Description="统计小时" />
+        <Column Name="DeviceCount" DataType="Int32" Description="平均在线设备数" />
+        <Column Name="RxBytes" DataType="Int64" Description="小时接收字节合计" />
+        <Column Name="TxBytes" DataType="Int64" Description="小时发送字节合计" />
+        <Column Name="RxBytesMax" DataType="Int64" Description="分钟接收峰值。定位该成员带宽消耗最大的时刻" />
+        <Column Name="TxBytesMax" DataType="Int64" Description="分钟发送峰值" />
+        <Column Name="TotalConns" DataType="Int32" Description="最大连接数" />
+        <Column Name="TcpRetrans" DataType="Int32" Description="TCP重传合计" />
+        <Column Name="AvgRttMin" DataType="Int32" Description="最小时延" />
+        <Column Name="AvgRttMax" DataType="Int32" Description="最大时延。抖动=Max-Min&gt;100ms→VoIP/游戏体验差" />
+        <Column Name="BlockedCount" DataType="Int32" Description="防火墙拦截合计" />
+        <Column Name="DnsQueries" DataType="Int32" Description="DNS查询合计" />
+        <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="小时在线秒数。反映该成员用网时长。异常短→可能外出或断网" />
+        <Column Name="OfflineCount" DataType="Int32" Description="掉线次数合计" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="MemberId,StatHour" Unique="True" />
+      </Indexes>
+    </Table>
+    <Table Name="MemberDayStat" Description="成员日统计。从MemberHourStat按天汇总。用于周报和月度流量报告" ConnName="RainbowStat">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="关联成员" />
+        <Column Name="StatDay" DataType="DateTime" Description="统计日" />
+        <Column Name="DeviceCount" DataType="Int32" Description="当日活跃设备数。反映该成员有多少设备在使用。突然增加→新设备需关注" />
+        <Column Name="RxBytes" DataType="Int64" Description="日接收字节合计" />
+        <Column Name="TxBytes" DataType="Int64" Description="日发送字节合计" />
+        <Column Name="RxBytesMax" DataType="Int64" Description="小时接收峰值" />
+        <Column Name="TxBytesMax" DataType="Int64" Description="小时发送峰值" />
+        <Column Name="TcpRetrans" DataType="Int32" Description="TCP重传合计" />
+        <Column Name="BlockedCount" DataType="Int32" Description="日防火墙拦截合计" />
+        <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="日在线秒数。异常短→成员今天基本没上网" />
+        <Column Name="OfflineCount" DataType="Int32" Description="日掉线次数" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="MemberId,StatDay" Unique="True" />
       </Indexes>
     </Table>
   </Tables>

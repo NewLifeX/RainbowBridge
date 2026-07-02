@@ -16,14 +16,14 @@ public class FirewallController : ControllerBase
 
     [HttpPost("rules")] public ActionResult AddRule([FromBody] FirewallRule rule) { rule.Insert(); return Ok(new { success = true }); }
 
-    [HttpDelete("rules/{id}")] public ActionResult DeleteRule(Int32 id) { var r = FirewallRule.FindByID(id); if (r == null) return NotFound(); r.Delete(); return Ok(new { success = true }); }
+    [HttpDelete("rules/{id}")] public ActionResult DeleteRule(Int32 id) { var r = FirewallRule.FindById(id); if (r == null) return NotFound(); r.Delete(); return Ok(new { success = true }); }
 
     [HttpPost("save")] public async Task<ActionResult> SaveRules() { var r = await _firewall.SaveRulesAsync(); return Ok(new { success = r.Success }); }
 
     [HttpPost("schedule/{id}")]
     public ActionResult SetSchedule(Int32 id, [FromBody] ScheduleDto dto)
     {
-        var rule = FirewallRule.FindByID(id);
+        var rule = FirewallRule.FindById(id);
         if (rule == null) return NotFound(new { error = "规则不存在" });
         _firewall.SetSchedule(id, dto.StartTime, dto.EndTime, dto.WeekDays);
         return Ok(new { success = true });

@@ -72,7 +72,7 @@ public class WanManager
                 var result = await Shell.ExecuteAsync("ping", $"-c 1 -W 3 {wan.Gateway}");
                 if (result.Success) continue;
                 Log.Warn("WAN[{0}] 网关不可达，切换...", wan.Name);
-                var expFb = new WhereExpression(); expFb &= WanInterface._.Enable == true; expFb &= WanInterface._.ID != wan.ID;
+                var expFb = new WhereExpression(); expFb &= WanInterface._.Enable == true; expFb &= WanInterface._.Id != wan.Id;
                 var fallback = WanInterface.FindAll(expFb).FirstOrDefault(f => !f.IsDefault);
                 if (fallback == null) continue;
                 await Shell.ExecuteAsync("ip", $"route replace default via {fallback.Gateway} dev {fallback.Name}");

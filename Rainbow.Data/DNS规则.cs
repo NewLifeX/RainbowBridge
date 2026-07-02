@@ -24,13 +24,13 @@ namespace Rainbow.Entity;
 public partial class DnsRule
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String? _Domain;
     /// <summary>域名。如example.com或*.example.com</summary>
@@ -40,13 +40,13 @@ public partial class DnsRule
     [BindColumn("Domain", "域名。如example.com或*.example.com", "", Master = true)]
     public String? Domain { get => _Domain; set { if (OnPropertyChanging("Domain", value)) { _Domain = value; OnPropertyChanged("Domain"); } } }
 
-    private String? _TargetIP;
+    private String? _TargetIp;
     /// <summary>目标IP。劫持目标或上游DNS服务器IP</summary>
     [DisplayName("目标IP")]
     [Description("目标IP。劫持目标或上游DNS服务器IP")]
     [DataObjectField(false, false, true, 45)]
-    [BindColumn("TargetIP", "目标IP。劫持目标或上游DNS服务器IP", "")]
-    public String? TargetIP { get => _TargetIP; set { if (OnPropertyChanging("TargetIP", value)) { _TargetIP = value; OnPropertyChanged("TargetIP"); } } }
+    [BindColumn("TargetIp", "目标IP。劫持目标或上游DNS服务器IP", "")]
+    public String? TargetIp { get => _TargetIp; set { if (OnPropertyChanging("TargetIp", value)) { _TargetIp = value; OnPropertyChanged("TargetIp"); } } }
 
     private Rainbow.Entity.MatchKinds _Kind;
     /// <summary>匹配方式。0精确/1通配/2正则</summary>
@@ -80,23 +80,23 @@ public partial class DnsRule
     [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
 
-    private Int32 _CreateUserID;
+    private Int32 _CreateUserId;
     /// <summary>创建用户</summary>
     [Category("扩展")]
     [DisplayName("创建用户")]
     [Description("创建用户")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("CreateUserID", "创建用户", "")]
-    public Int32 CreateUserID { get => _CreateUserID; set { if (OnPropertyChanging("CreateUserID", value)) { _CreateUserID = value; OnPropertyChanged("CreateUserID"); } } }
+    [BindColumn("CreateUserId", "创建用户", "")]
+    public Int32 CreateUserId { get => _CreateUserId; set { if (OnPropertyChanging("CreateUserId", value)) { _CreateUserId = value; OnPropertyChanged("CreateUserId"); } } }
 
-    private String? _CreateIP;
+    private String? _CreateIp;
     /// <summary>创建地址</summary>
     [Category("扩展")]
     [DisplayName("创建地址")]
     [Description("创建地址")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("CreateIP", "创建地址", "")]
-    public String? CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
+    [BindColumn("CreateIp", "创建地址", "")]
+    public String? CreateIp { get => _CreateIp; set { if (OnPropertyChanging("CreateIp", value)) { _CreateIp = value; OnPropertyChanged("CreateIp"); } } }
 
     private DateTime _CreateTime;
     /// <summary>创建时间</summary>
@@ -107,23 +107,23 @@ public partial class DnsRule
     [BindColumn("CreateTime", "创建时间", "")]
     public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
 
-    private Int32 _UpdateUserID;
+    private Int32 _UpdateUserId;
     /// <summary>更新用户</summary>
     [Category("扩展")]
     [DisplayName("更新用户")]
     [Description("更新用户")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("UpdateUserID", "更新用户", "")]
-    public Int32 UpdateUserID { get => _UpdateUserID; set { if (OnPropertyChanging("UpdateUserID", value)) { _UpdateUserID = value; OnPropertyChanged("UpdateUserID"); } } }
+    [BindColumn("UpdateUserId", "更新用户", "")]
+    public Int32 UpdateUserId { get => _UpdateUserId; set { if (OnPropertyChanging("UpdateUserId", value)) { _UpdateUserId = value; OnPropertyChanged("UpdateUserId"); } } }
 
-    private String? _UpdateIP;
+    private String? _UpdateIp;
     /// <summary>更新地址</summary>
     [Category("扩展")]
     [DisplayName("更新地址")]
     [Description("更新地址")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("UpdateIP", "更新地址", "")]
-    public String? UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
+    [BindColumn("UpdateIp", "更新地址", "")]
+    public String? UpdateIp { get => _UpdateIp; set { if (OnPropertyChanging("UpdateIp", value)) { _UpdateIp = value; OnPropertyChanged("UpdateIp"); } } }
 
     private DateTime _UpdateTime;
     /// <summary>更新时间</summary>
@@ -152,18 +152,18 @@ public partial class DnsRule
     {
         get => name switch
         {
-            "ID" => _ID,
+            "Id" => _Id,
             "Domain" => _Domain,
-            "TargetIP" => _TargetIP,
+            "TargetIp" => _TargetIp,
             "Kind" => _Kind,
             "RuleKind" => _RuleKind,
             "Sort" => _Sort,
             "Enable" => _Enable,
-            "CreateUserID" => _CreateUserID,
-            "CreateIP" => _CreateIP,
+            "CreateUserId" => _CreateUserId,
+            "CreateIp" => _CreateIp,
             "CreateTime" => _CreateTime,
-            "UpdateUserID" => _UpdateUserID,
-            "UpdateIP" => _UpdateIP,
+            "UpdateUserId" => _UpdateUserId,
+            "UpdateIp" => _UpdateIp,
             "UpdateTime" => _UpdateTime,
             "Remark" => _Remark,
             _ => base[name]
@@ -172,18 +172,18 @@ public partial class DnsRule
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
                 case "Domain": _Domain = Convert.ToString(value); break;
-                case "TargetIP": _TargetIP = Convert.ToString(value); break;
+                case "TargetIp": _TargetIp = Convert.ToString(value); break;
                 case "Kind": _Kind = (Rainbow.Entity.MatchKinds)value.ToInt(); break;
                 case "RuleKind": _RuleKind = (Rainbow.Entity.RuleKinds)value.ToInt(); break;
                 case "Sort": _Sort = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "CreateUserID": _CreateUserID = value.ToInt(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateUserId": _CreateUserId = value.ToInt(); break;
+                case "CreateIp": _CreateIp = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
+                case "UpdateIp": _UpdateIp = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "Remark": _Remark = Convert.ToString(value); break;
                 default: base[name] = value; break;
@@ -199,17 +199,17 @@ public partial class DnsRule
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static DnsRule? FindByID(Int32 id)
+    public static DnsRule? FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
     /// <summary>根据域名、规则类型查找</summary>
@@ -257,13 +257,13 @@ public partial class DnsRule
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>域名。如example.com或*.example.com</summary>
         public static readonly Field Domain = FindByName("Domain");
 
         /// <summary>目标IP。劫持目标或上游DNS服务器IP</summary>
-        public static readonly Field TargetIP = FindByName("TargetIP");
+        public static readonly Field TargetIp = FindByName("TargetIp");
 
         /// <summary>匹配方式。0精确/1通配/2正则</summary>
         public static readonly Field Kind = FindByName("Kind");
@@ -278,19 +278,19 @@ public partial class DnsRule
         public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建用户</summary>
-        public static readonly Field CreateUserID = FindByName("CreateUserID");
+        public static readonly Field CreateUserId = FindByName("CreateUserId");
 
         /// <summary>创建地址</summary>
-        public static readonly Field CreateIP = FindByName("CreateIP");
+        public static readonly Field CreateIp = FindByName("CreateIp");
 
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
 
         /// <summary>更新用户</summary>
-        public static readonly Field UpdateUserID = FindByName("UpdateUserID");
+        public static readonly Field UpdateUserId = FindByName("UpdateUserId");
 
         /// <summary>更新地址</summary>
-        public static readonly Field UpdateIP = FindByName("UpdateIP");
+        public static readonly Field UpdateIp = FindByName("UpdateIp");
 
         /// <summary>更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
@@ -305,13 +305,13 @@ public partial class DnsRule
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>域名。如example.com或*.example.com</summary>
         public const String Domain = "Domain";
 
         /// <summary>目标IP。劫持目标或上游DNS服务器IP</summary>
-        public const String TargetIP = "TargetIP";
+        public const String TargetIp = "TargetIp";
 
         /// <summary>匹配方式。0精确/1通配/2正则</summary>
         public const String Kind = "Kind";
@@ -326,19 +326,19 @@ public partial class DnsRule
         public const String Enable = "Enable";
 
         /// <summary>创建用户</summary>
-        public const String CreateUserID = "CreateUserID";
+        public const String CreateUserId = "CreateUserId";
 
         /// <summary>创建地址</summary>
-        public const String CreateIP = "CreateIP";
+        public const String CreateIp = "CreateIp";
 
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
 
         /// <summary>更新用户</summary>
-        public const String UpdateUserID = "UpdateUserID";
+        public const String UpdateUserId = "UpdateUserId";
 
         /// <summary>更新地址</summary>
-        public const String UpdateIP = "UpdateIP";
+        public const String UpdateIp = "UpdateIp";
 
         /// <summary>更新时间</summary>
         public const String UpdateTime = "UpdateTime";

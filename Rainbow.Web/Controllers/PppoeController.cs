@@ -30,5 +30,5 @@ public class PppoeController : ControllerBase
     }
 
     [HttpDelete("account/{id}")]
-    public ActionResult DeleteAccount(Int32 id) { var e = PppoeAccount.FindByID(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
+    public ActionResult DeleteAccount(Int32 id) { var e = PppoeAccount.FindById(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
 }

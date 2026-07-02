@@ -41,7 +41,7 @@ public class PppManager
     {
         var account = PppoeAccount.FindAll().FirstOrDefault(a => a.Enable);
         if (account == null) return new PppoeStatus { IsConnected = false, PublicIp = "" };
-        return new PppoeStatus { IsConnected = account.Connected, PublicIp = account.PublicIP ?? "", ConnectedSeconds = account.Connected && account.ConnectTime.Year > 2000 ? (Int64)(DateTime.Now - account.ConnectTime).TotalSeconds : 0 };
+        return new PppoeStatus { IsConnected = account.Connected, PublicIp = account.PublicIp ?? "", ConnectedSeconds = account.Connected && account.ConnectTime.Year > 2000 ? (Int64)(DateTime.Now - account.ConnectTime).TotalSeconds : 0 };
     }
 
     public void StartAutoReconnect(Int32 intervalSeconds = 30)

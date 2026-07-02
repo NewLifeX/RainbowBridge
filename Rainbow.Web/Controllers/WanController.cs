@@ -25,18 +25,18 @@ public class WanController : ControllerBase
         var result = list.Select(wan =>
         {
             var stats = netStats.FirstOrDefault(n => n.InterfaceName == wan.Name);
-            return new { wan.ID, wan.Name, wan.Kind, ip = wan.IP, gateway = wan.Gateway, wan.Weight, wan.RouteTable, wan.IsDefault, wan.Enable, rxSpeed = stats?.RxSpeed ?? wan.RxSpeed, txSpeed = stats?.TxSpeed ?? wan.TxSpeed };
+            return new { wan.Id, wan.Name, wan.Kind, ip = wan.IP, gateway = wan.Gateway, wan.Weight, wan.RouteTable, wan.IsDefault, wan.Enable, rxSpeed = stats?.RxSpeed ?? wan.RxSpeed, txSpeed = stats?.TxSpeed ?? wan.TxSpeed };
         });
         return Ok(result);
     }
 
     [HttpPost]
-    public ActionResult Add([FromBody] WanInterface wan) { wan.Insert(); return Ok(new { success = true, id = wan.ID }); }
+    public ActionResult Add([FromBody] WanInterface wan) { wan.Insert(); return Ok(new { success = true, id = wan.Id }); }
 
     [HttpPut("{id}")]
     public ActionResult Update(Int32 id, [FromBody] WanInterface wan)
     {
-        var entity = WanInterface.FindByID(id);
+        var entity = WanInterface.FindById(id);
         if (entity == null) return NotFound();
         entity.Name = wan.Name; entity.Kind = wan.Kind; entity.IP = wan.IP; entity.Gateway = wan.Gateway; entity.Weight = wan.Weight; entity.Enable = wan.Enable;
         entity.Update();
@@ -44,7 +44,7 @@ public class WanController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public ActionResult Delete(Int32 id) { var e = WanInterface.FindByID(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
+    public ActionResult Delete(Int32 id) { var e = WanInterface.FindById(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
 
     [HttpPost("routes")]
     public async Task<ActionResult> SetupRoutes() { var r = await _wanManager.SetupRoutingTablesAsync(); return Ok(new { success = r.Success, message = r.Success ? "路由表已配置" : r.Stderr }); }

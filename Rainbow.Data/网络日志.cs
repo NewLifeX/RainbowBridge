@@ -17,19 +17,19 @@ namespace Rainbow.Entity;
 [Serializable]
 [DataObject]
 [Description("网络日志。记录所有Shell命令执行和关键操作")]
-[BindIndex("IX_NetworkLog_Action_ID", false, "Action,ID")]
-[BindIndex("IX_NetworkLog_Success_ID", false, "Success,ID")]
+[BindIndex("IX_NetworkLog_Action_Id", false, "Action,Id")]
+[BindIndex("IX_NetworkLog_Success_Id", false, "Success,Id")]
 [BindTable("NetworkLog", Description = "网络日志。记录所有Shell命令执行和关键操作", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class NetworkLog
 {
     #region 属性
-    private Int64 _ID;
+    private Int64 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, false, false, 0)]
-    [BindColumn("ID", "编号", "", DataScale = "time")]
-    public Int64 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "", DataScale = "time")]
+    public Int64 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String? _Action;
     /// <summary>操作类型。如PppoeConnect/FirewallAdd/DeviceBlock</summary>
@@ -103,23 +103,23 @@ public partial class NetworkLog
     [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
 
-    private Int32 _CreateUserID;
+    private Int32 _CreateUserId;
     /// <summary>创建用户</summary>
     [Category("扩展")]
     [DisplayName("创建用户")]
     [Description("创建用户")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("CreateUserID", "创建用户", "")]
-    public Int32 CreateUserID { get => _CreateUserID; set { if (OnPropertyChanging("CreateUserID", value)) { _CreateUserID = value; OnPropertyChanged("CreateUserID"); } } }
+    [BindColumn("CreateUserId", "创建用户", "")]
+    public Int32 CreateUserId { get => _CreateUserId; set { if (OnPropertyChanging("CreateUserId", value)) { _CreateUserId = value; OnPropertyChanged("CreateUserId"); } } }
 
-    private String? _CreateIP;
+    private String? _CreateIp;
     /// <summary>创建地址</summary>
     [Category("扩展")]
     [DisplayName("创建地址")]
     [Description("创建地址")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("CreateIP", "创建地址", "")]
-    public String? CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
+    [BindColumn("CreateIp", "创建地址", "")]
+    public String? CreateIp { get => _CreateIp; set { if (OnPropertyChanging("CreateIp", value)) { _CreateIp = value; OnPropertyChanged("CreateIp"); } } }
 
     private DateTime _CreateTime;
     /// <summary>创建时间</summary>
@@ -139,7 +139,7 @@ public partial class NetworkLog
     {
         get => name switch
         {
-            "ID" => _ID,
+            "Id" => _Id,
             "Action" => _Action,
             "Command" => _Command,
             "Arguments" => _Arguments,
@@ -149,8 +149,8 @@ public partial class NetworkLog
             "Elapsed" => _Elapsed,
             "Success" => _Success,
             "Enable" => _Enable,
-            "CreateUserID" => _CreateUserID,
-            "CreateIP" => _CreateIP,
+            "CreateUserId" => _CreateUserId,
+            "CreateIp" => _CreateIp,
             "CreateTime" => _CreateTime,
             _ => base[name]
         };
@@ -158,7 +158,7 @@ public partial class NetworkLog
         {
             switch (name)
             {
-                case "ID": _ID = value.ToLong(); break;
+                case "Id": _Id = value.ToLong(); break;
                 case "Action": _Action = Convert.ToString(value); break;
                 case "Command": _Command = Convert.ToString(value); break;
                 case "Arguments": _Arguments = Convert.ToString(value); break;
@@ -168,8 +168,8 @@ public partial class NetworkLog
                 case "Elapsed": _Elapsed = value.ToInt(); break;
                 case "Success": _Success = value.ToBoolean(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "CreateUserID": _CreateUserID = value.ToInt(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateUserId": _CreateUserId = value.ToInt(); break;
+                case "CreateIp": _CreateIp = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 default: base[name] = value; break;
             }
@@ -184,11 +184,11 @@ public partial class NetworkLog
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static NetworkLog? FindByID(Int64 id)
+    public static NetworkLog? FindById(Int64 id)
     {
         if (id < 0) return null;
 
-        return Find(_.ID == id);
+        return Find(_.Id == id);
     }
 
     /// <summary>根据操作类型查找</summary>
@@ -219,7 +219,7 @@ public partial class NetworkLog
         if (!action.IsNullOrEmpty()) exp &= _.Action == action;
         if (success != null) exp &= _.Success == success;
         if (enable != null) exp &= _.Enable == enable;
-        exp &= _.ID.Between(start, end, Meta.Factory.Snow);
+        exp &= _.Id.Between(start, end, Meta.Factory.Snow);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
         return FindAll(exp, page);
@@ -234,7 +234,7 @@ public partial class NetworkLog
     /// <returns>清理行数</returns>
     public static Int32 DeleteWith(DateTime start, DateTime end, Int32 maximumRows = 0)
     {
-        return Delete(_.ID.Between(start, end, Meta.Factory.Snow), maximumRows);
+        return Delete(_.Id.Between(start, end, Meta.Factory.Snow), maximumRows);
     }
     #endregion
 
@@ -243,7 +243,7 @@ public partial class NetworkLog
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>操作类型。如PppoeConnect/FirewallAdd/DeviceBlock</summary>
         public static readonly Field Action = FindByName("Action");
@@ -273,10 +273,10 @@ public partial class NetworkLog
         public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建用户</summary>
-        public static readonly Field CreateUserID = FindByName("CreateUserID");
+        public static readonly Field CreateUserId = FindByName("CreateUserId");
 
         /// <summary>创建地址</summary>
-        public static readonly Field CreateIP = FindByName("CreateIP");
+        public static readonly Field CreateIp = FindByName("CreateIp");
 
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
@@ -288,7 +288,7 @@ public partial class NetworkLog
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>操作类型。如PppoeConnect/FirewallAdd/DeviceBlock</summary>
         public const String Action = "Action";
@@ -318,10 +318,10 @@ public partial class NetworkLog
         public const String Enable = "Enable";
 
         /// <summary>创建用户</summary>
-        public const String CreateUserID = "CreateUserID";
+        public const String CreateUserId = "CreateUserId";
 
         /// <summary>创建地址</summary>
-        public const String CreateIP = "CreateIP";
+        public const String CreateIp = "CreateIp";
 
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";

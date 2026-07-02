@@ -136,7 +136,7 @@ public partial class Device : Entity<Device>
     #region 高级查询
 
     // Select Count(ID) as ID,Owner From Device Where UpdateTime>'2020-01-24 00:00:00' Group By Owner Order By ID Desc limit 20
-    static readonly FieldCache<Device> _OwnerCache = new(nameof(Owner))
+    static readonly FieldCache<Device> _OwnerCache = new(nameof(MemberId))
     {
         //Where = _.UpdateTime > DateTime.Today.AddDays(-30) & Expression.Empty
     };

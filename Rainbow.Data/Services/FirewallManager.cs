@@ -53,7 +53,7 @@ public class FirewallManager
                 var (startTime, endTime, weekDays) = kv.Value;
                 var inRange = String.Compare(currentTime, startTime, StringComparison.Ordinal) >= 0 && String.Compare(currentTime, endTime, StringComparison.Ordinal) <= 0;
                 var shouldEnable = (weekDays & dayBit) != 0 && inRange;
-                var rule = FirewallRule.FindByID(kv.Key);
+                var rule = FirewallRule.FindById(kv.Key);
                 if (rule == null) { _schedules.TryRemove(kv.Key, out _); continue; }
                 if (rule.Enable != shouldEnable) { rule.Enable = shouldEnable; rule.Update(); Log.Info("规则[{0}] 时段调度：{1}", kv.Key, shouldEnable ? "启用" : "停用"); }
             }

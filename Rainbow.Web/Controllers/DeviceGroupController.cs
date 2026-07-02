@@ -14,12 +14,12 @@ public class DeviceGroupController : ControllerBase
     [HttpPut("{id}")]
     public ActionResult Update(Int32 id, [FromBody] DeviceGroup group)
     {
-        var entity = DeviceGroup.FindByID(id);
+        var entity = DeviceGroup.FindById(id);
         if (entity == null) return NotFound();
-        entity.Name = group.Name; entity.Description = group.Description; entity.Icon = group.Icon; entity.ParentID = group.ParentID;
+        entity.Name = group.Name; entity.Description = group.Description; entity.Icon = group.Icon; entity.ParentId = group.ParentId;
         entity.Update();
         return Ok(new { success = true });
     }
 
-    [HttpDelete("{id}")] public ActionResult Delete(Int32 id) { var e = DeviceGroup.FindByID(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
+    [HttpDelete("{id}")] public ActionResult Delete(Int32 id) { var e = DeviceGroup.FindById(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
 }
