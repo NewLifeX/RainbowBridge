@@ -17,8 +17,8 @@ namespace Rainbow.Entity;
 [Serializable]
 [DataObject]
 [Description("网络日志。记录所有Shell命令执行和关键操作")]
-[BindIndex("IX_NetworkLog_Action_CreateTime", false, "Action,CreateTime")]
-[BindIndex("IX_NetworkLog_Success_CreateTime", false, "Success,CreateTime")]
+[BindIndex("IX_NetworkLog_Action_ID", false, "Action,ID")]
+[BindIndex("IX_NetworkLog_Success_ID", false, "Success,ID")]
 [BindTable("NetworkLog", Description = "网络日志。记录所有Shell命令执行和关键操作", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class NetworkLog
 {
@@ -190,20 +190,29 @@ public partial class NetworkLog
 
         return Find(_.ID == id);
     }
+
+    /// <summary>根据操作类型查找</summary>
+    /// <param name="action">操作类型</param>
+    /// <returns>实体列表</returns>
+    public static IList<NetworkLog> FindAllByAction(String? action)
+    {
+        if (action == null) return [];
+
+        return FindAll(_.Action == action);
+    }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
     /// <param name="action">操作类型。如PppoeConnect/FirewallAdd/DeviceBlock</param>
     /// <param name="success">成功</param>
-    /// <param name="createTime">创建时间</param>
     /// <param name="enable">启用</param>
     /// <param name="start">编号开始</param>
     /// <param name="end">编号结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<NetworkLog> Search(String? action, Boolean? success, DateTime createTime, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<NetworkLog> Search(String? action, Boolean? success, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 

@@ -296,8 +296,8 @@
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
       </Columns>
       <Indexes>
-        <Index Columns="Action,CreateTime" />
-        <Index Columns="Success,CreateTime" />
+        <Index Columns="Action,ID" />
+        <Index Columns="Success,ID" />
       </Indexes>
     </Table>
     <Table Name="ConfigSnapshot" Description="配置快照。系统配置文件备份记录">
