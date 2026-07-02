@@ -1,0 +1,312 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using NewLife;
+using NewLife.Log;
+using NewLife.Threading;
+using Rainbow.Entity;
+using Rainbow.Entity.Models;
+
+namespace Rainbow.Services;
+
+/// <summary>设备历史追踪器。监控 DeviceOnline 表变化，自动写入 DeviceHistory 记录</summary>
+public class DeviceHistoryTracker
+{
+    private TimerX? _timer;
+    private readonly ConcurrentDictionary<String, DeviceSnapshot> _lastSnapshots = new();
+
+    /// <summary>启动追踪，默认每 30 秒检查一次</summary>
+    public void Start()
+    {
+        if (_timer != null) return;
+
+        _timer = new TimerX(CheckAndRecord, null, 10_000, 30_000) { Async = true };
+        XTrace.WriteLine("DeviceHistoryTracker: 已启动，每 30 秒检查设备上下线变化");
+    }
+
+    /// <summary>停止追踪</summary>
+    public void Stop()
+    {
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    /// <summary>检查 DeviceOnline 变化并记录历史</summary>
+    public void CheckAndRecord(Object? state)
+    {
+        try
+        {
+            var currentOnlineList = DeviceOnline.FindAll();
+            if (currentOnlineList == null || currentOnlineList.Count == 0) return;
+
+            var now = DateTime.Now;
+            var currentMap = new Dictionary<String, DeviceOnline>(StringComparer.OrdinalIgnoreCase);
+
+            // 构建当前在线设备索引（以 IP 为键）
+            foreach (var device in currentOnlineList)
+            {
+                if (device.IP.IsNullOrEmpty()) continue;
+                currentMap[device.IP] = device;
+            }
+
+            // 检测新上线和 IP 变化
+            foreach (var kv in currentMap)
+            {
+                var ip = kv.Key;
+                var online = kv.Value;
+
+                if (_lastSnapshots.TryGetValue(ip, out var lastState))
+                {
+                    // IP 相同但 MAC 变了 → IP 漂移（IpChanged 或 NewDevice）
+                    if (!lastState.Mac.EqualIgnoreCase(online.Mac))
+                    {
+                        // 新 MAC 在此 IP 上线
+                        RecordEvent(online, "IpChanged", lastState.Mac, now);
+
+                        // 旧 MAC 设备可能离线
+                        if (!lastState.Mac.IsNullOrEmpty())
+                            RecordOfflineIfNeeded(lastState.Mac, online.IP, online.Interface, now);
+
+                        // 更新 Device 状态
+                        UpdateDeviceOnline(online, now);
+                    }
+                    // 之前离线，现在在线 → 重新上线
+                    else if (!lastState.IsOnline && online.IsOnline)
+                    {
+                        RecordEvent(online, "Online", null, now);
+                        UpdateDeviceOnline(online, now);
+                    }
+                    // 一直在线的设备，只更新时间
+                    else if (online.IsOnline)
+                    {
+                        // 更新 LastSeen 时间（DeviceOnline 表已自动更新）
+                    }
+                }
+                else
+                {
+                    // 新发现的 IP → 设备首次上线
+                    if (online.IsOnline)
+                    {
+                        var action = online.DeviceId > 0 ? "Online" : "NewDevice";
+                        RecordEvent(online, action, null, now);
+                        UpdateDeviceOnline(online, now);
+                    }
+                }
+
+                // 更新快照
+                _lastSnapshots[ip] = new DeviceSnapshot
+                {
+                    Mac = online.Mac,
+                    IsOnline = online.IsOnline,
+                    DeviceId = online.DeviceId,
+                    LastSeen = now
+                };
+            }
+
+            // 检测离线设备：上次在线现在不在列表中的 → 判定为离线
+            var currentIps = new HashSet<String>(currentMap.Keys, StringComparer.OrdinalIgnoreCase);
+            var offlineMacs = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var kv in _lastSnapshots)
+            {
+                if (!currentIps.Contains(kv.Key) && kv.Value.IsOnline)
+                {
+                    // 此 IP 的设备已离线
+                    if (!kv.Value.Mac.IsNullOrEmpty() && offlineMacs.Add(kv.Value.Mac))
+                    {
+                        RecordOfflineByIp(kv.Key, kv.Value, now);
+                    }
+
+                    // 更新快照状态
+                    kv.Value.IsOnline = false;
+                }
+            }
+
+            // 清理超过 10 分钟未出现的离线快照条目
+            var staleThreshold = now.AddMinutes(-10);
+            var staleKeys = new List<String>();
+            foreach (var kv in _lastSnapshots)
+            {
+                if (!kv.Value.IsOnline && kv.Value.LastSeen < staleThreshold)
+                    staleKeys.Add(kv.Key);
+            }
+            foreach (var key in staleKeys)
+            {
+                _lastSnapshots.TryRemove(key, out _);
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+    }
+
+    private void RecordEvent(DeviceOnline online, String action, String? oldValue, DateTime now)
+    {
+        try
+        {
+            var history = new DeviceHistory
+            {
+                DeviceId = online.DeviceId > 0 ? online.DeviceId : 0,
+                Mac = online.Mac,
+                IP = online.IP,
+                Action = action,
+                HostName = online.HostName,
+                Interface = online.Interface,
+                Time = now
+            };
+
+            if (action == "IpChanged")
+                history.OldIP = oldValue;
+
+            history.Insert();
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+    }
+
+    private void RecordOfflineIfNeeded(String mac, String ip, String? iface, DateTime now)
+    {
+        try
+        {
+            var duration = 0;
+
+            // 查找此 MAC 的最后一次 Online 记录计算在线时长
+            var list = DeviceHistory.FindAll(
+                DeviceHistory._.Mac == mac & DeviceHistory._.Action == "Online",
+                null, null, 0, 1);
+            var lastOnline = list.FirstOrDefault();
+            if (lastOnline != null)
+                duration = (Int32)(now - lastOnline.Time).TotalSeconds;
+
+            var history = new DeviceHistory
+            {
+                Mac = mac,
+                IP = ip,
+                Action = "Offline",
+                Interface = iface,
+                Duration = duration,
+                Time = now
+            };
+
+            // 尝试关联 DeviceId
+            var device = Device.FindByMac(mac);
+            if (device != null)
+                history.DeviceId = device.Id;
+
+            history.Insert();
+
+            // 更新 Device 离线状态
+            if (device != null)
+            {
+                device.Online = false;
+                device.LastOnline = now;
+                device.Save();
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+    }
+
+    private void RecordOfflineByIp(String ip, DeviceSnapshot snapshot, DateTime now)
+    {
+        try
+        {
+            var duration = (Int32)(now - snapshot.LastSeen).TotalSeconds;
+
+            var history = new DeviceHistory
+            {
+                DeviceId = snapshot.DeviceId,
+                Mac = snapshot.Mac,
+                IP = ip,
+                Action = "Offline",
+                Duration = duration > 0 ? duration : 0,
+                Time = now
+            };
+
+            history.Insert();
+
+            // 更新 Device 离线状态
+            if (snapshot.DeviceId > 0)
+            {
+                var device = Device.FindById(snapshot.DeviceId);
+                if (device != null)
+                {
+                    device.Online = false;
+                    device.LastOnline = now;
+                    device.Save();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+    }
+
+    private void UpdateDeviceOnline(DeviceOnline online, DateTime now)
+    {
+        try
+        {
+            Device? device = null;
+
+            if (online.DeviceId > 0)
+                device = Device.FindById(online.DeviceId);
+
+            if (device == null && !online.Mac.IsNullOrEmpty())
+                device = Device.FindByMac(online.Mac);
+
+            if (device == null)
+            {
+                // 创建新设备记录
+                device = new Device
+                {
+                    Name = online.HostName ?? online.Mac ?? online.IP,
+                    Mac = online.Mac,
+                    IP = online.IP,
+                    Kind = DeviceKinds.其它,
+                    Enable = true
+                };
+                device.Insert();
+            }
+
+            // 更新在线状态
+            device.Online = true;
+            device.IP = online.IP;
+            device.LastOnline = now;
+            if (device.Logins == 0)
+                device.Logins = 1;
+            else
+                device.Logins++;
+
+            if (device.Name.IsNullOrEmpty() || device.Name == device.Mac)
+                device.Name = online.HostName ?? online.IP ?? device.Name;
+
+            device.Save();
+
+            // 回写 DeviceId 到 DeviceOnline
+            if (online.DeviceId != device.Id)
+            {
+                online.DeviceId = device.Id;
+                online.Save();
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+    }
+
+    private class DeviceSnapshot
+    {
+        public String? Mac { get; set; }
+        public Boolean IsOnline { get; set; }
+        public Int32 DeviceId { get; set; }
+        public DateTime LastSeen { get; set; }
+    }
+}

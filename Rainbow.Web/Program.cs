@@ -30,6 +30,7 @@ services.AddSingleton<PppManager>();
 services.AddSingleton<FirewallManager>();
 services.AddSingleton<StatCollector>();
 services.AddSingleton<StatAggregator>();
+services.AddSingleton<DeviceHistoryTracker>();
 
 // 跨平台适配器
 services.AddSingleton<IOSAdapter>(_ => AdapterFactory.Create());
@@ -73,6 +74,7 @@ var app = builder.Build();
 // 启动统计采集与汇总（星尘监控模式）
 app.Services.GetRequiredService<StatCollector>().Start();
 app.Services.GetRequiredService<StatAggregator>().Start();
+app.Services.GetRequiredService<DeviceHistoryTracker>().Start();
 
 app.UseCors("DevCors");
 
