@@ -60,6 +60,9 @@ services.AddCors(options =>
 // 引入魔方（提供 /admin 后台管理：用户/角色/日志/配置，StarChat 模式）
 services.AddCube();
 
+// 注册 Rainbow 扩展（预留服务注册点）
+services.AddRainbow();
+
 var app = builder.Build();
 
 app.UseCors("DevCors");
@@ -79,10 +82,8 @@ app.UseAuthorization();
 app.MapDefaultControllerRoute();
 app.MapControllers();
 
-// 静态文件（前端构建产物 + SPA 回退）
-app.UseDefaultFiles();
-app.UseStaticFiles();
-app.MapFallbackToFile("index.html");
+// 静态文件（嵌入资源 + SPA 回退，Cube → API 路由之后，不被静态文件中间件拦截）
+app.UseRainbow();
 
 // 注册到星尘注册中心
 app.RegisterService(star.AppId, null, app.Environment.EnvironmentName);

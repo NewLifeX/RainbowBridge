@@ -1,4 +1,4 @@
-namespace Rainbow.Entity;
+namespace Rainbow.Entity.Models;
 
 /// <summary>WAN 接入类型枚举</summary>
 public enum WanKinds

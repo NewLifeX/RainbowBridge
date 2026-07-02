@@ -48,7 +48,7 @@
         <Column Name="Mac" DataType="String" Master="True" Length="17" Description="MAC地址。格式 AA:BB:CC:DD:EE:FF" />
         <Column Name="IP" DataType="String" Length="45" Description="IP地址。IPv4/IPv6" />
         <Column Name="HostName" DataType="String" Length="100" Description="主机名。DHCP上报的主机名" />
-        <Column Name="Kind" DataType="Int32" Description="设备种类。0未知/1手机/2电脑/3平板/4电视/5IoT/6其它" Type="Rainbow.Entity.DeviceKinds" />
+        <Column Name="Kind" DataType="Int32" Description="设备种类。0未知/1手机/2电脑/3平板/4电视/5IoT/6其它" Type="Rainbow.Entity.Models.DeviceKinds" />
         <Column Name="Vendor" DataType="String" Length="100" Description="厂商。通过MAC前缀识别的设备厂商" />
         <Column Name="Icon" DataType="String" Length="200" Description="图标。CSS类名或图标URL，如'fa-mobile'" />
         <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="所属成员。关联Member表，一人可有多台终端" />
@@ -81,7 +81,7 @@
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Master="True" Length="20" Description="名称。如 eth0, ppp0" />
-        <Column Name="Kind" DataType="Int32" Description="接入类型。0DHCP/1PPPoE/2Static" Type="Rainbow.Entity.WanKinds" />
+        <Column Name="Kind" DataType="Int32" Description="接入类型。0DHCP/1PPPoE/2Static" Type="Rainbow.Entity.Models.WanKinds" />
         <Column Name="IP" DataType="String" Length="45" Description="IPv4地址" />
         <Column Name="Ip6" DataType="String" Length="45" Description="IPv6地址" />
         <Column Name="Gateway" DataType="String" Length="45" Description="网关" />
@@ -208,7 +208,7 @@
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Domain" DataType="String" Master="True" Length="200" Description="域名" />
-        <Column Name="Kind" DataType="Int32" Description="匹配方式。0精确/1通配/2正则/3关键词" Type="Rainbow.Entity.MatchKinds" />
+        <Column Name="Kind" DataType="Int32" Description="匹配方式。0精确/1通配/2正则/3关键词" Type="Rainbow.Entity.Models.MatchKinds" />
         <Column Name="Category" DataType="String" Description="分类。Ad/Tracker/Malware/Adult/Custom" />
         <Column Name="Source" DataType="String" Length="20" Description="来源。BuiltIn/User" />
         <Column Name="Hits" DataType="Int64" Description="命中次数" />
@@ -236,8 +236,8 @@
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Domain" DataType="String" Master="True" Length="200" Description="域名。如example.com或*.example.com" />
         <Column Name="TargetIp" DataType="String" Length="45" Description="目标IP。劫持目标或上游DNS服务器IP" />
-        <Column Name="Kind" DataType="Int32" Description="匹配方式。0精确/1通配/2正则" Type="Rainbow.Entity.MatchKinds" />
-        <Column Name="RuleKind" DataType="Int32" Description="规则类型。0上游/1劫持/2屏蔽" Type="Rainbow.Entity.RuleKinds" />
+        <Column Name="Kind" DataType="Int32" Description="匹配方式。0精确/1通配/2正则" Type="Rainbow.Entity.Models.MatchKinds" />
+        <Column Name="RuleKind" DataType="Int32" Description="规则类型。0上游/1劫持/2屏蔽" Type="Rainbow.Entity.Models.RuleKinds" />
         <Column Name="Sort" DataType="Int32" Description="排序。越小越优先" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
@@ -257,7 +257,7 @@
     <Table Name="FirewallRule" Description="防火墙规则。iptables DNAT/SNAT/Filter">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="Kind" DataType="Int32" Description="规则类型。0DNAT/1SNAT/2Filter" Type="Rainbow.Entity.FirewallKinds" />
+        <Column Name="Kind" DataType="Int32" Description="规则类型。0DNAT/1SNAT/2Filter" Type="Rainbow.Entity.Models.FirewallKinds" />
         <Column Name="Protocol" DataType="String" Length="10" Description="协议。tcp/udp/both" />
         <Column Name="ExtPort" DataType="Int32" Description="外部端口" />
         <Column Name="IntIp" DataType="String" Length="45" Description="内网IP" />

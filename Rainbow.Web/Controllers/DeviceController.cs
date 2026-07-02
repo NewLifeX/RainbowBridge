@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using Rainbow.Entity;
+using Rainbow.Entity.Models;
 using XCode;
 
 namespace Rainbow.Web.Controllers;

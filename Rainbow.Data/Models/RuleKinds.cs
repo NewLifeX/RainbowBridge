@@ -1,4 +1,4 @@
-namespace Rainbow.Entity;
+namespace Rainbow.Entity.Models;
 
 /// <summary>DNS 规则类型枚举</summary>
 public enum RuleKinds

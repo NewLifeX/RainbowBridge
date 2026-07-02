@@ -54,7 +54,7 @@ public class FirewallRuleController : EntityController<FirewallRule>
     /// <returns></returns>
     protected override IEnumerable<FirewallRule> Search(Pager p)
     {
-        var kind = (Rainbow.Entity.FirewallKinds)p["kind"].ToInt(-1);
+        var kind = (Rainbow.Entity.Models.FirewallKinds)p["kind"].ToInt(-1);
         var extPort = p["extPort"].ToInt(-1);
         var intPort = p["intPort"].ToInt(-1);
         var enable = p["enable"]?.ToBoolean();

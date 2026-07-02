@@ -40,13 +40,13 @@ public partial class WanInterface
     [BindColumn("Name", "名称。如 eth0, ppp0", "", Master = true)]
     public String? Name { get => _Name; set { if (OnPropertyChanging("Name", value)) { _Name = value; OnPropertyChanged("Name"); } } }
 
-    private Rainbow.Entity.WanKinds _Kind;
+    private Rainbow.Entity.Models.WanKinds _Kind;
     /// <summary>接入类型。0DHCP/1PPPoE/2Static</summary>
     [DisplayName("接入类型")]
     [Description("接入类型。0DHCP/1PPPoE/2Static")]
     [DataObjectField(false, false, false, 0)]
     [BindColumn("Kind", "接入类型。0DHCP/1PPPoE/2Static", "")]
-    public Rainbow.Entity.WanKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
+    public Rainbow.Entity.Models.WanKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
 
     private String? _IP;
     /// <summary>IPv4地址</summary>
@@ -246,7 +246,7 @@ public partial class WanInterface
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "Name": _Name = Convert.ToString(value); break;
-                case "Kind": _Kind = (Rainbow.Entity.WanKinds)value.ToInt(); break;
+                case "Kind": _Kind = (Rainbow.Entity.Models.WanKinds)value.ToInt(); break;
                 case "IP": _IP = Convert.ToString(value); break;
                 case "Ip6": _Ip6 = Convert.ToString(value); break;
                 case "Gateway": _Gateway = Convert.ToString(value); break;
@@ -319,7 +319,7 @@ public partial class WanInterface
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<WanInterface> Search(Boolean? isDefault, Boolean? enable, Rainbow.Entity.WanKinds kind, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<WanInterface> Search(Boolean? isDefault, Boolean? enable, Rainbow.Entity.Models.WanKinds kind, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 

@@ -42,13 +42,13 @@ public partial class DnsBlacklist
     [BindColumn("Domain", "域名", "", Master = true)]
     public String? Domain { get => _Domain; set { if (OnPropertyChanging("Domain", value)) { _Domain = value; OnPropertyChanged("Domain"); } } }
 
-    private Rainbow.Entity.MatchKinds _Kind;
+    private Rainbow.Entity.Models.MatchKinds _Kind;
     /// <summary>匹配方式。0精确/1通配/2正则/3关键词</summary>
     [DisplayName("匹配方式")]
     [Description("匹配方式。0精确/1通配/2正则/3关键词")]
     [DataObjectField(false, false, false, 0)]
     [BindColumn("Kind", "匹配方式。0精确/1通配/2正则/3关键词", "")]
-    public Rainbow.Entity.MatchKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
+    public Rainbow.Entity.Models.MatchKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
 
     private String? _Category;
     /// <summary>分类。Ad/Tracker/Malware/Adult/Custom</summary>
@@ -194,7 +194,7 @@ public partial class DnsBlacklist
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "Domain": _Domain = Convert.ToString(value); break;
-                case "Kind": _Kind = (Rainbow.Entity.MatchKinds)value.ToInt(); break;
+                case "Kind": _Kind = (Rainbow.Entity.Models.MatchKinds)value.ToInt(); break;
                 case "Category": _Category = Convert.ToString(value); break;
                 case "Source": _Source = Convert.ToString(value); break;
                 case "Hits": _Hits = value.ToLong(); break;
@@ -286,7 +286,7 @@ public partial class DnsBlacklist
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<DnsBlacklist> Search(String? category, String? source, Int64 hits, Boolean? enable, Rainbow.Entity.MatchKinds kind, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<DnsBlacklist> Search(String? category, String? source, Int64 hits, Boolean? enable, Rainbow.Entity.Models.MatchKinds kind, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 

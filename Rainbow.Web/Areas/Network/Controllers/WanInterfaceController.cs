@@ -56,7 +56,7 @@ public class WanInterfaceController : EntityController<WanInterface>
     {
         var isDefault = p["isDefault"]?.ToBoolean();
         var enable = p["enable"]?.ToBoolean();
-        var kind = (Rainbow.Entity.WanKinds)p["kind"].ToInt(-1);
+        var kind = (Rainbow.Entity.Models.WanKinds)p["kind"].ToInt(-1);
 
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();

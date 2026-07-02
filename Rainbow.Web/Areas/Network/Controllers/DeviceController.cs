@@ -54,7 +54,7 @@ public class DeviceController : EntityController<Device>
     /// <returns></returns>
     protected override IEnumerable<Device> Search(Pager p)
     {
-        var kind = (Rainbow.Entity.DeviceKinds)p["kind"].ToInt(-1);
+        var kind = (Rainbow.Entity.Models.DeviceKinds)p["kind"].ToInt(-1);
         var memberId = p["memberId"].ToInt(-1);
         var groupId = p["groupId"].ToInt(-1);
         var online = p["online"]?.ToBoolean();

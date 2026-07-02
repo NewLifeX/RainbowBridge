@@ -1,4 +1,4 @@
-namespace Rainbow.Entity;
+namespace Rainbow.Entity.Models;
 
 /// <summary>域名匹配方式枚举</summary>
 public enum MatchKinds

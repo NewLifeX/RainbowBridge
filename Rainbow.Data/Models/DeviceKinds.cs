@@ -1,4 +1,4 @@
-namespace Rainbow.Entity;
+namespace Rainbow.Entity.Models;
 
 /// <summary>设备种类枚举</summary>
 public enum DeviceKinds

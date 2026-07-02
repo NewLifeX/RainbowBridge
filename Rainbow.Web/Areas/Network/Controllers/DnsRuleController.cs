@@ -54,9 +54,9 @@ public class DnsRuleController : EntityController<DnsRule>
     /// <returns></returns>
     protected override IEnumerable<DnsRule> Search(Pager p)
     {
-        var ruleKind = (Rainbow.Entity.RuleKinds)p["ruleKind"].ToInt(-1);
+        var ruleKind = (Rainbow.Entity.Models.RuleKinds)p["ruleKind"].ToInt(-1);
         var enable = p["enable"]?.ToBoolean();
-        var kind = (Rainbow.Entity.MatchKinds)p["kind"].ToInt(-1);
+        var kind = (Rainbow.Entity.Models.MatchKinds)p["kind"].ToInt(-1);
 
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();

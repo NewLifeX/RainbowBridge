@@ -48,21 +48,21 @@ public partial class DnsRule
     [BindColumn("TargetIp", "目标IP。劫持目标或上游DNS服务器IP", "")]
     public String? TargetIp { get => _TargetIp; set { if (OnPropertyChanging("TargetIp", value)) { _TargetIp = value; OnPropertyChanged("TargetIp"); } } }
 
-    private Rainbow.Entity.MatchKinds _Kind;
+    private Rainbow.Entity.Models.MatchKinds _Kind;
     /// <summary>匹配方式。0精确/1通配/2正则</summary>
     [DisplayName("匹配方式")]
     [Description("匹配方式。0精确/1通配/2正则")]
     [DataObjectField(false, false, false, 0)]
     [BindColumn("Kind", "匹配方式。0精确/1通配/2正则", "")]
-    public Rainbow.Entity.MatchKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
+    public Rainbow.Entity.Models.MatchKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
 
-    private Rainbow.Entity.RuleKinds _RuleKind;
+    private Rainbow.Entity.Models.RuleKinds _RuleKind;
     /// <summary>规则类型。0上游/1劫持/2屏蔽</summary>
     [DisplayName("规则类型")]
     [Description("规则类型。0上游/1劫持/2屏蔽")]
     [DataObjectField(false, false, false, 0)]
     [BindColumn("RuleKind", "规则类型。0上游/1劫持/2屏蔽", "")]
-    public Rainbow.Entity.RuleKinds RuleKind { get => _RuleKind; set { if (OnPropertyChanging("RuleKind", value)) { _RuleKind = value; OnPropertyChanged("RuleKind"); } } }
+    public Rainbow.Entity.Models.RuleKinds RuleKind { get => _RuleKind; set { if (OnPropertyChanging("RuleKind", value)) { _RuleKind = value; OnPropertyChanged("RuleKind"); } } }
 
     private Int32 _Sort;
     /// <summary>排序。越小越优先</summary>
@@ -175,8 +175,8 @@ public partial class DnsRule
                 case "Id": _Id = value.ToInt(); break;
                 case "Domain": _Domain = Convert.ToString(value); break;
                 case "TargetIp": _TargetIp = Convert.ToString(value); break;
-                case "Kind": _Kind = (Rainbow.Entity.MatchKinds)value.ToInt(); break;
-                case "RuleKind": _RuleKind = (Rainbow.Entity.RuleKinds)value.ToInt(); break;
+                case "Kind": _Kind = (Rainbow.Entity.Models.MatchKinds)value.ToInt(); break;
+                case "RuleKind": _RuleKind = (Rainbow.Entity.Models.RuleKinds)value.ToInt(); break;
                 case "Sort": _Sort = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
@@ -216,7 +216,7 @@ public partial class DnsRule
     /// <param name="domain">域名</param>
     /// <param name="ruleKind">规则类型</param>
     /// <returns>实体列表</returns>
-    public static IList<DnsRule> FindAllByDomainAndRuleKind(String? domain, Rainbow.Entity.RuleKinds ruleKind)
+    public static IList<DnsRule> FindAllByDomainAndRuleKind(String? domain, Rainbow.Entity.Models.RuleKinds ruleKind)
     {
         if (domain == null) return [];
         if (ruleKind < 0) return [];
@@ -238,7 +238,7 @@ public partial class DnsRule
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<DnsRule> Search(Rainbow.Entity.RuleKinds ruleKind, Boolean? enable, Rainbow.Entity.MatchKinds kind, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<DnsRule> Search(Rainbow.Entity.Models.RuleKinds ruleKind, Boolean? enable, Rainbow.Entity.Models.MatchKinds kind, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 

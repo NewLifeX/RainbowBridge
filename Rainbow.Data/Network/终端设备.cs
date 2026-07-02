@@ -68,13 +68,13 @@ public partial class Device
     [BindColumn("HostName", "主机名。DHCP上报的主机名", "")]
     public String? HostName { get => _HostName; set { if (OnPropertyChanging("HostName", value)) { _HostName = value; OnPropertyChanged("HostName"); } } }
 
-    private Rainbow.Entity.DeviceKinds _Kind;
+    private Rainbow.Entity.Models.DeviceKinds _Kind;
     /// <summary>设备种类。0未知/1手机/2电脑/3平板/4电视/5IoT/6其它</summary>
     [DisplayName("设备种类")]
     [Description("设备种类。0未知/1手机/2电脑/3平板/4电视/5IoT/6其它")]
     [DataObjectField(false, false, false, 0)]
     [BindColumn("Kind", "设备种类。0未知/1手机/2电脑/3平板/4电视/5IoT/6其它", "")]
-    public Rainbow.Entity.DeviceKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
+    public Rainbow.Entity.Models.DeviceKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
 
     private String? _Vendor;
     /// <summary>厂商。通过MAC前缀识别的设备厂商</summary>
@@ -262,7 +262,7 @@ public partial class Device
                 case "Mac": _Mac = Convert.ToString(value); break;
                 case "IP": _IP = Convert.ToString(value); break;
                 case "HostName": _HostName = Convert.ToString(value); break;
-                case "Kind": _Kind = (Rainbow.Entity.DeviceKinds)value.ToInt(); break;
+                case "Kind": _Kind = (Rainbow.Entity.Models.DeviceKinds)value.ToInt(); break;
                 case "Vendor": _Vendor = Convert.ToString(value); break;
                 case "Icon": _Icon = Convert.ToString(value); break;
                 case "MemberId": _MemberId = value.ToInt(); break;
@@ -367,7 +367,7 @@ public partial class Device
     /// <summary>根据设备种类查找</summary>
     /// <param name="kind">设备种类</param>
     /// <returns>实体列表</returns>
-    public static IList<Device> FindAllByKind(Rainbow.Entity.DeviceKinds kind)
+    public static IList<Device> FindAllByKind(Rainbow.Entity.Models.DeviceKinds kind)
     {
         if (kind < 0) return [];
 
@@ -391,7 +391,7 @@ public partial class Device
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<Device> Search(Rainbow.Entity.DeviceKinds kind, Int32 memberId, Int32 groupId, Boolean? online, Boolean? enable, DateTime updateTime, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<Device> Search(Rainbow.Entity.Models.DeviceKinds kind, Int32 memberId, Int32 groupId, Boolean? online, Boolean? enable, DateTime updateTime, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 

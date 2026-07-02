@@ -32,13 +32,13 @@ public partial class FirewallRule
     [BindColumn("Id", "编号", "")]
     public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
-    private Rainbow.Entity.FirewallKinds _Kind;
+    private Rainbow.Entity.Models.FirewallKinds _Kind;
     /// <summary>规则类型。0DNAT/1SNAT/2Filter</summary>
     [DisplayName("规则类型")]
     [Description("规则类型。0DNAT/1SNAT/2Filter")]
     [DataObjectField(false, false, false, 0)]
     [BindColumn("Kind", "规则类型。0DNAT/1SNAT/2Filter", "")]
-    public Rainbow.Entity.FirewallKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
+    public Rainbow.Entity.Models.FirewallKinds Kind { get => _Kind; set { if (OnPropertyChanging("Kind", value)) { _Kind = value; OnPropertyChanged("Kind"); } } }
 
     private String? _Protocol;
     /// <summary>协议。tcp/udp/both</summary>
@@ -191,7 +191,7 @@ public partial class FirewallRule
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "Kind": _Kind = (Rainbow.Entity.FirewallKinds)value.ToInt(); break;
+                case "Kind": _Kind = (Rainbow.Entity.Models.FirewallKinds)value.ToInt(); break;
                 case "Protocol": _Protocol = Convert.ToString(value); break;
                 case "ExtPort": _ExtPort = value.ToInt(); break;
                 case "IntIp": _IntIp = Convert.ToString(value); break;
@@ -259,7 +259,7 @@ public partial class FirewallRule
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<FirewallRule> Search(Rainbow.Entity.FirewallKinds kind, Int32 extPort, Int32 intPort, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<FirewallRule> Search(Rainbow.Entity.Models.FirewallKinds kind, Int32 extPort, Int32 intPort, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 

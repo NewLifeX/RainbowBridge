@@ -8,9 +8,15 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
+  build: {
+    outDir: path.resolve(__dirname, '../Rainbow.Web/wwwroot'),
+    emptyOutDir: true,
+  },
   server: {
     proxy: {
       '/api': 'http://localhost:8080',
+      '/admin': 'http://localhost:8080',
+      '/Admin': 'http://localhost:8080',
     },
   },
 })

@@ -58,7 +58,7 @@ public class DnsBlacklistController : EntityController<DnsBlacklist>
         var source = p["source"];
         var hits = p["hits"].ToLong(-1);
         var enable = p["enable"]?.ToBoolean();
-        var kind = (Rainbow.Entity.MatchKinds)p["kind"].ToInt(-1);
+        var kind = (Rainbow.Entity.Models.MatchKinds)p["kind"].ToInt(-1);
 
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();

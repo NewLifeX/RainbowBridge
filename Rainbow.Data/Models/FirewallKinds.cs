@@ -1,4 +1,4 @@
-namespace Rainbow.Entity;
+namespace Rainbow.Entity.Models;
 
 /// <summary>防火墙规则类型枚举</summary>
 public enum FirewallKinds
