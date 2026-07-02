@@ -31,6 +31,7 @@ services.AddSingleton<FirewallManager>();
 services.AddSingleton<StatCollector>();
 services.AddSingleton<StatAggregator>();
 services.AddSingleton<DeviceHistoryTracker>();
+services.AddSingleton<MemberQuotaService>();
 
 // 跨平台适配器
 services.AddSingleton<IOSAdapter>(_ => AdapterFactory.Create());
@@ -75,6 +76,7 @@ var app = builder.Build();
 app.Services.GetRequiredService<StatCollector>().Start();
 app.Services.GetRequiredService<StatAggregator>().Start();
 app.Services.GetRequiredService<DeviceHistoryTracker>().Start();
+app.Services.GetRequiredService<MemberQuotaService>().Start();
 
 app.UseCors("DevCors");
 
