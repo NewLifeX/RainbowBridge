@@ -190,4 +190,20 @@ public class ConfigBackup
         }
         return count;
     }
+
+    /// <summary>导出指定日期范围内的备份文件路径列表</summary>
+    /// <param name="days">最近 N 天</param>
+    /// <returns>备份文件路径列表</returns>
+    public IEnumerable<String> GetBackupFiles(Int32 days = 7)
+    {
+        var cutoff = DateTime.Now.AddDays(-days);
+        var snapshots = ConfigSnapshot.FindAll(
+            ConfigSnapshot._.CreateTime >= cutoff & ConfigSnapshot._.Enable == true);
+
+        foreach (var snapshot in snapshots)
+        {
+            if (!snapshot.BackupPath.IsNullOrEmpty() && File.Exists(snapshot.BackupPath))
+                yield return snapshot.BackupPath;
+        }
+    }
 }

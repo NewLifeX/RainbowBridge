@@ -56,6 +56,15 @@ public class StatCollector
         {
             XTrace.WriteException(ex);
         }
+
+        try
+        {
+            CollectMemberStat();
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
     }
 
     #region 网口流量采集
@@ -214,6 +223,62 @@ public class StatCollector
         }
 
         return result;
+    }
+
+    #endregion
+
+    #region 成员流量采集
+
+    /// <summary>按成员聚合设备统计数据，写入 MemberStat</summary>
+    private void CollectMemberStat()
+    {
+        // 仅在 Linux 上采集
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return;
+
+        var statTime = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day,
+            DateTime.Now.Hour, DateTime.Now.Minute, 0);
+
+        // 获取所有启用的成员
+        var members = Member.FindAll(Member._.Enable == true);
+        if (members == null || members.Count == 0) return;
+
+        foreach (var member in members)
+        {
+            try
+            {
+                var devices = Device.FindAll(Device._.MemberId == member.Id & Device._.Online == true);
+                var deviceCount = devices?.Count ?? 0;
+                if (deviceCount == 0) continue;
+
+                // 聚合该成员所有在线设备的最新 DeviceStat
+                var recentStats = new List<DeviceStat>();
+                foreach (var dev in devices)
+                {
+                    var stat = DeviceStat.Find(
+                        DeviceStat._.DeviceId == dev.Id &
+                        DeviceStat._.StatTime >= statTime.AddMinutes(-5));
+                    if (stat != null) recentStats.Add(stat);
+                }
+
+                var memberStat = new MemberStat
+                {
+                    MemberId = member.Id,
+                    StatTime = statTime,
+                    DeviceCount = deviceCount,
+                    DnsQueries = recentStats.Sum(s => (Int32?)s.DnsQueries) ?? 0,
+                    BlockedCount = recentStats.Sum(s => (Int32?)s.BlockedCount) ?? 0,
+                    TotalConns = recentStats.Sum(s => (Int32?)s.ConnCount) ?? 0,
+                    RxBytes = recentStats.Sum(s => (Int64?)s.RxBytes) ?? 0,
+                    TxBytes = recentStats.Sum(s => (Int64?)s.TxBytes) ?? 0
+                };
+
+                memberStat.Insert();
+            }
+            catch (Exception ex)
+            {
+                XTrace.WriteException(ex);
+            }
+        }
     }
 
     #endregion

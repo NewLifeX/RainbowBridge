@@ -21,19 +21,34 @@ public class PppManager
     public async Task<ShellResult> ConnectAsync(String provider = null)
     {
         var account = PppoeAccount.FindAll().FirstOrDefault(a => a.Enable);
-        if (account == null) return ShellResult.Fail("未找到启用的 PPPoE 账号");
-        if (Shell == null) return ShellResult.Fail("Shell 未配置");
+        if (account == null)
+        {
+            LogNetworkLog("PPPoE.Connect", "无可用账号", 0, false);
+            return ShellResult.Fail("未找到启用的 PPPoE 账号");
+        }
+        if (Shell == null)
+        {
+            LogNetworkLog("PPPoE.Connect", "Shell未配置", 0, false);
+            return ShellResult.Fail("Shell 未配置");
+        }
         var result = await Shell.ExecuteAsync("pon", provider ?? account.Interface ?? "eth0");
         if (result.Success) { account.Connected = true; account.ConnectTime = DateTime.Now; account.Update(); }
+        LogNetworkLog("PPPoE.Connect", $"接口:{account.Interface}", result.Elapsed, result.Success);
         return result;
     }
 
     public async Task<ShellResult> DisconnectAsync(String provider = null)
     {
-        if (Shell == null) return ShellResult.Fail("Shell 未配置");
+        if (Shell == null)
+        {
+            LogNetworkLog("PPPoE.Disconnect", "Shell未配置", 0, false);
+            return ShellResult.Fail("Shell 未配置");
+        }
         var account = PppoeAccount.FindAll().FirstOrDefault(a => a.Connected);
-        var result = await Shell.ExecuteAsync("poff", account?.Interface ?? provider ?? "eth0");
+        var iface = account?.Interface ?? provider ?? "eth0";
+        var result = await Shell.ExecuteAsync("poff", iface);
         if (result.Success && account != null) { account.Connected = false; account.Update(); }
+        LogNetworkLog("PPPoE.Disconnect", $"接口:{iface}", result.Elapsed, result.Success);
         return result;
     }
 
@@ -53,6 +68,26 @@ public class PppManager
 
     public void StopAutoReconnect() { _reconnectTimer.TryDispose(); _reconnectTimer = null; }
 
+    private void LogNetworkLog(String action, String detail, Int64 elapsed, Boolean success)
+    {
+        try
+        {
+            var log = new Rainbow.Entity.NetworkLog
+            {
+                Action = action,
+                Command = "pppd",
+                Arguments = detail,
+                Elapsed = (Int32)elapsed,
+                Success = success
+            };
+            log.Insert();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("拨号日志记录失败：{0}", ex.Message);
+        }
+    }
+
     private async void OnReconnectCheck(Object state)
     {
         if (Interlocked.CompareExchange(ref _reconnecting, 1, 0) != 0) return;
@@ -64,6 +99,7 @@ public class PppManager
                 var account = PppoeAccount.FindAll().FirstOrDefault(a => a.Enable && a.AutoReconnect);
                 if (account == null) return;
                 Log.Warn("PPPoE 断线，自动重拨...");
+                LogNetworkLog("PPPoE.AutoReconnect", $"接口:{account.Interface}", 0, false);
                 await ConnectAsync(account.Interface);
             }
         }

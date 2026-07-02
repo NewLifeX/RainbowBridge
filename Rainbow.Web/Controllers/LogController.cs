@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using Rainbow.Entity;
@@ -24,5 +25,41 @@ public class LogController : ControllerBase
 
         var list = NetworkLog.FindAll(exp, NetworkLog._.CreateTime.Desc(), null, (page - 1) * pageSize, pageSize);
         return Ok(list);
+    }
+
+    /// <summary>导出日志为 CSV</summary>
+    [HttpGet("export")]
+    public ActionResult ExportCsv(
+        [FromQuery] String action = null,
+        [FromQuery] Int32 days = 7,
+        [FromQuery] String format = "csv")
+    {
+        var exp = new WhereExpression();
+        if (!action.IsNullOrEmpty())
+            exp &= NetworkLog._.Action == action;
+        exp &= NetworkLog._.CreateTime > DateTime.Now.AddDays(-days);
+
+        var list = NetworkLog.FindAll(exp, NetworkLog._.CreateTime.Desc(), null, 0, 10000);
+
+        if (format == "json")
+            return Ok(list);
+
+        // CSV 格式
+        var sb = new StringBuilder();
+        sb.AppendLine("时间,操作,命令,参数,耗时ms,成功,退出码");
+        foreach (var log in list)
+        {
+            sb.AppendLine($"{log.CreateTime:yyyy-MM-dd HH:mm:ss},{EscapeCsv(log.Action)},{EscapeCsv(log.Command)},{EscapeCsv(log.Arguments)},{log.Elapsed},{log.Success},{log.ExitCode}");
+        }
+
+        return File(Encoding.UTF8.GetBytes(sb.ToString()), "text/csv", $"rainbow_logs_{DateTime.Now:yyyyMMdd}.csv");
+    }
+
+    private static String EscapeCsv(String? value)
+    {
+        if (value.IsNullOrEmpty()) return "";
+        if (value.Contains(',') || value.Contains('"') || value.Contains('\n'))
+            return $"\"{value.Replace("\"", "\"\"")}\"";
+        return value;
     }
 }
