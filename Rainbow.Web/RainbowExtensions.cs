@@ -59,6 +59,8 @@ public static class RainbowExtensions
         app.MapFallbackToFile("/dhcp/{**path}", "index.html");
         app.MapFallbackToFile("/dns/{**path}", "index.html");
         app.MapFallbackToFile("/settings/{**path}", "index.html");
+        app.MapFallbackToFile("/members/{**path}", "index.html");
+        app.MapFallbackToFile("/stats/{**path}", "index.html");
         // 根路径兜底（仪表盘首页）
         app.MapFallbackToFile("index.html");
 

@@ -73,14 +73,26 @@ public class SystemController : ControllerBase
     [HttpGet("info")]
     public IActionResult GetInfo()
     {
+        var isLinux = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(
+            System.Runtime.InteropServices.OSPlatform.Linux);
+
         return Ok(new
         {
             hostName = Environment.MachineName,
             osVersion = Environment.OSVersion.VersionString,
             dotNetVersion = Environment.Version.ToString(),
             startTime = DateTime.Now.AddMilliseconds(-Environment.TickCount64),
-            isLinux = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(
-                System.Runtime.InteropServices.OSPlatform.Linux)
+            isLinux,
+            capabilities = new
+            {
+                pppoe = isLinux,
+                dhcp = isLinux,
+                dnsmasq = isLinux,
+                iptables = isLinux,
+                iproute2 = isLinux,
+                wireguard = isLinux,
+                vlan = isLinux
+            }
         });
     }
 }

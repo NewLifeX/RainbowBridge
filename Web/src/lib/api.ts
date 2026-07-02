@@ -1,9 +1,78 @@
-const BASE = '/api';
+import { showToast } from '@/stores/toastStore'
 
-async function get<T>(path: string): Promise<T> { const res = await fetch(BASE + path); if (!res.ok) throw new Error(res.statusText); return res.json(); }
-async function post<T>(path: string, body?: unknown): Promise<T> { const res = await fetch(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); if (!res.ok) throw new Error(res.statusText); return res.json(); }
-async function put<T>(path: string, body: unknown): Promise<T> { const res = await fetch(BASE + path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!res.ok) throw new Error(res.statusText); return res.json(); }
-async function del(path: string): Promise<void> { const res = await fetch(BASE + path, { method: 'DELETE' }); if (!res.ok) throw new Error(res.statusText); }
+const BASE = '/api'
+
+/** 是否正在跳转登录，防止多次重定向 */
+let isRedirectingToLogin = false
+
+/** 未登录时跳转到 Cube 登录页，登录完成后跳回当前地址 */
+function redirectToLogin() {
+  if (isRedirectingToLogin) return
+  isRedirectingToLogin = true
+  const returnUrl = encodeURIComponent(window.location.href)
+  window.location.href = `/Admin/User/Login?r=${returnUrl}`
+}
+
+/** 退出登录 */
+export function logout() {
+  window.location.href = '/Admin/User/Logout'
+}
+
+// ── 通用 HTTP 请求 ──
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  let res: Response
+  try {
+    const isFormData = options?.body instanceof FormData
+    res = await fetch(`${BASE}${path}`, {
+      ...options,
+      headers: isFormData
+        ? { ...(options?.headers as Record<string, string>) }
+        : { 'Content-Type': 'application/json', ...options?.headers },
+    })
+  } catch {
+    showToast('error', '无法连接到服务器，请检查网络连接或稍后重试')
+    throw new Error('Network error: server unreachable')
+  }
+
+  if (!res.ok) {
+    if (res.status === 401) {
+      redirectToLogin()
+      throw new Error('Unauthorized')
+    }
+    if (res.status === 403) {
+      showToast('warning', '无权限访问该资源')
+      throw new Error('Forbidden')
+    }
+    if (res.status === 404) {
+      showToast('error', `请求的资源不存在`)
+      throw new Error('Not found')
+    }
+    if (res.status >= 500) {
+      showToast('error', '服务器内部错误，请稍后重试')
+      throw new Error('Server error')
+    }
+    try {
+      const body = await res.clone().json()
+      const msg = typeof body === 'string' ? body : (body?.message || body?.title || '')
+      showToast('error', msg || '请求参数错误')
+    } catch {
+      showToast('error', '请求失败')
+    }
+    throw new Error(res.statusText)
+  }
+
+  if (res.status === 204) return undefined as T
+
+  const text = await res.text()
+  if (!text) return undefined as T
+  return JSON.parse(text) as T
+}
+
+async function get<T>(path: string): Promise<T> { return request<T>(path) }
+async function post<T>(path: string, body?: unknown): Promise<T> { return request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }) }
+async function put<T>(path: string, body: unknown): Promise<T> { return request<T>(path, { method: 'PUT', body: JSON.stringify(body) }) }
+async function del<T = void>(path: string): Promise<T> { return request<T>(path, { method: 'DELETE' }) }
 
 // ── 系统 ──
 export function getSystemStats() { return get<SystemStats>('/system/stats'); }
@@ -56,9 +125,21 @@ export function addFirewallRule(rule: FirewallRule) { return post('/firewall/rul
 export function deleteFirewallRule(id: number) { return del(`/firewall/rules/${id}`); }
 export function saveFirewallRules() { return post('/firewall/save'); }
 
+// ── 用户认证 ──
+
+export interface UserProfile {
+  nickname: string
+  account: string
+  avatar?: string
+  role?: string
+  roles?: Array<{ name: string; isSystem: boolean }>
+}
+
+export function fetchUserProfile() { return get<UserProfile>('/user/profile') }
+
 // ── 类型定义 ──
 export interface SystemStats { cpuUsage: number; memoryUsage: number; diskUsage: number; uptimeSeconds: number; connectionCount: number; rxSpeed: number; txSpeed: number; }
-export interface SystemInfo { os: string; hostName: string; kernelVersion: string; isLinux: boolean; }
+export interface SystemInfo { os: string; hostName: string; kernelVersion: string; isLinux: boolean; capabilities?: Record<string, boolean>; }
 export interface TrafficItem { name: string; rxSpeed: number; txSpeed: number; rxBytes: number; txBytes: number; }
 export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupID?: number; }
 export interface DeviceGroup { id: number; name: string; parentId: number; remark?: string; }
