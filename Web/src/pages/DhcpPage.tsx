@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Button } from '@/components/atoms'
 import { Modal } from '@/components/common/Modal'
 import { DataTable, type DataColumn } from '@/components/common/DataTable'
 import { showToast } from '@/stores/toastStore'
-import { getDhcpPools, getDhcpBindings, addDhcpBinding, deleteDhcpBinding, type DhcpPool, type DhcpBinding } from '@/lib/api'
+import { getDhcpPools, getDhcpBindings, addDhcpBinding, bulkImportDhcpBindings, deleteDhcpBinding, type DhcpPool, type DhcpBinding } from '@/lib/api'
 
 export function DhcpPage() {
   const [pools, setPools] = useState<DhcpPool[]>([])
@@ -11,6 +11,8 @@ export function DhcpPage() {
   const [loading, setLoading] = useState(true)
   const [showAdd, setShowAdd] = useState(false)
   const [form, setForm] = useState({ mac: '', ip: '', hostName: '' })
+  const [importing, setImporting] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const fetchData = async () => {
     try {
@@ -26,6 +28,60 @@ export function DhcpPage() {
     if (!form.mac || !form.ip) { showToast('warning', 'MAC 和 IP 为必填'); return }
     try { await addDhcpBinding(form); showToast('success', '绑定已添加'); setShowAdd(false); setForm({ mac: '', ip: '', hostName: '' }); await fetchData() }
     catch { showToast('error', '添加失败') }
+  }
+
+  // ── CSV 导出 ──
+  const handleExportCSV = () => {
+    if (bindings.length === 0) { showToast('warning', '没有可导出的数据'); return }
+    const header = 'MAC,IP,主机名'
+    const rows = bindings.map(b => `${b.mac},${b.ip},${b.hostName ?? ''}`)
+    const csv = [header, ...rows].join('\n')
+    // UTF-8 BOM 确保 Excel 正确识别中文
+    const bom = '\uFEFF'
+    const blob = new Blob([bom + csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `dhcp-bindings-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    showToast('success', `已导出 ${bindings.length} 条绑定`)
+  }
+
+  // ── CSV 导入 ──
+  const handleImportClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setImporting(true)
+    try {
+      const text = await file.text()
+      const lines = text.split(/\r?\n/).filter(l => l.trim())
+      if (lines.length < 2) { showToast('warning', 'CSV 文件格式不正确，至少需要表头和一条数据'); return }
+
+      // 跳过表头，解析数据行
+      const bindings: Array<{ mac: string; ip: string; hostName?: string }> = []
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''))
+        if (cols.length < 2 || !cols[0] || !cols[1]) continue
+        bindings.push({ mac: cols[0], ip: cols[1], hostName: cols[2] || undefined })
+      }
+
+      if (bindings.length === 0) { showToast('warning', '未解析到有效数据行'); return }
+
+      const result = await bulkImportDhcpBindings(bindings)
+      showToast('success', `导入完成：新增 ${result.added} 条，跳过 ${result.skipped} 条（已存在）`)
+      await fetchData()
+    } catch {
+      showToast('error', '导入失败，请检查 CSV 文件格式（MAC,IP,主机名）')
+    } finally {
+      setImporting(false)
+      // 重置 file input，允许重复导入同一文件
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
   }
 
   const bindingColumns: DataColumn<DhcpBinding>[] = [
@@ -71,7 +127,14 @@ export function DhcpPage() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">静态绑定</h2>
-          <Button size="sm" variant="soft" onClick={() => setShowAdd(true)}>添加绑定</Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="soft" onClick={handleExportCSV}>导出 CSV</Button>
+            <Button size="sm" variant="soft" onClick={handleImportClick} disabled={importing}>
+              {importing ? '导入中…' : '导入 CSV'}
+            </Button>
+            <input ref={fileInputRef} type="file" accept=".csv" onChange={handleFileChange} className="hidden" />
+            <Button size="sm" variant="soft" onClick={() => setShowAdd(true)}>添加绑定</Button>
+          </div>
         </div>
         <DataTable
           data={bindings} columns={bindingColumns} rowKey={(b) => b.id}

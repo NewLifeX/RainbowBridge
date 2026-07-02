@@ -107,6 +107,7 @@ export function deletePppoeAccount(id: number) { return del(`/pppoe/account/${id
 export function getDhcpPools() { return get<DhcpPool[]>('/dhcp'); }
 export function getDhcpBindings() { return get<DhcpBinding[]>('/dhcp-bindings'); }
 export function addDhcpBinding(binding: { mac: string; ip: string; hostName?: string }) { return post('/dhcp-bindings', binding); }
+export function bulkImportDhcpBindings(bindings: Array<{ mac: string; ip: string; hostName?: string }>) { return post<{ success: boolean; added: number; skipped: number; total: number }>('/dhcp-bindings/bulk', bindings); }
 export function deleteDhcpBinding(id: number) { return del(`/dhcp-bindings/${id}`); }
 
 // ── DNS ──
@@ -162,7 +163,7 @@ export interface DeviceGroup { id: number; name: string; parentId: number; remar
 export interface WanInterface { id: number; name: string; kind: number; ip: string; gateway: string; weight: number; isDefault: boolean; enable: boolean; rxSpeed: number; txSpeed: number; }
 export interface PppoeStatus { connected: boolean; interfaceName: string; ip: string; uptime: number; }
 export interface PppoeAccount { id: number; interfaceName: string; username: string; enable: boolean; }
-export interface DhcpPool { id: number; interfaceName: string; startIp: string; endIp: string; gateway: string; dns: string; enable: boolean; }
+export interface DhcpPool { id: number; interfaceName: string; startIp: string; endIp: string; netmask?: string; gateway: string; dns: string; enable: boolean; }
 export interface DhcpBinding { id: number; mac: string; ip: string; hostName: string; enable: boolean; }
 export interface DnsRule { id: number; domain: string; ip: string; kind: number; enable: boolean; }
 export interface DnsBlacklistItem { id: number; domain: string; category: string; source: string; enable: boolean; }

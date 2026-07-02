@@ -4,7 +4,6 @@ import {
   getSystemStats, getTraffic, getWanInterfaces, getOnlineDevices, getDnsBlockStats,
   saveFirewallRules, type SystemStats, type TrafficItem, type WanInterface, type Device, type DnsBlockCategory,
 } from '../lib/api';
-import { Button } from '@/components/atoms';
 import { Icon } from '@/components/common/Icon';
 import { showToast } from '@/stores/toastStore';
 

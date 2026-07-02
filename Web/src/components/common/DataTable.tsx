@@ -54,7 +54,7 @@ interface DataTableProps<T> {
 }
 
 /** 通用数据表格 —— 组合模式：查询栏 → 工具栏 → 表格 → 分页器。支持批量选择 */
-export function DataTable<T extends Record<string, unknown>>({
+export function DataTable<T>({
   data,
   columns,
   rowKey,
@@ -107,7 +107,7 @@ export function DataTable<T extends Record<string, unknown>>({
     const q = search.toLowerCase()
     return data.filter((row) =>
       searchFields.some((field) => {
-        const val = row[field]
+        const val = (row as Record<string, unknown>)[field]
         return val != null && String(val).toLowerCase().includes(q)
       }),
     )
@@ -117,8 +117,8 @@ export function DataTable<T extends Record<string, unknown>>({
   const sorted = useMemo(() => {
     if (!sort.dir || !sort.key) return filtered
     return [...filtered].sort((a, b) => {
-      const va = a[sort.key]
-      const vb = b[sort.key]
+      const va = (a as Record<string, unknown>)[sort.key]
+      const vb = (b as Record<string, unknown>)[sort.key]
       if (va == null && vb == null) return 0
       if (va == null) return 1
       if (vb == null) return -1
@@ -145,6 +145,60 @@ export function DataTable<T extends Record<string, unknown>>({
   const getSortIcon = (key: string): string => {
     if (sort.key !== key) return 'unfold_more'
     return sort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward'
+  }
+
+  // 渲染表格主体（提取为函数以兼容 TS 6.0 erasableSyntaxOnly）
+  const renderTableBody = () => {
+    if (loading) {
+      return Array.from({ length: 5 }).map((_, i) => (
+        <tr key={`skeleton-${i}`} className="border-b border-[var(--color-border-subtle)]">
+          {selectable && <td className="py-3 px-3 w-10"><div className="h-4 w-4 bg-[var(--color-surface-2)] rounded shimmer" /></td>}
+          {columns.map((col) => (
+            <td key={col.key} className="py-3 px-3">
+              <div className="h-4 bg-[var(--color-surface-2)] rounded shimmer" />
+            </td>
+          ))}
+        </tr>
+      ))
+    }
+    if (paged.length === 0) {
+      return (
+        <tr>
+          <td colSpan={selectable ? columns.length + 1 : columns.length} className="py-16 text-center">
+            <Icon name="inbox" size="xl" className="text-[var(--color-text-muted)] mb-2" />
+            <p className="text-sm text-[var(--color-text-tertiary)]">{emptyText}</p>
+          </td>
+        </tr>
+      )
+    }
+    return paged.map((row, idx) => {
+      const key = rowKey(row, idx)
+      return (
+        <tr
+          key={key}
+          className={cn(
+            'border-b border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-1)] transition-colors',
+            selected.has(key) && 'bg-[color:var(--color-brand-50)] dark:bg-[color:var(--color-brand-900)]/20',
+          )}
+        >
+          {selectable && (
+            <td className="py-2.5 px-3 w-10">
+              <input
+                type="checkbox"
+                checked={selected.has(key)}
+                onChange={() => toggleSelect(key)}
+                className="rounded border-[var(--color-border-default)]"
+              />
+            </td>
+          )}
+          {columns.map((col) => (
+            <td key={col.key} className={cn('py-2.5 px-3 text-[var(--color-text-primary)]', col.className)}>
+              {col.render ? col.render(row, idx) : String((row as Record<string, unknown>)[col.key] ?? '-')}
+            </td>
+          ))}
+        </tr>
+      )
+    })
   }
 
   return (
@@ -226,55 +280,7 @@ export function DataTable<T extends Record<string, unknown>>({
             </tr>
           </thead>
           <tbody>
-            {loading ? (
-              /* 加载骨架屏 */
-              Array.from({ length: 5 }).map((_, i) => (
-                <tr key={`skeleton-${i}`} className="border-b border-[var(--color-border-subtle)]">
-                  {selectable && <td className="py-3 px-3 w-10"><div className="h-4 w-4 bg-[var(--color-surface-2)] rounded shimmer" /></td>}
-                  {columns.map((col) => (
-                    <td key={col.key} className="py-3 px-3">
-                      <div className="h-4 bg-[var(--color-surface-2)] rounded shimmer" />
-                    </td>
-                  ))}
-                </tr>
-              ))
-            ) : paged.length === 0 ? (
-              /* 空态 */
-              <tr>
-                <td colSpan={selectable ? columns.length + 1 : columns.length} className="py-16 text-center">
-                  <Icon name="inbox" size="xl" className="text-[var(--color-text-muted)] mb-2" />
-                  <p className="text-sm text-[var(--color-text-tertiary)]">{emptyText}</p>
-                </td>
-              </tr>
-            ) : (
-              paged.map((row, idx) => {
-                const key = rowKey(row, idx);
-                return (
-                <tr
-                  key={key}
-                  className={cn(
-                    'border-b border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-1)] transition-colors',
-                    selected.has(key) && 'bg-[color:var(--color-brand-50)] dark:bg-[color:var(--color-brand-900)]/20',
-                  )}
-                >
-                  {selectable && (
-                    <td className="py-2.5 px-3 w-10">
-                      <input
-                        type="checkbox"
-                        checked={selected.has(key)}
-                        onChange={() => toggleSelect(key)}
-                        className="rounded border-[var(--color-border-default)]"
-                      />
-                    </td>
-                  )}
-                  {columns.map((col) => (
-                    <td key={col.key} className={cn('py-2.5 px-3 text-[var(--color-text-primary)]', col.className)}>
-                      {col.render ? col.render(row, idx) : String(row[col.key] ?? '-')}
-                    </td>
-                  ))}
-                </tr>
-              ))
-            )}
+            {renderTableBody()}
           </tbody>
         </table>
       </div>

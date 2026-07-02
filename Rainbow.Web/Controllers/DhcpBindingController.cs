@@ -11,5 +11,25 @@ public class DhcpBindingController : ControllerBase
 
     [HttpPost] public ActionResult Add([FromBody] DhcpBinding binding) { binding.Insert(); return Ok(new { success = true }); }
 
+    [HttpPost("bulk")]
+    public ActionResult BulkImport([FromBody] List<DhcpBinding> bindings)
+    {
+        if (bindings == null || bindings.Count == 0)
+            return BadRequest(new { error = "绑定列表不能为空" });
+
+        var added = 0;
+        var skipped = 0;
+        foreach (var b in bindings)
+        {
+            // 跳过已存在的 MAC
+            var existing = DhcpBinding.FindByMac(b.Mac);
+            if (existing != null) { skipped++; continue; }
+            b.Enable = true;
+            b.Insert();
+            added++;
+        }
+        return Ok(new { success = true, added, skipped, total = bindings.Count });
+    }
+
     [HttpDelete("{id}")] public ActionResult Delete(Int32 id) { var e = DhcpBinding.FindById(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
 }

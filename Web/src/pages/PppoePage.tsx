@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Badge, Select } from '@/components/atoms'
+import { Button, Badge } from '@/components/atoms'
 import { Modal } from '@/components/common/Modal'
 import { DataTable, type DataColumn } from '@/components/common/DataTable'
 import { showToast } from '@/stores/toastStore'

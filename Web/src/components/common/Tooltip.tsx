@@ -23,7 +23,7 @@ export function Tooltip({
   className,
 }: TooltipProps) {
   const [visible, setVisible] = useState(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout>>()
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const show = () => {
     timerRef.current = setTimeout(() => setVisible(true), 200)
