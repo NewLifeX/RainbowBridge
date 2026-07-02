@@ -148,8 +148,10 @@ export function fetchUserProfile() { return get<UserProfile>('/user/profile') }
 // ── 用户管理 (Member) ──
 
 export interface Member { id: number; name: string; displayName: string; mobile: string; role: string; monthlyQuota: number; enable: boolean; deviceCount?: number }
+export interface MemberCompareItem { memberId: number; name: string; displayName: string; role: string; totalRxBytes: number; totalTxBytes: number; totalOnlineSeconds: number; totalBlockedCount: number; maxDeviceCount: number; deviceCount: number; monthlyQuota: number; }
 
 export function getMembers() { return get<Member[]>('/members') }
+export function getMemberCompare(days?: number) { return get<MemberCompareItem[]>(`/members/compare${days ? `?days=${days}` : ''}`) }
 export function addMember(m: { name: string; displayName?: string; mobile?: string; role?: string }) { return post<Member>('/members', m) }
 export function updateMember(id: number, m: { name?: string; displayName?: string; mobile?: string; role?: string; monthlyQuota?: number }) { return put<Member>(`/members/${id}`, m) }
 export function deleteMember(id: number) { return del(`/members/${id}`) }

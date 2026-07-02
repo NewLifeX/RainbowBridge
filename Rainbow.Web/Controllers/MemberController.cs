@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using Rainbow.Entity;
+using Rainbow.Services;
 using XCode;
 
 namespace Rainbow.Web.Controllers;
@@ -16,6 +17,49 @@ public class MemberController : ControllerBase
     {
         var list = Member.FindAllWithCache();
         return Ok(list);
+    }
+
+    /// <summary>成员对比统计（上网时长/流量/拦截数）</summary>
+    [HttpGet("compare")]
+    public ActionResult GetMemberCompare([FromQuery] Int32 days = 30)
+    {
+        var members = Member.FindAllWithCache();
+        var startDay = DateTime.Today.AddDays(-days);
+
+        var result = new List<Object>();
+        foreach (var m in members)
+        {
+            // 查询该成员在指定天数内的日统计汇总
+            var stats = MemberDayStat.FindAll(
+                MemberDayStat._.MemberId == m.Id &
+                MemberDayStat._.StatDay >= startDay);
+
+            var totalRx = stats.Sum(s => (Int64)s.RxBytes);
+            var totalTx = stats.Sum(s => (Int64)s.TxBytes);
+            var totalOnline = stats.Sum(s => s.OnlineSeconds);
+            var totalBlocked = stats.Sum(s => s.BlockedCount);
+            var maxDevices = stats.Any() ? stats.Max(s => s.DeviceCount) : 0;
+
+            // 查询该成员的设备数
+            var deviceCount = Device.FindCount(Device._.MemberId == m.Id);
+
+            result.Add(new
+            {
+                memberId = m.Id,
+                name = m.Name,
+                displayName = m.DisplayName ?? m.Name,
+                role = m.Role,
+                totalRxBytes = totalRx,
+                totalTxBytes = totalTx,
+                totalOnlineSeconds = totalOnline,
+                totalBlockedCount = totalBlocked,
+                maxDeviceCount = maxDevices,
+                deviceCount,
+                monthlyQuota = m.MonthlyQuota
+            });
+        }
+
+        return Ok(result);
     }
 
     /// <summary>添加成员</summary>

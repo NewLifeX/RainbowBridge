@@ -1,18 +1,123 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
+import * as echarts from 'echarts'
 import { Badge } from '@/components/atoms'
-import { getSystemInfo, getDnsBlockStats, type SystemInfo, type DnsBlockCategory } from '@/lib/api'
+import { getSystemInfo, getDnsBlockStats, getMemberCompare, type SystemInfo, type DnsBlockCategory, type MemberCompareItem } from '@/lib/api'
+import { formatBytes, formatDuration } from '@/lib/utils'
 
 export function StatsPage() {
   const [info, setInfo] = useState<SystemInfo | null>(null)
   const [blockStats, setBlockStats] = useState<DnsBlockCategory[]>([])
+  const [memberCompare, setMemberCompare] = useState<MemberCompareItem[]>([])
   const [loading, setLoading] = useState(true)
+  const chartRef = useRef<HTMLDivElement>(null)
+  const chartInstance = useRef<echarts.ECharts | null>(null)
 
   useEffect(() => {
-    Promise.all([getSystemInfo(), getDnsBlockStats()])
-      .then(([i, b]) => { setInfo(i); setBlockStats(b) })
+    Promise.all([getSystemInfo(), getDnsBlockStats(), getMemberCompare(30)])
+      .then(([i, b, m]) => { setInfo(i); setBlockStats(b); setMemberCompare(m) })
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [])
+
+  // 成员对比图表
+  useEffect(() => {
+    if (!chartRef.current || memberCompare.length === 0) return
+
+    if (chartInstance.current) chartInstance.current.dispose()
+    const chart = echarts.init(chartRef.current)
+    chartInstance.current = chart
+
+    const names = memberCompare.map(m => m.displayName || m.name)
+    const onlineHours = memberCompare.map(m => Math.round(m.totalOnlineSeconds / 3600 * 10) / 10)
+    const traffics = memberCompare.map(m => Math.round((m.totalRxBytes + m.totalTxBytes) / (1024 * 1024 * 1024) * 10) / 10)
+    const blocked = memberCompare.map(m => m.totalBlockedCount)
+
+    chart.setOption({
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        backgroundColor: 'var(--color-surface-0)',
+        borderColor: 'var(--color-border-subtle)',
+        textStyle: { color: 'var(--color-text-primary)', fontSize: 12 },
+      },
+      legend: {
+        data: ['在线时长(h)', '总流量(GB)', '拦截次数'],
+        bottom: 0,
+        textStyle: { color: 'var(--color-text-secondary)', fontSize: 11 },
+      },
+      grid: { left: 60, right: 20, top: 20, bottom: 40 },
+      xAxis: {
+        type: 'category',
+        data: names,
+        axisLabel: { color: 'var(--color-text-secondary)', fontSize: 11 },
+        axisLine: { lineStyle: { color: 'var(--color-border-subtle)' } },
+      },
+      yAxis: [
+        {
+          type: 'value',
+          name: '时长/流量',
+          axisLabel: { color: 'var(--color-text-tertiary)', fontSize: 10 },
+          splitLine: { lineStyle: { color: 'var(--color-border-subtle)', type: 'dashed' } },
+        },
+        {
+          type: 'value',
+          name: '次数',
+          axisLabel: { color: 'var(--color-text-tertiary)', fontSize: 10 },
+          splitLine: { show: false },
+        },
+      ],
+      series: [
+        {
+          name: '在线时长(h)',
+          type: 'bar',
+          data: onlineHours,
+          itemStyle: { color: '#34D399' },
+          barMaxWidth: 24,
+        },
+        {
+          name: '总流量(GB)',
+          type: 'bar',
+          data: traffics,
+          itemStyle: { color: '#60A5FA' },
+          barMaxWidth: 24,
+        },
+        {
+          name: '拦截次数',
+          type: 'bar',
+          yAxisIndex: 1,
+          data: blocked,
+          itemStyle: { color: '#F87171' },
+          barMaxWidth: 24,
+        },
+      ],
+    })
+
+    const handleResize = () => chart.resize()
+    window.addEventListener('resize', handleResize)
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      chart.dispose()
+    }
+  }, [memberCompare])
+
+  // 主题变化时重置图表
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      if (chartInstance.current) {
+        chartInstance.current.dispose()
+        chartInstance.current = null
+        // 触发重建
+        if (chartRef.current && memberCompare.length > 0) {
+          const chart = echarts.init(chartRef.current)
+          chartInstance.current = chart
+          // 简化的 resize 触发重绘
+          chart.resize()
+        }
+      }
+    })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [memberCompare.length])
 
   if (loading) return <div className="p-6 text-[var(--color-text-tertiary)]">加载中…</div>
 
@@ -27,6 +132,51 @@ export function StatsPage() {
         <StatCard label=".NET 版本" value={info?.dotNetVersion || '-'} />
         <StatCard label="系统" value={info?.osVersion?.split(' ')[0] || '-'} />
       </div>
+
+      {/* 成员对比 */}
+      {memberCompare.length > 0 && (
+        <div className="glass-panel p-5 mb-6">
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-3">
+            成员对比（近 30 天）
+          </h2>
+          <div ref={chartRef} className="w-full" style={{ height: 300 }} />
+          {/* 数据明细 */}
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-[var(--color-border-subtle)] text-[var(--color-text-tertiary)]">
+                  <th className="text-left py-2 px-2">成员</th>
+                  <th className="text-right py-2 px-2">角色</th>
+                  <th className="text-right py-2 px-2">设备数</th>
+                  <th className="text-right py-2 px-2">在线时长</th>
+                  <th className="text-right py-2 px-2">总流量</th>
+                  <th className="text-right py-2 px-2">拦截次数</th>
+                  <th className="text-right py-2 px-2">月度配额</th>
+                </tr>
+              </thead>
+              <tbody>
+                {memberCompare.map((m) => (
+                  <tr key={m.memberId} className="border-b border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-1)]">
+                    <td className="py-2 px-2 text-[var(--color-text-primary)]">{m.displayName}</td>
+                    <td className="py-2 px-2 text-right text-[var(--color-text-secondary)]">{m.role || '-'}</td>
+                    <td className="py-2 px-2 text-right text-[var(--color-text-secondary)]">{m.deviceCount}</td>
+                    <td className="py-2 px-2 text-right text-[var(--color-text-secondary)]">{formatDuration(m.totalOnlineSeconds)}</td>
+                    <td className="py-2 px-2 text-right text-[var(--color-text-secondary)]">{formatBytes(m.totalRxBytes + m.totalTxBytes)}</td>
+                    <td className="py-2 px-2 text-right">
+                      <Badge variant={m.totalBlockedCount > 100 ? 'danger' : m.totalBlockedCount > 10 ? 'warning' : 'default'}>
+                        {m.totalBlockedCount}
+                      </Badge>
+                    </td>
+                    <td className="py-2 px-2 text-right text-[var(--color-text-secondary)]">
+                      {m.monthlyQuota > 0 ? formatBytes(m.monthlyQuota) : '不限'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* 功能支持 */}
       {info?.capabilities && (
