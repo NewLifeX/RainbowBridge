@@ -7,13 +7,14 @@ interface UserMenuProps {
   name: string
   avatarUrl?: string
   isAdmin?: boolean
+  collapsed?: boolean
   onSettingsClick?: () => void
   onAdminClick?: () => void
   onLogoutClick?: () => void
   className?: string
 }
 
-export function UserMenu({ name, avatarUrl, isAdmin, onSettingsClick, onAdminClick, onLogoutClick, className }: UserMenuProps) {
+export function UserMenu({ name, avatarUrl, isAdmin, collapsed = false, onSettingsClick, onAdminClick, onLogoutClick, className }: UserMenuProps) {
   const letter = name ? name.charAt(0).toUpperCase() : 'U'
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -67,11 +68,19 @@ export function UserMenu({ name, avatarUrl, isAdmin, onSettingsClick, onAdminCli
 
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center space-x-3 px-2 py-2 rounded-lg hover:bg-[var(--color-surface-2)] text-sm text-[var(--color-text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        className={collapsed
+          ? 'w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[var(--color-surface-2)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50'
+          : 'w-full flex items-center space-x-3 px-2 py-2 rounded-lg hover:bg-[var(--color-surface-2)] text-sm text-[var(--color-text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50'
+        }
+        title={name}
       >
         <Avatar type="user" src={avatarUrl} letter={letter} size="sm" />
-        <span className="font-medium truncate flex-1 text-left">{name}</span>
-        <Icon name="more_horiz" size="base" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
+        {!collapsed && (
+          <>
+            <span className="font-medium truncate flex-1 text-left">{name}</span>
+            <Icon name="more_horiz" size="base" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
+          </>
+        )}
       </button>
     </div>
   )

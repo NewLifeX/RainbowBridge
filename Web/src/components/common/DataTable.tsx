@@ -1,0 +1,286 @@
+import { useState, useMemo, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+import { Icon } from '@/components/common/Icon'
+import { Button } from '@/components/atoms/Button'
+
+// ── 列定义 ──
+
+export interface DataColumn<T> {
+  key: string
+  label: string
+  sortable?: boolean
+  /** 自定义渲染 */
+  render?: (row: T, index: number) => ReactNode
+  /** 表头宽度 */
+  className?: string
+}
+
+// ── 排序 ──
+
+type SortDir = 'asc' | 'desc' | null
+
+interface SortState {
+  key: string
+  dir: SortDir
+}
+
+// ── DataTable Props ──
+
+interface DataTableProps<T> {
+  data: T[]
+  columns: DataColumn<T>[]
+  /** 行唯一键提取 */
+  rowKey: (row: T, index: number) => string | number
+  /** 搜索占位符 */
+  searchPlaceholder?: string
+  /** 搜索字段（对哪些列做文本匹配） */
+  searchFields?: string[]
+  /** 每页条数 */
+  pageSize?: number
+  /** 空数据占位 */
+  emptyText?: string
+  /** 加载中 */
+  loading?: boolean
+  /** 工具栏操作区 */
+  toolbar?: ReactNode
+  /** 额外 class */
+  className?: string
+}
+
+/** 通用数据表格 —— 组合模式：查询栏 → 工具栏 → 表格 → 分页器 */
+export function DataTable<T extends Record<string, unknown>>({
+  data,
+  columns,
+  rowKey,
+  searchPlaceholder = '搜索…',
+  searchFields,
+  pageSize = 20,
+  emptyText = '暂无数据',
+  loading = false,
+  toolbar,
+  className,
+}: DataTableProps<T>) {
+  // 搜索
+  const [search, setSearch] = useState('')
+  // 排序
+  const [sort, setSort] = useState<SortState>({ key: '', dir: null })
+  // 分页
+  const [page, setPage] = useState(1)
+
+  // 搜索过滤
+  const filtered = useMemo(() => {
+    if (!search || !searchFields?.length) return data
+    const q = search.toLowerCase()
+    return data.filter((row) =>
+      searchFields.some((field) => {
+        const val = row[field]
+        return val != null && String(val).toLowerCase().includes(q)
+      }),
+    )
+  }, [data, search, searchFields])
+
+  // 排序
+  const sorted = useMemo(() => {
+    if (!sort.dir || !sort.key) return filtered
+    return [...filtered].sort((a, b) => {
+      const va = a[sort.key]
+      const vb = b[sort.key]
+      if (va == null && vb == null) return 0
+      if (va == null) return 1
+      if (vb == null) return -1
+      const cmp = va < vb ? -1 : va > vb ? 1 : 0
+      return sort.dir === 'asc' ? cmp : -cmp
+    })
+  }, [filtered, sort])
+
+  // 分页
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const paged = sorted.slice((safePage - 1) * pageSize, safePage * pageSize)
+
+  // 排序点击
+  const handleSort = (key: string) => {
+    setSort((prev) => {
+      if (prev.key !== key) return { key, dir: 'asc' }
+      if (prev.dir === 'asc') return { key, dir: 'desc' }
+      return { key: '', dir: null }
+    })
+    setPage(1)
+  }
+
+  const getSortIcon = (key: string): string => {
+    if (sort.key !== key) return 'unfold_more'
+    return sort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward'
+  }
+
+  return (
+    <div className={cn('space-y-3', className)}>
+      {/* 查询栏 */}
+      {searchFields && searchFields.length > 0 && (
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 max-w-sm">
+            <Icon
+              name="search"
+              size="sm"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)]"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+              placeholder={searchPlaceholder}
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
+            />
+            {search && (
+              <button
+                onClick={() => { setSearch(''); setPage(1) }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]"
+              >
+                <Icon name="close" size="xs" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 工具栏 */}
+      {toolbar && (
+        <div className="flex items-center justify-between gap-2">
+          {toolbar}
+        </div>
+      )}
+
+      {/* 表格 */}
+      <div className="overflow-x-auto rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-0)]">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]">
+              {columns.map((col) => (
+                <th
+                  key={col.key}
+                  className={cn(
+                    'py-2.5 px-3 text-left font-medium text-[var(--color-text-secondary)] text-xs',
+                    col.sortable && 'cursor-pointer select-none hover:text-[var(--color-text-primary)] transition-colors',
+                    col.className,
+                  )}
+                  onClick={() => col.sortable && handleSort(col.key)}
+                >
+                  <span className="inline-flex items-center gap-1">
+                    {col.label}
+                    {col.sortable && (
+                      <Icon
+                        name={getSortIcon(col.key)}
+                        size="xs"
+                        className={cn(
+                          sort.key === col.key ? 'text-primary' : 'text-[var(--color-text-muted)]',
+                        )}
+                      />
+                    )}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              /* 加载骨架屏 */
+              Array.from({ length: 5 }).map((_, i) => (
+                <tr key={`skeleton-${i}`} className="border-b border-[var(--color-border-subtle)]">
+                  {columns.map((col) => (
+                    <td key={col.key} className="py-3 px-3">
+                      <div className="h-4 bg-[var(--color-surface-2)] rounded shimmer" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : paged.length === 0 ? (
+              /* 空态 */
+              <tr>
+                <td colSpan={columns.length} className="py-16 text-center">
+                  <Icon name="inbox" size="xl" className="text-[var(--color-text-muted)] mb-2" />
+                  <p className="text-sm text-[var(--color-text-tertiary)]">{emptyText}</p>
+                </td>
+              </tr>
+            ) : (
+              paged.map((row, idx) => (
+                <tr
+                  key={rowKey(row, idx)}
+                  className="border-b border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-1)] transition-colors"
+                >
+                  {columns.map((col) => (
+                    <td key={col.key} className={cn('py-2.5 px-3 text-[var(--color-text-primary)]', col.className)}>
+                      {col.render ? col.render(row, idx) : String(row[col.key] ?? '-')}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* 分页器 */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-[var(--color-text-tertiary)]">
+            共 {sorted.length} 条，第 {safePage}/{totalPages} 页
+          </span>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              <Icon name="chevron_left" size="sm" />
+            </Button>
+            {renderPageNumbers(safePage, totalPages).map((p, i) =>
+              p === '...' ? (
+                <span key={`ellipsis-${i}`} className="px-1 text-[var(--color-text-tertiary)]">…</span>
+              ) : (
+                <button
+                  key={p}
+                  onClick={() => setPage(p as number)}
+                  className={cn(
+                    'w-8 h-8 flex items-center justify-center rounded-lg text-xs font-medium transition-colors',
+                    p === safePage
+                      ? 'bg-primary text-white'
+                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)]',
+                  )}
+                >
+                  {p}
+                </button>
+              ),
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              <Icon name="chevron_right" size="sm" />
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** 生成页码数组，含省略号 */
+function renderPageNumbers(current: number, total: number): (number | '...')[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+
+  const pages: (number | '...')[] = [1]
+
+  if (current > 3) pages.push('...')
+
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+  for (let i = start; i <= end; i++) pages.push(i)
+
+  if (current < total - 2) pages.push('...')
+
+  pages.push(total)
+  return pages
+}

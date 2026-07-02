@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Button, Badge } from '@/components/atoms'
+import { Button, Badge, Select } from '@/components/atoms'
 import { Modal } from '@/components/common/Modal'
+import { DataTable, type DataColumn } from '@/components/common/DataTable'
 import { showToast } from '@/stores/toastStore'
 import {
   getPppoeStatus, connectPppoe, disconnectPppoe,
@@ -19,8 +20,7 @@ export function PppoePage() {
   const fetchData = async () => {
     try {
       const [s, a] = await Promise.all([getPppoeStatus(), getPppoeAccounts()])
-      setStatus(s)
-      setAccounts(a)
+      setStatus(s); setAccounts(a)
     } catch { /* 静默 */ }
     setLoading(false)
   }
@@ -42,23 +42,31 @@ export function PppoePage() {
   }
 
   const handleAddAccount = async () => {
-    if (!form.interfaceName || !form.username || !form.password) {
-      showToast('warning', '请填写完整信息')
-      return
-    }
+    if (!form.interfaceName || !form.username || !form.password) { showToast('warning', '请填写完整信息'); return }
     try { await addPppoeAccount(form); showToast('success', '账号已添加'); setShowAdd(false); setForm({ interfaceName: '', username: '', password: '' }); await fetchData() }
     catch { showToast('error', '添加失败') }
   }
 
-  const handleDeleteAccount = async (id: number) => {
-    try { await deletePppoeAccount(id); showToast('success', '账号已删除'); await fetchData() }
-    catch { showToast('error', '删除失败') }
-  }
-
-  if (loading) return <div className="p-6 text-[var(--color-text-tertiary)]">加载中…</div>
+  const accColumns: DataColumn<PppoeAccount>[] = [
+    { key: 'interfaceName', label: '接口', sortable: true },
+    { key: 'username', label: '用户名', sortable: true },
+    {
+      key: 'enable', label: '状态', sortable: true,
+      render: (a) => <Badge variant={a.enable ? 'success' : 'default'}>{a.enable ? '启用' : '禁用'}</Badge>,
+    },
+    {
+      key: 'actions', label: '操作',
+      render: (a) => (
+        <Button variant="ghost" size="sm" onClick={async () => {
+          try { await deletePppoeAccount(a.id); showToast('success', '账号已删除'); await fetchData() }
+          catch { showToast('error', '删除失败') }
+        }}>删除</Button>
+      ),
+    },
+  ]
 
   return (
-    <div className="p-6 max-w-5xl">
+    <div className="p-6">
       <h1 className="text-lg font-bold text-[var(--color-text-primary)] mb-4">PPPoE 拨号管理</h1>
 
       {/* 拨号状态卡片 */}
@@ -69,7 +77,6 @@ export function PppoePage() {
             {status?.connected ? '已连接' : '未连接'}
           </Badge>
         </div>
-
         {status?.connected ? (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
             <StatItem label="接口" value={status.interfaceName || '-'} />
@@ -80,54 +87,23 @@ export function PppoePage() {
         ) : (
           <p className="text-sm text-[var(--color-text-tertiary)] mb-4">当前未拨号</p>
         )}
-
         <div className="flex gap-3">
-          <Button variant="primary" size="sm" disabled={connecting || status?.connected} onClick={handleConnect}>
-            连接
-          </Button>
-          <Button variant="secondary" size="sm" disabled={connecting || !status?.connected} onClick={handleDisconnect}>
-            断开
-          </Button>
+          <Button variant="primary" size="sm" disabled={connecting || status?.connected} onClick={handleConnect}>连接</Button>
+          <Button variant="secondary" size="sm" disabled={connecting || !status?.connected} onClick={handleDisconnect}>断开</Button>
         </div>
       </div>
 
       {/* 账号列表 */}
-      <div className="glass-panel p-5">
-        <div className="flex items-center justify-between mb-4">
+      <div>
+        <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">宽带账号</h2>
           <Button size="sm" variant="soft" onClick={() => setShowAdd(true)}>添加账号</Button>
         </div>
-
-        {accounts.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-tertiary)] text-center py-8">暂无宽带账号</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]">
-                  <th className="text-left py-2 px-3 font-medium">接口</th>
-                  <th className="text-left py-2 px-3 font-medium">用户名</th>
-                  <th className="text-left py-2 px-3 font-medium">状态</th>
-                  <th className="text-right py-2 px-3 font-medium">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {accounts.map((a) => (
-                  <tr key={a.id} className="border-b border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-1)]">
-                    <td className="py-2 px-3 text-[var(--color-text-primary)]">{a.interfaceName}</td>
-                    <td className="py-2 px-3 text-[var(--color-text-secondary)]">{a.username}</td>
-                    <td className="py-2 px-3">
-                      <Badge variant={a.enable ? 'success' : 'default'}>{a.enable ? '启用' : '禁用'}</Badge>
-                    </td>
-                    <td className="py-2 px-3 text-right">
-                      <Button variant="ghost" size="sm" onClick={() => handleDeleteAccount(a.id)}>删除</Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          data={accounts} columns={accColumns} rowKey={(a) => a.id}
+          searchFields={['interfaceName', 'username']} searchPlaceholder="搜索接口 / 用户名…"
+          loading={loading} emptyText="暂无宽带账号"
+        />
       </div>
 
       {/* 添加账号弹窗 */}
@@ -135,9 +111,9 @@ export function PppoePage() {
         <div className="p-6">
           <h3 className="text-sm font-semibold mb-4 text-[var(--color-text-primary)]">添加宽带账号</h3>
           <div className="space-y-3">
-            <InputField label="接口名" value={form.interfaceName} onChange={(v) => setForm(f => ({ ...f, interfaceName: v }))} placeholder="例如 ppp0" />
-            <InputField label="用户名" value={form.username} onChange={(v) => setForm(f => ({ ...f, username: v }))} />
-            <InputField label="密码" value={form.password} onChange={(v) => setForm(f => ({ ...f, password: v }))} type="password" />
+            <InputField label="接口名" value={form.interfaceName} onChange={(v) => setForm((f) => ({ ...f, interfaceName: v }))} placeholder="例如 ppp0" />
+            <InputField label="用户名" value={form.username} onChange={(v) => setForm((f) => ({ ...f, username: v }))} />
+            <InputField label="密码" value={form.password} onChange={(v) => setForm((f) => ({ ...f, password: v }))} type="password" />
           </div>
           <div className="flex justify-end gap-2 mt-4">
             <Button variant="secondary" size="sm" onClick={() => setShowAdd(false)}>取消</Button>
@@ -164,13 +140,8 @@ function InputField({ label, value, onChange, placeholder, type = 'text' }: {
   return (
     <label className="block">
       <span className="text-xs text-[var(--color-text-secondary)]">{label}</span>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="mt-1 w-full px-3 py-2 text-sm rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
-      />
+      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+        className="mt-1 w-full px-3 py-2 text-sm rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40" />
     </label>
   )
 }

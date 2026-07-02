@@ -1,13 +1,20 @@
-import { NavLink } from 'react-router-dom'
+import { useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/common/Icon'
+import { Tooltip } from '@/components/common/Tooltip'
 import { UserMenu } from './UserMenu'
+
+interface NavChild {
+  to: string
+  label: string
+}
 
 interface NavItem {
   to: string
   label: string
   icon: string
-  children?: { to: string; label: string }[]
+  children?: NavChild[]
 }
 
 const navItems: NavItem[] = [
@@ -67,7 +74,113 @@ export function Sidebar({
   onLogout,
   className,
 }: SidebarProps) {
-  if (collapsed) return null
+  const location = useLocation()
+  // 默认展开包含当前路由的父级菜单
+  const [expandedItems, setExpandedItems] = useState<Set<String>>(() => {
+    const initial = new Set<String>()
+    for (const item of navItems) {
+      if (item.children?.some((c) => location.pathname.startsWith(c.to))) {
+        initial.add(item.to)
+      }
+    }
+    return initial
+  })
+
+  const toggleExpand = (key: string) => {
+    setExpandedItems((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  // 折叠态：仅图标竖栏（60px 宽）
+  if (collapsed) {
+    return (
+      <aside
+        className={cn(
+          'w-[60px] h-full bg-[var(--color-surface-1)]',
+          'flex flex-col items-center border-r border-[var(--color-border-subtle)]',
+          'flex-shrink-0 relative z-20 py-3',
+          className,
+        )}
+      >
+        {/* Logo icon */}
+        <span className="text-2xl mb-4">🌈</span>
+
+        {/* Nav icons */}
+        <nav className="flex-1 flex flex-col items-center gap-1 py-2 overflow-y-auto custom-scrollbar w-full">
+          {navItems.map((item) => {
+            const hasChildren = item.children && item.children.length > 0
+            const isActive = hasChildren
+              ? item.children!.some((c) => location.pathname === c.to || location.pathname.startsWith(c.to + '/'))
+              : location.pathname === item.to
+
+            if (hasChildren) {
+              return (
+                <Tooltip key={item.to} content={item.label} position="right">
+                  <button
+                    onClick={() => toggleExpand(item.to)}
+                    className={cn(
+                      'w-10 h-10 flex items-center justify-center rounded-lg transition-colors',
+                      isActive
+                        ? 'bg-[image:var(--gradient-brand-soft)] text-[color:var(--color-brand-500)]'
+                        : 'text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text-primary)]',
+                    )}
+                    title={item.label}
+                  >
+                    <Icon name={item.icon} size="base" />
+                  </button>
+                </Tooltip>
+              )
+            }
+
+            return (
+              <Tooltip key={item.to} content={item.label} position="right">
+                <NavLink
+                  to={item.to}
+                  end={item.to === '/'}
+                  className={({ isActive: active }) =>
+                    cn(
+                      'w-10 h-10 flex items-center justify-center rounded-lg transition-colors',
+                      active
+                        ? 'bg-[image:var(--gradient-brand-soft)] text-[color:var(--color-brand-500)]'
+                        : 'text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text-primary)]',
+                    )
+                  }
+                >
+                  <Icon name={item.icon} size="base" />
+                </NavLink>
+              </Tooltip>
+            )
+          })}
+        </nav>
+
+        {/* Toggle button */}
+        {onToggle && (
+          <button
+            onClick={onToggle}
+            className="w-10 h-10 flex items-center justify-center rounded-lg text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-2)] transition-colors"
+            title="展开侧边栏"
+          >
+            <Icon name="menu" variant="outlined" size="base" />
+          </button>
+        )}
+
+        {/* User avatar (compact) */}
+        <UserMenu
+          name={userName}
+          avatarUrl={userAvatar}
+          isAdmin={isAdmin}
+          onSettingsClick={onSettingsClick}
+          onAdminClick={onAdminClick}
+          onLogoutClick={onLogout}
+          collapsed
+        />
+      </aside>
+    )
+  }
 
   return (
     <aside
@@ -98,7 +211,12 @@ export function Sidebar({
       {/* Navigation */}
       <nav className="flex-1 px-3 py-2 overflow-y-auto custom-scrollbar">
         {navItems.map((item) => (
-          <SidebarNavItem key={item.to} item={item} />
+          <SidebarNavItem
+            key={item.to}
+            item={item}
+            expandedItems={expandedItems}
+            onToggleExpand={toggleExpand}
+          />
         ))}
       </nav>
 
@@ -115,46 +233,107 @@ export function Sidebar({
   )
 }
 
-function SidebarNavItem({ item }: { item: NavItem }) {
+// ── 导航项组件 ──
+
+function SidebarNavItem({
+  item,
+  expandedItems,
+  onToggleExpand,
+}: {
+  item: NavItem
+  expandedItems: Set<String>
+  onToggleExpand: (key: string) => void
+}) {
+  const location = useLocation()
   const hasChildren = item.children && item.children.length > 0
+  const isExpanded = expandedItems.has(item.to)
+
+  // 判断父级是否激活（任一子路由匹配）
+  const isParentActive = hasChildren
+    ? item.children!.some((c) => location.pathname === c.to || location.pathname.startsWith(c.to + '/'))
+    : false
 
   return (
     <div className="mb-0.5">
-      <NavLink
-        to={item.to}
-        end={item.to === '/'}
-        className={({ isActive }) =>
-          cn(
-            'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
-            isActive
-              ? 'bg-[color:var(--color-brand-50)] dark:bg-[color:var(--color-brand-900)]/30 text-[color:var(--color-brand-700)] dark:text-[color:var(--color-brand-300)]'
+      {hasChildren ? (
+        /* 有子菜单：点击展开/折叠，不导航 */
+        <button
+          onClick={() => onToggleExpand(item.to)}
+          className={cn(
+            'relative w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/55',
+            isParentActive
+              ? 'bg-[image:var(--gradient-brand-soft)] text-[color:var(--color-brand-700)] dark:text-[color:var(--color-brand-200)]'
               : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text-primary)]',
-          )
-        }
-      >
-        <Icon name={item.icon} size="base" />
-        <span>{item.label}</span>
-      </NavLink>
+          )}
+        >
+          {/* 左侧激活指示线 */}
+          {isParentActive && (
+            <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[image:var(--gradient-brand)]" />
+          )}
+          <Icon name={item.icon} size="base" />
+          <span className="flex-1 text-left">{item.label}</span>
+          <Icon
+            name={isExpanded ? 'expand_less' : 'expand_more'}
+            size="sm"
+            className="text-[var(--color-text-tertiary)] flex-shrink-0"
+          />
+        </button>
+      ) : (
+        /* 无子菜单：直接导航 */
+        <NavLink
+          to={item.to}
+          end={item.to === '/'}
+          className={({ isActive }) =>
+            cn(
+              'relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+              isActive
+                ? 'bg-[image:var(--gradient-brand-soft)] text-[color:var(--color-brand-700)] dark:text-[color:var(--color-brand-200)]'
+                : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text-primary)]',
+            )
+          }
+        >
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[image:var(--gradient-brand)]" />
+              )}
+              <Icon name={item.icon} size="base" />
+              <span>{item.label}</span>
+            </>
+          )}
+        </NavLink>
+      )}
 
+      {/* 子菜单区域（展开/折叠动画） */}
       {hasChildren && (
-        <div className="ml-9 mt-0.5 space-y-0.5">
-          {item.children!.map((child) => (
-            <NavLink
-              key={child.to}
-              to={child.to}
-              end
-              className={({ isActive }) =>
-                cn(
-                  'block px-3 py-1.5 rounded-lg text-xs transition-colors',
-                  isActive
-                    ? 'text-[color:var(--color-brand-600)] dark:text-[color:var(--color-brand-400)] font-medium'
-                    : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]',
-                )
-              }
-            >
-              {child.label}
-            </NavLink>
-          ))}
+        <div
+          className={cn(
+            'grid transition-all duration-200 ease-out',
+            isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+          )}
+        >
+          <div className="overflow-hidden">
+            <div className="ml-9 mt-0.5 space-y-0.5 pb-0.5">
+              {item.children!.map((child) => (
+                <NavLink
+                  key={child.to}
+                  to={child.to}
+                  end
+                  className={({ isActive }) =>
+                    cn(
+                      'block px-3 py-1.5 rounded-lg text-xs transition-colors',
+                      isActive
+                        ? 'text-[color:var(--color-brand-600)] dark:text-[color:var(--color-brand-400)] font-medium bg-[color:var(--color-brand-50)]/50 dark:bg-[color:var(--color-brand-900)]/20'
+                        : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)]',
+                    )
+                  }
+                >
+                  {child.label}
+                </NavLink>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>
