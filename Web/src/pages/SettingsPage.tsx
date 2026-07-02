@@ -157,6 +157,8 @@ function GeneralSection({ user, isAdmin }: { user: { account?: string; nickname?
 // ── 外观 ──
 
 function AppearanceSection({ theme, onThemeChange }: { theme: ThemeMode; onThemeChange: (m: ThemeMode) => void }) {
+  const { language, update } = useSettingsStore()
+
   return (
     <div>
       <SectionHeader icon="palette" label="外观主题" color="violet" />
@@ -198,6 +200,25 @@ function AppearanceSection({ theme, onThemeChange }: { theme: ThemeMode; onTheme
               <Icon name="brightness_auto" variant="filled" className="text-gray-400 text-3xl" />
             </div>
           </ThemeCard>
+        </div>
+      </div>
+
+      {/* 语言切换 */}
+      <div className="mb-6">
+        <div className="text-sm font-medium text-[var(--color-text-primary)] mb-3">语言</div>
+        <div className="grid grid-cols-2 gap-4">
+          <LanguageCard
+            active={language === 'zh'}
+            onClick={() => update({ language: 'zh' })}
+            label="中文"
+            sublabel="简体中文"
+          />
+          <LanguageCard
+            active={language === 'en'}
+            onClick={() => update({ language: 'en' })}
+            label="English"
+            sublabel="英文"
+          />
         </div>
       </div>
     </div>
@@ -284,6 +305,43 @@ function ThemeCard({ active, onClick, children, label }: {
       )}>
         {label}
       </span>
+    </button>
+  )
+}
+
+function LanguageCard({ active, onClick, label, sublabel }: {
+  active: boolean
+  onClick: () => void
+  label: string
+  sublabel: string
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        'flex items-center gap-3 p-4 rounded-xl border-2 transition-all hover:shadow-md text-left',
+        active
+          ? 'border-[var(--color-brand-400)] bg-[var(--color-brand-50)] dark:bg-[var(--color-brand-900)]/20'
+          : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]',
+      )}
+    >
+      <div className={cn(
+        'w-10 h-10 rounded-lg flex items-center justify-center shrink-0',
+        active ? 'bg-[var(--color-brand-100)] dark:bg-[var(--color-brand-800)]/40' : 'bg-[var(--color-surface-2)]',
+      )}>
+        <Icon name="translate" variant="filled" size="lg" className={active ? 'text-[var(--color-brand-500)]' : 'text-[var(--color-text-tertiary)]'} />
+      </div>
+      <div>
+        <div className={cn('text-sm font-medium', active ? 'text-[var(--color-brand-600)] dark:text-[var(--color-brand-300)]' : 'text-[var(--color-text-primary)]')}>
+          {label}
+        </div>
+        <div className="text-xs text-[var(--color-text-tertiary)]">{sublabel}</div>
+      </div>
+      {active && (
+        <div className="ml-auto">
+          <Icon name="check_circle" variant="filled" size="lg" className="text-[var(--color-brand-500)]" />
+        </div>
+      )}
     </button>
   )
 }

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import i18n from '@/lib/i18n'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -48,6 +49,9 @@ export const useSettingsStore = create<SettingsState>()(
       update: (partial) => {
         if (partial.theme) {
           applyTheme(partial.theme)
+        }
+        if (partial.language) {
+          i18n.changeLanguage(partial.language)
         }
         set((s) => ({ ...s, ...partial }))
       },
