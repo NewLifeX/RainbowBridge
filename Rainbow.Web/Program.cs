@@ -60,8 +60,18 @@ services.AddSingleton<INetworkInterfaceManager>(sp =>
         return new WindowsNetworkInterfaceManager();
     return new StubNetworkInterfaceManager();
 });
-services.AddSingleton<INetworkRouteManager, StubNetworkRouteManager>();
-services.AddSingleton<INetworkStatProvider, StubNetworkStatProvider>();
+services.AddSingleton<INetworkRouteManager>(sp =>
+{
+    if (OperatingSystem.IsWindows())
+        return new WindowsRouteManager();
+    return new StubNetworkRouteManager();
+});
+services.AddSingleton<INetworkStatProvider>(sp =>
+{
+    if (OperatingSystem.IsWindows())
+        return new WindowsNetworkStatProvider();
+    return new StubNetworkStatProvider();
+});
 
 // 拦截提示页服务（端口 9080）
 services.AddHostedService<BlockPageService>();
