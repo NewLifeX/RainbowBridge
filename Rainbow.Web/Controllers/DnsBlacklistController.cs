@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using Rainbow.Entity;
+using Rainbow.Services;
 using XCode;
 
 namespace Rainbow.Web.Controllers;
@@ -10,6 +11,12 @@ namespace Rainbow.Web.Controllers;
 [Route("api/dns/blacklist")]
 public class DnsBlacklistController : ControllerBase
 {
+    private readonly ShellExecutor _shell;
+
+    /// <summary>构造 DNS 黑名单控制器</summary>
+    /// <param name="shell">Shell 执行器</param>
+    public DnsBlacklistController(ShellExecutor shell) => _shell = shell;
+
     [HttpGet]
     public ActionResult<IList<DnsBlacklist>> GetList([FromQuery] String category = null, [FromQuery] String source = null)
     {
@@ -58,7 +65,37 @@ public class DnsBlacklistController : ControllerBase
         });
     }
 
-    [HttpPost] public ActionResult Add([FromBody] DnsBlacklist item) { item.Source = "User"; item.Insert(); return Ok(new { success = true }); }
+    [HttpPost]
+    public ActionResult Add([FromBody] DnsBlacklist item)
+    {
+        item.Source = "User";
+        item.Insert();
+        TryApplyDnsmasq();
+        return Ok(new { success = true });
+    }
 
-    [HttpDelete("{id}")] public ActionResult Delete(Int32 id) { var e = DnsBlacklist.FindById(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
+    [HttpDelete("{id}")]
+    public ActionResult Delete(Int32 id)
+    {
+        var e = DnsBlacklist.FindById(id);
+        if (e == null) return NotFound();
+        e.Delete();
+        TryApplyDnsmasq();
+        return Ok(new { success = true });
+    }
+
+    /// <summary>尝试应用 dnsmasq 配置（最佳努力）</summary>
+    private void TryApplyDnsmasq()
+    {
+        try
+        {
+            var config = DnsmasqManager.LoadConfigFromDatabase();
+            _ = Task.Run(async () =>
+            {
+                var adapter = new DnsmasqAdapter(_shell);
+                await adapter.ApplyConfigAsync(config);
+            });
+        }
+        catch { }
+    }
 }

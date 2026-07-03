@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Rainbow.Entity;
+using Rainbow.Services;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -7,10 +8,12 @@ namespace XUnitTest.Rainbow.Controllers;
 
 public class DnsBlacklistControllerTests
 {
+    private static DnsBlacklistController CreateController() => new(new ShellExecutor());
+
     [Fact(DisplayName = "DnsBlacklist_GetList_无过滤返回列表")]
     public void GetList_NoFilter_ReturnsList()
     {
-        var controller = new DnsBlacklistController();
+        var controller = CreateController();
         var result = controller.GetList().Result as OkObjectResult;
 
         Assert.NotNull(result);
@@ -21,7 +24,7 @@ public class DnsBlacklistControllerTests
     [Fact(DisplayName = "DnsBlacklist_GetCategories_返回分类摘要")]
     public void GetCategories_ReturnsSummary()
     {
-        var controller = new DnsBlacklistController();
+        var controller = CreateController();
         var result = controller.GetCategories() as OkObjectResult;
 
         Assert.NotNull(result);
@@ -31,7 +34,7 @@ public class DnsBlacklistControllerTests
     [Fact(DisplayName = "DnsBlacklist_Add_插入成功Source为User")]
     public void Add_InsertsWithSourceUser()
     {
-        var controller = new DnsBlacklistController();
+        var controller = CreateController();
         var item = new DnsBlacklist
         {
             Domain = "blocked" + DateTime.Now.Millisecond + ".com",
@@ -47,7 +50,7 @@ public class DnsBlacklistControllerTests
     [Fact(DisplayName = "DnsBlacklist_Delete_不存在返回NotFound")]
     public void Delete_NotFound()
     {
-        var controller = new DnsBlacklistController();
+        var controller = CreateController();
         var result = controller.Delete(99999);
 
         Assert.IsType<NotFoundResult>(result);

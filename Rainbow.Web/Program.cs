@@ -24,7 +24,12 @@ var star = services.AddStardust(null);
 services.AddSingleton<ShellAuditLogger>();
 services.AddSingleton<SudoWhitelist>(_ => new SudoWhitelist(""));
 services.AddSingleton<ShellExecutor>();
+services.AddSingleton<IShellExecutor>(sp => sp.GetRequiredService<ShellExecutor>());
 services.AddSingleton<ConfigBackup>();
+
+// 跨平台适配器
+var osAdapter = AdapterFactory.Create();
+services.AddSingleton<IOSAdapter>(osAdapter);
 services.AddSingleton<MonitorCollector>();
 services.AddSingleton<WanManager>();
 services.AddSingleton<PppManager>();
@@ -35,8 +40,23 @@ services.AddSingleton<DeviceHistoryTracker>();
 services.AddSingleton<MemberQuotaService>();
 services.AddSingleton<UpgradeService>();
 
-// 跨平台适配器
-services.AddSingleton<IOSAdapter>(_ => AdapterFactory.Create());
+// DHCP/DNS 适配器（Linux 默认 dnsmasq）
+services.AddSingleton<IDhcpDnsAdapter>(sp =>
+{
+    var shell = sp.GetRequiredService<ShellExecutor>();
+    if (OperatingSystem.IsLinux())
+        return new DnsmasqAdapter(shell);
+    // Windows/macOS 暂用桩适配器
+    return new DnsmasqAdapter(shell);
+});
+
+// Dnsmasq 配置管理器（单例）
+services.AddSingleton<DnsmasqManager>();
+
+// 网络管理接口（暂用桩实现，后续各平台完善）
+services.AddSingleton<INetworkInterfaceManager, StubNetworkInterfaceManager>();
+services.AddSingleton<INetworkRouteManager, StubNetworkRouteManager>();
+services.AddSingleton<INetworkStatProvider, StubNetworkStatProvider>();
 
 // 拦截提示页服务（端口 9080）
 services.AddHostedService<BlockPageService>();

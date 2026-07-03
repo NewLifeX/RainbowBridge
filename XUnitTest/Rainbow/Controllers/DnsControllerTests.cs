@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Rainbow.Entity;
 using Rainbow.Entity.Models;
+using Rainbow.Services;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -8,10 +9,12 @@ namespace XUnitTest.Rainbow.Controllers;
 
 public class DnsControllerTests
 {
+    private static DnsController CreateController() => new(new ShellExecutor());
+
     [Fact(DisplayName = "Dns_GetRules_返回规则列表")]
     public void GetRules_ReturnsList()
     {
-        var controller = new DnsController();
+        var controller = CreateController();
         var result = controller.GetRules().Result as OkObjectResult;
 
         Assert.NotNull(result);
@@ -22,7 +25,7 @@ public class DnsControllerTests
     [Fact(DisplayName = "Dns_AddRule_插入成功返回id")]
     public void AddRule_InsertsSuccessfully()
     {
-        var controller = new DnsController();
+        var controller = CreateController();
         var rule = new DnsRule
         {
             Domain = "test" + DateTime.Now.Millisecond + ".local",
@@ -39,7 +42,7 @@ public class DnsControllerTests
     [Fact(DisplayName = "Dns_UpdateRule_不存在返回NotFound")]
     public void UpdateRule_NotFound()
     {
-        var controller = new DnsController();
+        var controller = CreateController();
         var result = controller.UpdateRule(99999, new DnsRule { Domain = "x.com" });
 
         Assert.IsType<NotFoundResult>(result);
@@ -48,7 +51,7 @@ public class DnsControllerTests
     [Fact(DisplayName = "Dns_DeleteRule_不存在返回NotFound")]
     public void DeleteRule_NotFound()
     {
-        var controller = new DnsController();
+        var controller = CreateController();
         var result = controller.DeleteRule(99999);
 
         Assert.IsType<NotFoundResult>(result);

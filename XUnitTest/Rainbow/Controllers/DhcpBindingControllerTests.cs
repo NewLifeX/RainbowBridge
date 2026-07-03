@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Rainbow.Entity;
+using Rainbow.Services;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -7,10 +8,12 @@ namespace XUnitTest.Rainbow.Controllers;
 
 public class DhcpBindingControllerTests
 {
+    private static DhcpBindingController CreateController() => new(new ShellExecutor());
+
     [Fact(DisplayName = "DhcpBinding_GetBindings_返回绑定列表")]
     public void GetBindings_ReturnsList()
     {
-        var controller = new DhcpBindingController();
+        var controller = CreateController();
         var result = controller.GetBindings().Result as OkObjectResult;
 
         Assert.NotNull(result);
@@ -21,7 +24,7 @@ public class DhcpBindingControllerTests
     [Fact(DisplayName = "DhcpBinding_Add_插入成功")]
     public void Add_InsertsSuccessfully()
     {
-        var controller = new DhcpBindingController();
+        var controller = CreateController();
         var binding = new DhcpBinding
         {
             Mac = "CC:DD:" + DateTime.Now.Millisecond.ToString("X4"),
@@ -38,7 +41,7 @@ public class DhcpBindingControllerTests
     [Fact(DisplayName = "DhcpBinding_Delete_不存在返回NotFound")]
     public void Delete_NotFound()
     {
-        var controller = new DhcpBindingController();
+        var controller = CreateController();
         var result = controller.Delete(99999);
 
         Assert.IsType<NotFoundResult>(result);

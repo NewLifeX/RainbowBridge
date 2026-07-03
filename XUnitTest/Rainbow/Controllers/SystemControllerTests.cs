@@ -8,7 +8,7 @@ namespace XUnitTest.Rainbow.Controllers;
 
 public class SystemControllerTests
 {
-    private static MonitorCollector CreateMonitor() => new();
+    private static MonitorCollector CreateMonitor() => new(AdapterFactory.Create());
     private static IOSAdapter CreateAdapter() => AdapterFactory.Create();
 
     [Fact(DisplayName = "System_GetStats_返回统计信息")]

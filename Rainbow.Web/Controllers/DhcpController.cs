@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using Rainbow.Entity;
+using Rainbow.Services;
 using XCode;
 
 namespace Rainbow.Web.Controllers;
@@ -10,6 +11,12 @@ namespace Rainbow.Web.Controllers;
 [Route("api/dhcp")]
 public class DhcpController : ControllerBase
 {
+    private readonly ShellExecutor _shell;
+
+    /// <summary>构造 DHCP 控制器</summary>
+    /// <param name="shell">Shell 执行器</param>
+    public DhcpController(ShellExecutor shell) => _shell = shell;
+
     /// <summary>获取所有地址池</summary>
     [HttpGet("pool")]
     public ActionResult<IList<DhcpPool>> GetPools([FromQuery] String? iface = null)
@@ -43,6 +50,7 @@ public class DhcpController : ControllerBase
         {
             pool.Insert();
         }
+        TryApplyDnsmasq();
         return Ok(new { success = true });
     }
 
@@ -80,8 +88,24 @@ public class DhcpController : ControllerBase
             Enable = true
         };
         pool.Insert();
+        TryApplyDnsmasq();
 
         return Ok(new { success = true, pool });
+    }
+
+    /// <summary>尝试应用 dnsmasq 配置（最佳努力）</summary>
+    private void TryApplyDnsmasq()
+    {
+        try
+        {
+            var config = DnsmasqManager.LoadConfigFromDatabase();
+            _ = Task.Run(async () =>
+            {
+                var adapter = new DnsmasqAdapter(_shell);
+                await adapter.ApplyConfigAsync(config);
+            });
+        }
+        catch { }
     }
 }
 

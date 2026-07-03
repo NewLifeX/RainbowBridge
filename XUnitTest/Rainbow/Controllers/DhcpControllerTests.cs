@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Rainbow.Entity;
+using Rainbow.Services;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -7,10 +8,12 @@ namespace XUnitTest.Rainbow.Controllers;
 
 public class DhcpControllerTests
 {
+    private static DhcpController CreateController() => new(new ShellExecutor());
+
     [Fact(DisplayName = "Dhcp_GetPools_返回地址池列表")]
     public void GetPools_ReturnsList()
     {
-        var controller = new DhcpController();
+        var controller = CreateController();
         var result = controller.GetPools().Result as OkObjectResult;
 
         Assert.NotNull(result);
@@ -21,7 +24,7 @@ public class DhcpControllerTests
     [Fact(DisplayName = "Dhcp_SavePool_新增成功返回success")]
     public void SavePool_NewInsertsSuccessfully()
     {
-        var controller = new DhcpController();
+        var controller = CreateController();
         var pool = new DhcpPool
         {
             Name = "pool" + DateTime.Now.Millisecond,

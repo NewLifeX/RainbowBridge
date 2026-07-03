@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using Rainbow.Entity;
+using Rainbow.Services;
 
 namespace Rainbow.Web.Controllers;
 
@@ -9,11 +10,23 @@ namespace Rainbow.Web.Controllers;
 [Route("api/dns")]
 public class DnsController : ControllerBase
 {
+    private readonly ShellExecutor _shell;
+
+    /// <summary>构造 DNS 控制器</summary>
+    /// <param name="shell">Shell 执行器</param>
+    public DnsController(ShellExecutor shell) => _shell = shell;
+
     // ── DNS 规则 CRUD ──
 
     [HttpGet("rules")] public ActionResult<IList<DnsRule>> GetRules() => Ok(DnsRule.FindAllWithCache());
 
-    [HttpPost("rules")] public ActionResult AddRule([FromBody] DnsRule rule) { rule.Insert(); return Ok(new { success = true, id = rule.Id }); }
+    [HttpPost("rules")]
+    public ActionResult AddRule([FromBody] DnsRule rule)
+    {
+        rule.Insert();
+        TryApplyDnsmasq();
+        return Ok(new { success = true, id = rule.Id });
+    }
 
     [HttpPut("rules/{id}")]
     public ActionResult UpdateRule(Int32 id, [FromBody] DnsRule rule)
@@ -22,10 +35,19 @@ public class DnsController : ControllerBase
         if (entity == null) return NotFound();
         entity.Domain = rule.Domain; entity.TargetIp = rule.TargetIp; entity.RuleKind = rule.RuleKind; entity.Enable = rule.Enable;
         entity.Update();
+        TryApplyDnsmasq();
         return Ok(new { success = true });
     }
 
-    [HttpDelete("rules/{id}")] public ActionResult DeleteRule(Int32 id) { var r = DnsRule.FindById(id); if (r == null) return NotFound(); r.Delete(); return Ok(new { success = true }); }
+    [HttpDelete("rules/{id}")]
+    public ActionResult DeleteRule(Int32 id)
+    {
+        var r = DnsRule.FindById(id);
+        if (r == null) return NotFound();
+        r.Delete();
+        TryApplyDnsmasq();
+        return Ok(new { success = true });
+    }
 
     // ── 儿童模式 DNS 白名单 ──
 
@@ -49,6 +71,7 @@ public class DnsController : ControllerBase
             rule.Enable = dto.Enable;
             rule.Update();
         }
+        TryApplyDnsmasq();
         return Ok(new { success = true, enabled = dto.Enable, affectedCount = rules.Count });
     }
 
@@ -67,7 +90,24 @@ public class DnsController : ControllerBase
         rule.RuleKind = Rainbow.Entity.Models.RuleKinds.白名单;
         rule.Enable = true;
         rule.Insert();
+        TryApplyDnsmasq();
         return Ok(new { success = true, id = rule.Id });
+    }
+
+    /// <summary>尝试应用 dnsmasq 配置（最佳努力，失败不影响 API 返回）</summary>
+    private void TryApplyDnsmasq()
+    {
+        try
+        {
+            var config = DnsmasqManager.LoadConfigFromDatabase();
+            // 异步触发但不等待，避免阻塞 API 响应
+            _ = Task.Run(async () =>
+            {
+                var adapter = new DnsmasqAdapter(_shell);
+                await adapter.ApplyConfigAsync(config);
+            });
+        }
+        catch { }
     }
 }
 

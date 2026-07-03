@@ -1,66 +1,125 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Threading.Tasks;
-
 namespace Rainbow.Services;
 
-/// <summary>系统监控数据采集器</summary>
+/// <summary>系统监控数据采集器。委托给 IOSAdapter 采集 CPU/内存/运行时间/连接数，委托给 INetworkStatProvider 采集网口流量</summary>
 public class MonitorCollector
 {
+    private readonly IOSAdapter _osAdapter;
+    private INetworkStatProvider? _networkStatProvider;
     private Dictionary<String, NetworkStats> _lastStats = new();
     private DateTime _lastCollectTime = DateTime.MinValue;
 
-    public Double GetCpuUsage()
+    /// <summary>构造监控采集器</summary>
+    /// <param name="osAdapter">操作系统适配器</param>
+    public MonitorCollector(IOSAdapter osAdapter)
     {
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return 0;
-        try { var lines = File.ReadAllLines("/proc/stat"); foreach (var line in lines) { if (!line.StartsWith("cpu ")) continue; var parts = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); if (parts.Length < 8) return 0; var total = Double.Parse(parts[1]) + Double.Parse(parts[2]) + Double.Parse(parts[3]) + Double.Parse(parts[4]) + (parts.Length > 5 ? Double.Parse(parts[5]) : 0) + (parts.Length > 6 ? Double.Parse(parts[6]) : 0) + (parts.Length > 7 ? Double.Parse(parts[7]) : 0) + (parts.Length > 8 ? Double.Parse(parts[8]) : 0); var used = total - Double.Parse(parts[4]); if (total > 0) return Math.Round(used / total * 100, 1); } } catch { }
-        return 0;
+        _osAdapter = osAdapter ?? throw new ArgumentNullException(nameof(osAdapter));
     }
 
-    public Double GetMemoryUsage()
-    {
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return 0;
-        try { var lines = File.ReadAllLines("/proc/meminfo"); Int64 total = 0, available = 0; foreach (var line in lines) { if (line.StartsWith("MemTotal:")) total = ParseKB(line); else if (line.StartsWith("MemAvailable:")) available = ParseKB(line); } if (total > 0) return Math.Round((1 - (Double)available / total) * 100, 1); } catch { }
-        return 0;
-    }
+    /// <summary>注入网口流量统计提供者（可选，Linux 下由 DebianAdapter 提供）</summary>
+    public void SetNetworkStatProvider(INetworkStatProvider provider) => _networkStatProvider = provider;
 
-    public Double GetDiskUsage()
-    {
-        try { var drives = DriveInfo.GetDrives(); var root = drives.FirstOrDefault(d => d.IsReady && d.Name == "/") ?? drives.FirstOrDefault(d => d.IsReady && d.Name == "C:\\"); if (root != null && root.TotalSize > 0) return Math.Round((1 - (Double)root.AvailableFreeSpace / root.TotalSize) * 100, 1); } catch { }
-        return 0;
-    }
+    /// <summary>获取 CPU 使用率（委托给 IOSAdapter）</summary>
+    public Double GetCpuUsage() => _osAdapter.GetCpuUsage();
 
-    public SystemInfo GetSystemInfo() => new() { CpuUsage = GetCpuUsage(), UptimeSeconds = GetUptimeSeconds(), ConnectionCount = GetConnectionCount() };
+    /// <summary>获取内存使用率（委托给 IOSAdapter）</summary>
+    public Double GetMemoryUsage() => _osAdapter.GetMemoryUsage();
 
-    public Int64 GetUptimeSeconds()
-    {
-        try { if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) { var text = File.ReadAllText("/proc/uptime"); var idx = text.IndexOf(' '); if (idx > 0) return (Int64)Double.Parse(text.Substring(0, idx)); } } catch { }
-        return NewLife.Runtime.TickCount64 / 1000;
-    }
+    /// <summary>获取磁盘使用率（委托给 IOSAdapter）</summary>
+    public Double GetDiskUsage() => _osAdapter.GetDiskUsage();
 
-    public Int32 GetConnectionCount()
-    {
-        try { if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) { var path = "/proc/sys/net/netfilter/nf_conntrack_count"; if (File.Exists(path) && Int32.TryParse(File.ReadAllText(path).Trim(), out var c)) return c; } } catch { }
-        return 0;
-    }
+    /// <summary>获取系统信息（委托给 IOSAdapter）</summary>
+    public SystemInfo GetSystemInfo() => _osAdapter.GetSystemInfo();
 
+    /// <summary>获取系统运行时间（委托给 IOSAdapter）</summary>
+    public Int64 GetUptimeSeconds() => _osAdapter.GetUptimeSeconds();
+
+    /// <summary>获取网络连接数（委托给 IOSAdapter）</summary>
+    public Int32 GetConnectionCount() => _osAdapter.GetConnectionCount();
+
+    /// <summary>获取网口流量统计。优先委托给 INetworkStatProvider，不可用时回退读取 /proc/net/dev</summary>
     public async Task<List<NetworkStats>> GetNetworkStatsAsync()
     {
-        var result = new List<NetworkStats>();
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return result;
-        try
+        if (_networkStatProvider != null)
         {
-            var lines = await Task.Run(() => File.ReadAllLines("/proc/net/dev"));
-            var now = DateTime.Now; var elapsed = _lastCollectTime != DateTime.MinValue ? (now - _lastCollectTime).TotalSeconds : 1;
-            for (var i = 2; i < lines.Length; i++) { var line = lines[i].Trim(); var idx = line.IndexOf(':'); if (idx < 0) continue; var ifName = line.Substring(0, idx).Trim(); var parts = line.Substring(idx + 1).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); if (parts.Length < 10) continue; var stats = new NetworkStats { InterfaceName = ifName, RxBytes = Int64.Parse(parts[0]), TxBytes = Int64.Parse(parts[8]) }; if (_lastStats.TryGetValue(ifName, out var last)) { stats.RxSpeed = (Int64)((stats.RxBytes - last.RxBytes) / elapsed); stats.TxSpeed = (Int64)((stats.TxBytes - last.TxBytes) / elapsed); } result.Add(stats); _lastStats[ifName] = stats; }
-            _lastCollectTime = now;
+            var stats = await _networkStatProvider.GetInterfaceStatsAsync();
+            return ConvertToNetworkStats(stats);
         }
-        catch { }
+
+        // 回退：直接读取 /proc/net/dev（仅 Linux）
+        return await GetNetworkStatsFromProcAsync();
+    }
+
+    private List<NetworkStats> ConvertToNetworkStats(List<InterfaceStatData> stats)
+    {
+        var result = new List<NetworkStats>();
+        var now = DateTime.Now;
+        var elapsed = _lastCollectTime != DateTime.MinValue ? (now - _lastCollectTime).TotalSeconds : 1;
+
+        foreach (var s in stats)
+        {
+            var ns = new NetworkStats
+            {
+                InterfaceName = s.Name,
+                RxBytes = s.RxBytes,
+                TxBytes = s.TxBytes,
+            };
+
+            if (_lastStats.TryGetValue(s.Name, out var last))
+            {
+                ns.RxSpeed = (Int64)((ns.RxBytes - last.RxBytes) / elapsed);
+                ns.TxSpeed = (Int64)((ns.TxBytes - last.TxBytes) / elapsed);
+            }
+
+            result.Add(ns);
+            _lastStats[s.Name] = ns;
+        }
+
+        _lastCollectTime = now;
         return result;
     }
 
-    private static Int64 ParseKB(String line) { var idx = line.IndexOf(':'); if (idx < 0) return 0; var val = line.Substring(idx + 1).Replace("kB", "").Trim(); return Int64.TryParse(val, out var kb) ? kb : 0; }
+    private async Task<List<NetworkStats>> GetNetworkStatsFromProcAsync()
+    {
+        var result = new List<NetworkStats>();
+        if (!OperatingSystem.IsLinux()) return result;
+
+        try
+        {
+            var lines = await Task.Run(() => File.ReadAllLines("/proc/net/dev"));
+            var now = DateTime.Now;
+            var elapsed = _lastCollectTime != DateTime.MinValue ? (now - _lastCollectTime).TotalSeconds : 1;
+
+            for (var i = 2; i < lines.Length; i++)
+            {
+                var line = lines[i].Trim();
+                var idx = line.IndexOf(':');
+                if (idx < 0) continue;
+
+                var ifName = line.Substring(0, idx).Trim();
+                var parts = line.Substring(idx + 1).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 10) continue;
+
+                var stats = new NetworkStats
+                {
+                    InterfaceName = ifName,
+                    RxBytes = Int64.Parse(parts[0]),
+                    TxBytes = Int64.Parse(parts[8]),
+                };
+
+                if (_lastStats.TryGetValue(ifName, out var last))
+                {
+                    stats.RxSpeed = (Int64)((stats.RxBytes - last.RxBytes) / elapsed);
+                    stats.TxSpeed = (Int64)((stats.TxBytes - last.TxBytes) / elapsed);
+                }
+
+                result.Add(stats);
+                _lastStats[ifName] = stats;
+            }
+
+            _lastCollectTime = now;
+        }
+        catch { }
+
+        return result;
+    }
 }
