@@ -72,6 +72,14 @@ public partial class DeviceGroup
     [BindColumn("Sort", "排序。同级内排序", "")]
     public Int32 Sort { get => _Sort; set { if (OnPropertyChanging("Sort", value)) { _Sort = value; OnPropertyChanged("Sort"); } } }
 
+    private Int32 _ProfileId;
+    /// <summary>DHCP模板。关联DhcpOptionProfile</summary>
+    [DisplayName("DHCP模板")]
+    [Description("DHCP模板。关联DhcpOptionProfile")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("ProfileId", "DHCP模板。关联DhcpOptionProfile", "")]
+    public Int32 ProfileId { get => _ProfileId; set { if (OnPropertyChanging("ProfileId", value)) { _ProfileId = value; OnPropertyChanged("ProfileId"); } } }
+
     private Boolean _Enable;
     /// <summary>启用</summary>
     [DisplayName("启用")]
@@ -158,6 +166,7 @@ public partial class DeviceGroup
             "Icon" => _Icon,
             "ParentId" => _ParentId,
             "Sort" => _Sort,
+            "ProfileId" => _ProfileId,
             "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateIp" => _CreateIp,
@@ -178,6 +187,7 @@ public partial class DeviceGroup
                 case "Icon": _Icon = Convert.ToString(value); break;
                 case "ParentId": _ParentId = value.ToInt(); break;
                 case "Sort": _Sort = value.ToInt(); break;
+                case "ProfileId": _ProfileId = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateIp": _CreateIp = Convert.ToString(value); break;
@@ -193,6 +203,14 @@ public partial class DeviceGroup
     #endregion
 
     #region 关联映射
+    /// <summary>DHCP模板</summary>
+    [XmlIgnore, IgnoreDataMember, ScriptIgnore]
+    public DhcpOptionProfile? Profile => Extends.Get(nameof(Profile), k => DhcpOptionProfile.FindById(ProfileId));
+
+    /// <summary>DHCP模板</summary>
+    [Map(nameof(ProfileId), typeof(DhcpOptionProfile), "Id")]
+    public String? ProfileName => Profile?.Name;
+
     #endregion
 
     #region 扩展查询
@@ -248,18 +266,20 @@ public partial class DeviceGroup
     /// <summary>高级查询</summary>
     /// <param name="parentId">父级。0=顶级</param>
     /// <param name="sort">排序。同级内排序</param>
+    /// <param name="profileId">DHCP模板。关联DhcpOptionProfile</param>
     /// <param name="enable">启用</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<DeviceGroup> Search(Int32 parentId, Int32 sort, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<DeviceGroup> Search(Int32 parentId, Int32 sort, Int32 profileId, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (parentId >= 0) exp &= _.ParentId == parentId;
         if (sort >= 0) exp &= _.Sort == sort;
+        if (profileId >= 0) exp &= _.ProfileId == profileId;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -289,6 +309,9 @@ public partial class DeviceGroup
 
         /// <summary>排序。同级内排序</summary>
         public static readonly Field Sort = FindByName("Sort");
+
+        /// <summary>DHCP模板。关联DhcpOptionProfile</summary>
+        public static readonly Field ProfileId = FindByName("ProfileId");
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
@@ -337,6 +360,9 @@ public partial class DeviceGroup
 
         /// <summary>排序。同级内排序</summary>
         public const String Sort = "Sort";
+
+        /// <summary>DHCP模板。关联DhcpOptionProfile</summary>
+        public const String ProfileId = "ProfileId";
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";

@@ -56,11 +56,12 @@ public class DeviceGroupController : EntityController<DeviceGroup>
     {
         var parentId = p["parentId"].ToInt(-1);
         var sort = p["sort"].ToInt(-1);
+        var profileId = p["profileId"].ToInt(-1);
         var enable = p["enable"]?.ToBoolean();
 
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();
 
-        return DeviceGroup.Search(parentId, sort, enable, start, end, p["Q"], p);
+        return DeviceGroup.Search(parentId, sort, profileId, enable, start, end, p["Q"], p);
     }
 }

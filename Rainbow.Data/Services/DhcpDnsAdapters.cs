@@ -3,50 +3,134 @@ using NewLife.Collections;
 
 namespace Rainbow.Services;
 
-/// <summary>DHCP/DNS 服务适配器接口。支持 dnsmasq/systemd-networkd/bind9</summary>
+/// <summary>DHCP/DNS 服务适配器接口。支持 dnsmasq/systemd-networkd/bind9 等多种后端</summary>
+/// <remarks>
+/// 当前主力实现为 DnsmasqAdapter（Linux），通过 dnsmasq 提供 DHCP + DNS 服务。
+/// Windows 平台通过 WindowsDhcpDnsAdapter（PowerShell + netsh）实现。
+/// macOS 平台通过 MacDhcpDnsAdapter（bootpd + networksetup）实现。
+/// 
+/// 自研服务器预期行为：未来可基于此接口实现纯 .NET DHCP/DNS 服务器（P3），
+/// 届时所有平台统一为自研服务器，摆脱对 dnsmasq/Windows DHCP Server/macOS bootpd 的外部依赖。
+/// 自研服务器需实现全部接口方法，确保 Rainbow 上层逻辑零修改。
+/// </remarks>
 public interface IDhcpDnsAdapter
 {
-    /// <summary>适配器名称</summary>
+    /// <summary>适配器名称，用于日志标识</summary>
+    /// <remarks>dnsmasq 返回 "dnsmasq"；Windows 返回 "windows-dhcp"；macOS 返回 "macos-dhcp"</remarks>
     String Name { get; }
 
-    /// <summary>重启服务</summary>
+    /// <summary>重启 DHCP/DNS 服务进程</summary>
+    /// <remarks>
+    /// dnsmasq 实现：systemctl restart dnsmasq（Linux）
+    /// Windows 实现：Restart-Service Dhcp + Restart-Service Dnscache
+    /// macOS 实现：launchctl unload/load bootps.plist
+    /// 自研服务器：重启内部 UDP 监听服务，无需外部进程管理
+    /// </remarks>
+    /// <returns>是否成功</returns>
     Task<Boolean> RestartAsync();
 
-    /// <summary>获取服务状态</summary>
+    /// <summary>获取服务进程当前运行状态</summary>
+    /// <remarks>
+    /// dnsmasq 实现：systemctl status dnsmasq 返回状态文本
+    /// Windows 实现：Get-Service Dhcp,Dnscache 返回状态
+    /// macOS 实现：launchctl list | grep bootp
+    /// 自研服务器：返回 "running" / "stopped" 字符串
+    /// </remarks>
+    /// <returns>状态文本，空字符串表示无法获取</returns>
     Task<String> GetStatusAsync();
 
-    /// <summary>获取配置文件路径</summary>
+    /// <summary>获取主配置文件路径</summary>
+    /// <remarks>
+    /// dnsmasq 返回 "/etc/dnsmasq.conf"；Windows 返回空（无标准配置）→ 自研服务器返回独立配置文件路径
+    /// </remarks>
     String ConfigPath { get; }
 
-    /// <summary>获取 Rainbow 自定义配置路径</summary>
+    /// <summary>获取 Rainbow 自定义配置片段路径</summary>
+    /// <remarks>
+    /// dnsmasq 返回 "/etc/dnsmasq.d/rainbow.conf"；Windows/macOS 返回空（直接调用系统 API 配置）
+    /// 自研服务器：返回自研 DNS/DHCP 的配置文件路径，用于备份和回滚
+    /// </remarks>
     String RainbowConfigPath { get; }
 
-    /// <summary>读取配置</summary>
+    /// <summary>读取当前配置文件内容</summary>
+    /// <remarks>
+    /// dnsmasq 实现：cat /etc/dnsmasq.conf 读取完整配置
+    /// Windows：返回空（配置通过 DHCP MMC/PowerShell 管理，无单体配置文件）
+    /// 自研服务器：返回序列化的完整配置 JSON/YAML
+    /// </remarks>
+    /// <returns>配置文件文本内容，空字符串表示不支持直接读取</returns>
     Task<String> ReadConfigAsync();
 
-    /// <summary>应用配置并重载服务</summary>
-    /// <param name="config">结构化配置对象</param>
+    /// <summary>应用结构化配置并重载服务。从 DhcpDnsConfig 生成配置文本，写入 RainbowConfigPath，重载服务</summary>
+    /// <remarks>
+    /// dnsmasq 实现：
+    /// 1. 从 DhcpDnsConfig 生成 dnsmasq 格式配置（GenerateConfig 方法）
+    /// 2. 通过临时文件 + cp 写入 /etc/dnsmasq.d/rainbow.conf
+    /// 3. systemctl reload dnsmasq（失败回退 kill -HUP）
+    /// 4. 重载失败时自动回滚旧配置
+    /// 
+    /// Windows 实现：通过 PowerShell Add-DhcpServerv4Scope / Set-DhcpServerv4OptionValue 直接配置 DHCP 服务器
+    /// macOS 实现：bootpd 配置复杂，暂不支持全量同步
+    /// 
+    /// 自研服务器：解析 DhcpDnsConfig，更新内部数据结构，重启 DNS/DHCP 监听
+    /// </remarks>
+    /// <param name="config">结构化配置对象（地址池、绑定、DNS 规则、黑名单等）</param>
     /// <returns>是否成功</returns>
     Task<Boolean> ApplyConfigAsync(DhcpDnsConfig config);
 
     /// <summary>获取当前 DHCP 租约列表</summary>
+    /// <remarks>
+    /// dnsmasq 实现：解析 /var/lib/misc/dnsmasq.leases 文件
+    /// 格式："<expiry> <mac> <ip> <hostname> <client-id>"
+    /// 
+    /// Windows 实现：Get-DhcpServerv4Lease PowerShell cmdlet
+    /// macOS 实现：arp -a 解析 ARP 表近似
+    /// 
+    /// 自研服务器：从内部租约数据库中查询活跃租约，返回 DhcpLeaseInfo 列表
+    /// </remarks>
     /// <returns>租约信息列表</returns>
     Task<List<DhcpLeaseInfo>> GetLeasesAsync();
 
-    /// <summary>添加静态 DHCP 绑定</summary>
-    /// <param name="mac">MAC 地址</param>
+    /// <summary>添加静态 DHCP 绑定（MAC → 固定 IP）</summary>
+    /// <remarks>
+    /// dnsmasq 实现：通过 DnsmasqManager 统一管理配置生成，此处为单条命令占位
+    /// Windows 实现：Add-DhcpServerv4Reservation PowerShell cmdlet
+    /// macOS 实现：bootpd 不支持静态绑定，返回 false
+    /// 
+    /// 自研服务器：在内部租约数据库中添加永久租约记录
+    /// </remarks>
+    /// <param name="mac">MAC 地址（格式 AA:BB:CC:DD:EE:FF）</param>
     /// <param name="ip">IP 地址</param>
     /// <param name="hostname">主机名（可选）</param>
     /// <returns>是否成功</returns>
     Task<Boolean> AddStaticLeaseAsync(String mac, String ip, String? hostname = null);
 
     /// <summary>删除静态 DHCP 绑定</summary>
+    /// <remarks>
+    /// dnsmasq 实现：先尝试 dhcp_release 命令释放，失败则 pkill 匹配进程
+    /// Windows 实现：Remove-DhcpServerv4Reservation PowerShell cmdlet
+    /// macOS 实现：不支持，返回 false
+    /// 
+    /// 自研服务器：从内部租约数据库中删除对应永久租约
+    /// </remarks>
     /// <param name="mac">MAC 地址</param>
     /// <returns>是否成功</returns>
     Task<Boolean> RemoveStaticLeaseAsync(String mac);
 
-    /// <summary>获取 DNS 统计信息</summary>
-    /// <returns>DNS 统计</returns>
+    /// <summary>获取 DNS 统计信息（总查询数、拦截数、缓存命中率）</summary>
+    /// <remarks>
+    /// dnsmasq 实现：通过 wc -l /var/log/dnsmasq.log 估算总查询数，
+    /// grep "blocked\|config error" 统计拦截数，grep "cached" 统计缓存命中。
+    /// 注意：此为近似统计，非精确计数。
+    /// 
+    /// Windows 实现：Get-DnsServerStatistics 获取 TotalQueryReceived/CacheHit
+    /// （需安装 DNS Server 角色）
+    /// 
+    /// macOS 实现：无 DNS 服务器统计能力，返回全零 DnsStats
+    /// 
+    /// 自研服务器：从内部查询计数器精确返回统计数据
+    /// </remarks>
+    /// <returns>DNS 统计信息对象</returns>
     Task<DnsStats> GetStatsAsync();
 }
 

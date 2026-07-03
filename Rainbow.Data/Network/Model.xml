@@ -168,6 +168,7 @@
         <Column Name="Icon" DataType="String" Length="200" Description="图标" />
         <Column Name="ParentId" DataType="Int32" Description="父级。0=顶级" />
         <Column Name="Sort" DataType="Int32" Description="排序。同级内排序" />
+        <Column Name="ProfileId" DataType="Int32" Map="DhcpOptionProfile@Id@Name" Description="DHCP模板。关联DhcpOptionProfile" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
         <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
@@ -278,6 +279,58 @@
       <Indexes>
         <Index Columns="Kind,Enable" />
         <Index Columns="ExtPort,IntPort" />
+        <Index Columns="UpdateTime" />
+      </Indexes>
+    </Table>
+    <Table Name="DhcpOptionProfile" Description="DHCP选项模板。定义DHCP选项集合，可被DeviceGroup引用">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Name" DataType="String" Master="True" Description="名称" />
+        <Column Name="Description" DataType="String" Length="200" Description="描述" />
+        <Column Name="Gateway" DataType="String" Length="45" Description="网关。DHCP Option 3" />
+        <Column Name="DnsServers" DataType="String" Length="500" Description="DNS服务器。DHCP Option 6，逗号分隔" />
+        <Column Name="DomainName" DataType="String" Length="200" Description="域名。DHCP Option 15" />
+        <Column Name="NtpServer" DataType="String" Length="200" Description="NTP服务器。DHCP Option 42" />
+        <Column Name="LeaseTime" DataType="Int32" Description="租约时间。秒，默认86400" />
+        <Column Name="TftpServer" DataType="String" Length="200" Description="TFTP服务器。DHCP Option 66" />
+        <Column Name="BootFile" DataType="String" Length="200" Description="启动文件。DHCP Option 67" />
+        <Column Name="Enable" DataType="Boolean" Description="启用" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="Name" Unique="True" />
+        <Index Columns="UpdateTime" />
+      </Indexes>
+    </Table>
+    <Table Name="DhcpLease" Description="DHCP租约。设备DHCP租约持久化记录">
+      <Columns>
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
+        <Column Name="Mac" DataType="String" Master="True" Length="17" Description="MAC地址" />
+        <Column Name="IP" DataType="String" Length="45" Description="IP地址" />
+        <Column Name="HostName" DataType="String" Length="100" Description="主机名" />
+        <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备" />
+        <Column Name="Interface" DataType="String" Length="20" Description="接口。DHCP请求接口" />
+        <Column Name="ExpiryTime" DataType="DateTime" Description="到期时间" />
+        <Column Name="IsOnline" DataType="Boolean" Description="是否在线" />
+        <Column Name="LeaseType" DataType="Int32" Description="租约类型。0动态/1静态" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="Mac,IP" />
+        <Index Columns="MAC" />
+        <Index Columns="ExpiryTime,IsOnline" />
         <Index Columns="UpdateTime" />
       </Indexes>
     </Table>

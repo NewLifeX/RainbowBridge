@@ -169,6 +169,36 @@ public class DnsmasqManager
             XTrace.WriteException(ex);
         }
 
+        // 设备分组 DHCP 模板：从 DeviceGroup.ProfileId 加载 DhcpOptionProfile
+        try
+        {
+            var groups = DeviceGroup.FindAll(DeviceGroup._.Enable == true);
+            foreach (var group in groups)
+            {
+                if (group.ProfileId <= 0) continue;
+
+                var profile = DhcpOptionProfile.FindById(group.ProfileId);
+                if (profile == null || !profile.Enable) continue;
+
+                // 将分组的 DHCP 选项设置到配置中
+                // 如果池级别没有设置网关/DNS，使用模板中的值
+                if (!String.IsNullOrEmpty(profile.Gateway) && config.Pools.All(p => String.IsNullOrEmpty(p.Gateway)))
+                {
+                    foreach (var pool in config.Pools)
+                        pool.Gateway = profile.Gateway;
+                }
+                if (!String.IsNullOrEmpty(profile.DnsServers) && config.Pools.All(p => String.IsNullOrEmpty(p.DnsServers)))
+                {
+                    foreach (var pool in config.Pools)
+                        pool.DnsServers = profile.DnsServers;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+
         return config;
     }
 
