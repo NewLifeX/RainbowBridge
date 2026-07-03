@@ -133,13 +133,15 @@ if (app.Environment.IsDevelopment())
 if (Environment.GetEnvironmentVariable("__ASPNETCORE_BROWSER_TOOLS") is null)
     app.UseResponseCompression();
 
-// 使用魔方（认证/授权/菜单/权限中间件）
-app.UseCube(app.Environment);
-
+// 路由中间件：UseRouting + UseAuthorization 必须在 UseEndpoints 之前
+app.UseRouting();
 app.UseAuthorization();
 
-// 路由：Cube 控制器 + API 控制器
-app.MapDefaultControllerRoute();
+// 使用魔方（认证/授权/菜单/权限中间件）
+// UseCube 内部 UseRouter 检测到 __EndpointRouteBuilder 已存在时跳过 UseEndpoints
+app.UseCube(app.Environment);
+
+// API 控制器路由（Cube 已注册区域路由）
 app.MapControllers();
 
 // Scalar 交互式 API 文档（开发环境）
