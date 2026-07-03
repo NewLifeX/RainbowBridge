@@ -145,6 +145,36 @@ export interface UserProfile {
 
 export function fetchUserProfile() { return get<UserProfile>('/user/profile') }
 
+// ── 在线升级 ──
+
+export interface UpgradeStatus {
+  currentVersion: string
+  latestVersion: string | null
+  server: string
+  channel: string
+  lastCheck: string
+  status: string
+}
+
+export interface UpgradeCheckResult {
+  hasUpdate: boolean
+  currentVersion: string
+  latestVersion: string | null
+  updateTime: string
+  fileName: string | null
+  fileUrl: string | null
+}
+
+export interface UpgradeInstallResult {
+  success: boolean
+  message: string
+  needRestart: boolean
+}
+
+export function getUpgradeStatus() { return get<UpgradeStatus>('/upgrade/status') }
+export function checkUpgrade() { return post<UpgradeCheckResult>('/upgrade/check') }
+export function installUpgrade() { return post<UpgradeInstallResult>('/upgrade/install') }
+
 // ── 用户管理 (Member) ──
 
 export interface Member { id: number; name: string; displayName: string; mobile: string; role: string; monthlyQuota: number; enable: boolean; deviceCount?: number }

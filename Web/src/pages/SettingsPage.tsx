@@ -4,11 +4,11 @@ import { Button } from '@/components/atoms'
 import { Icon } from '@/components/common/Icon'
 import { ScrollArea } from '@/components/common/ScrollArea'
 import { useSettingsStore, type ThemeMode } from '@/stores/settingsStore'
-import { getSystemInfo, logout, type SystemInfo } from '@/lib/api'
+import { getSystemInfo, logout, type SystemInfo, getUpgradeStatus, checkUpgrade, installUpgrade, type UpgradeStatus } from '@/lib/api'
 import { useAuth } from '@/App'
 import { showToast } from '@/stores/toastStore'
 
-type SettingsTab = 'general' | 'appearance' | 'diagnostics' | 'about'
+type SettingsTab = 'general' | 'appearance' | 'diagnostics' | 'upgrade' | 'about'
 
 interface TabItem {
   id: SettingsTab
@@ -20,6 +20,7 @@ const tabs: TabItem[] = [
   { id: 'general', icon: 'tune', label: '常规' },
   { id: 'appearance', icon: 'palette', label: '外观' },
   { id: 'diagnostics', icon: 'network_check', label: '诊断' },
+  { id: 'upgrade', icon: 'system_update', label: '升级' },
   { id: 'about', icon: 'info', label: '关于' },
 ]
 
@@ -72,6 +73,9 @@ export function SettingsPage() {
         )}
         {activeTab === 'diagnostics' && (
           <DiagnosticsSection />
+        )}
+        {activeTab === 'upgrade' && (
+          <UpgradeSection />
         )}
         {activeTab === 'about' && (
           <AboutSection info={info} />
@@ -354,6 +358,120 @@ function InfoItem({ icon, label, value }: { icon: string; label: string; value: 
       <span className="text-sm text-[var(--color-text-primary)] break-all">
         {value || <span className="text-[var(--color-text-muted)]">—</span>}
       </span>
+    </div>
+  )
+}
+
+// ── 在线升级 ──
+
+function UpgradeSection() {
+  const [status, setStatus] = useState<UpgradeStatus | null>(null)
+  const [checking, setChecking] = useState(false)
+  const [installing, setInstalling] = useState(false)
+  const [checkResult, setCheckResult] = useState<{ hasUpdate: boolean; latestVersion?: string | null; fileName?: string | null } | null>(null)
+
+  useEffect(() => {
+    getUpgradeStatus().then(setStatus).catch(() => {})
+  }, [])
+
+  const handleCheck = async () => {
+    setChecking(true)
+    setCheckResult(null)
+    try {
+      const result = await checkUpgrade()
+      setCheckResult({ hasUpdate: result.hasUpdate, latestVersion: result.latestVersion, fileName: result.fileName })
+      if (result.hasUpdate) {
+        showToast('success', `发现新版本 ${result.latestVersion}`)
+      } else {
+        showToast('info', '已是最新版本')
+      }
+      // 刷新状态
+      getUpgradeStatus().then(setStatus).catch(() => {})
+    } catch {
+      showToast('error', '检查更新失败')
+    }
+    setChecking(false)
+  }
+
+  const handleInstall = async () => {
+    setInstalling(true)
+    try {
+      const result = await installUpgrade()
+      if (result.success) {
+        showToast('success', result.message)
+        if (result.needRestart) {
+          setTimeout(() => {
+            showToast('info', '服务正在重启，页面即将刷新...')
+            // 轮询等待服务恢复
+            let retries = 0
+            const poll = setInterval(async () => {
+              try {
+                await getUpgradeStatus()
+                clearInterval(poll)
+                window.location.reload()
+              } catch {
+                retries++
+                if (retries > 30) {
+                  clearInterval(poll)
+                  showToast('error', '服务重启超时，请手动刷新页面')
+                }
+              }
+            }, 2000)
+          }, 3000)
+        }
+      } else {
+        showToast('error', result.message || '安装失败')
+      }
+    } catch {
+      showToast('error', '安装更新失败')
+    }
+    setInstalling(false)
+  }
+
+  return (
+    <div>
+      <SectionHeader icon="system_update" label="在线升级" color="brand" />
+
+      {/* 当前版本信息 */}
+      <div className="rounded-xl border border-[var(--color-border-subtle)] divide-y divide-[var(--color-border-subtle)] overflow-hidden mb-6">
+        <InfoItem icon="info" label="当前版本" value={status?.currentVersion || '—'} />
+        <InfoItem icon="new_releases" label="最新版本" value={status?.latestVersion || '—'} />
+        <InfoItem icon="cloud" label="更新服务器" value={status?.server || '—'} />
+        <InfoItem icon="update" label="最后检查" value={status?.lastCheck ? new Date(status.lastCheck).toLocaleString() : '从未检查'} />
+      </div>
+
+      {/* 操作按钮 */}
+      <div className="space-y-3">
+        <SettingsRow
+          label="检查更新"
+          desc="从更新服务器检测是否有新版本可用"
+          action={
+            <Button variant="secondary" size="sm" onClick={handleCheck} disabled={checking || installing}>
+              {checking ? '检查中...' : '检查更新'}
+            </Button>
+          }
+        />
+
+        {checkResult?.hasUpdate && (
+          <div className="p-4 rounded-xl bg-[var(--color-brand-50)] dark:bg-[var(--color-brand-900)]/20 border border-[var(--color-brand-200)] dark:border-[var(--color-brand-800)]">
+            <div className="flex items-center gap-2 mb-2">
+              <Icon name="new_releases" size="base" className="text-[var(--color-brand-500)]" />
+              <span className="text-sm font-semibold text-[var(--color-brand-600)] dark:text-[var(--color-brand-300)]">
+                发现新版本 {checkResult.latestVersion}
+              </span>
+            </div>
+            {checkResult.fileName && (
+              <p className="text-xs text-[var(--color-text-tertiary)] mb-3">安装包: {checkResult.fileName}</p>
+            )}
+            <Button variant="primary" size="sm" onClick={handleInstall} disabled={installing}>
+              {installing ? '安装中...' : '立即安装更新'}
+            </Button>
+            <p className="text-xs text-[var(--color-text-muted)] mt-2">
+              安装完成后服务将自动重启，StarAgent 守护进程会自动拉起重启
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
