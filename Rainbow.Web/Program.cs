@@ -40,18 +40,24 @@ services.AddSingleton<DeviceHistoryTracker>();
 services.AddSingleton<MemberQuotaService>();
 services.AddSingleton<UpgradeService>();
 
-// DHCP/DNS 适配器（Linux 默认 dnsmasq）
+// DHCP/DNS 适配器（按平台注册）
 services.AddSingleton<IDhcpDnsAdapter>(sp =>
 {
-    var shell = sp.GetRequiredService<ShellExecutor>();
     if (OperatingSystem.IsLinux())
+    {
+        var shell = sp.GetRequiredService<ShellExecutor>();
         return new DnsmasqAdapter(shell);
-    // Windows/macOS 暂用桩适配器
-    return new DnsmasqAdapter(shell);
+    }
+    if (OperatingSystem.IsWindows())
+        return new WindowsDhcpDnsAdapter();
+    return new DnsmasqAdapter(sp.GetRequiredService<ShellExecutor>());
 });
 
 // Dnsmasq 配置管理器（单例）
 services.AddSingleton<DnsmasqManager>();
+
+// DNS 日志解析器（单例，定时更新黑名单命中统计）
+services.AddSingleton<DnsLogParser>();
 
 // 网络管理接口（按平台注册具体实现）
 services.AddSingleton<INetworkInterfaceManager>(sp =>
@@ -117,6 +123,7 @@ app.Services.GetRequiredService<StatCollector>().Start();
 app.Services.GetRequiredService<StatAggregator>().Start();
 app.Services.GetRequiredService<DeviceHistoryTracker>().Start();
 app.Services.GetRequiredService<MemberQuotaService>().Start();
+app.Services.GetRequiredService<DnsLogParser>().Start();
 
 app.UseCors("DevCors");
 
