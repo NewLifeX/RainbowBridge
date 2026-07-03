@@ -33,6 +33,7 @@ services.AddSingleton<StatCollector>();
 services.AddSingleton<StatAggregator>();
 services.AddSingleton<DeviceHistoryTracker>();
 services.AddSingleton<MemberQuotaService>();
+services.AddSingleton<UpgradeService>();
 
 // 跨平台适配器
 services.AddSingleton<IOSAdapter>(_ => AdapterFactory.Create());
