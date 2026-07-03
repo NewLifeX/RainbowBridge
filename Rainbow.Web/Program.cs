@@ -53,8 +53,13 @@ services.AddSingleton<IDhcpDnsAdapter>(sp =>
 // Dnsmasq 配置管理器（单例）
 services.AddSingleton<DnsmasqManager>();
 
-// 网络管理接口（暂用桩实现，后续各平台完善）
-services.AddSingleton<INetworkInterfaceManager, StubNetworkInterfaceManager>();
+// 网络管理接口（按平台注册具体实现）
+services.AddSingleton<INetworkInterfaceManager>(sp =>
+{
+    if (OperatingSystem.IsWindows())
+        return new WindowsNetworkInterfaceManager();
+    return new StubNetworkInterfaceManager();
+});
 services.AddSingleton<INetworkRouteManager, StubNetworkRouteManager>();
 services.AddSingleton<INetworkStatProvider, StubNetworkStatProvider>();
 
