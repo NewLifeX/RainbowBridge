@@ -9,7 +9,13 @@ namespace XUnitTest.Rainbow.Controllers;
 
 public class DnsControllerTests
 {
-    private static DnsController CreateController() => new(new ShellExecutor());
+    private static DnsController CreateController()
+    {
+        var shell = new ShellExecutor();
+        var adapter = new DnsmasqAdapter(shell);
+        var manager = new DnsmasqManager(shell, adapter);
+        return new DnsController(manager);
+    }
 
     [Fact(DisplayName = "Dns_GetRules_返回规则列表")]
     public void GetRules_ReturnsList()

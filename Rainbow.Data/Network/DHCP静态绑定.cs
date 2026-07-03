@@ -56,6 +56,14 @@ public partial class DhcpBinding
     [BindColumn("HostName", "主机名", "")]
     public String? HostName { get => _HostName; set { if (OnPropertyChanging("HostName", value)) { _HostName = value; OnPropertyChanged("HostName"); } } }
 
+    private Int32 _AuthStatus;
+    /// <summary>授权状态。0已授权/1待审核/2已拉黑/3访客</summary>
+    [DisplayName("授权状态")]
+    [Description("授权状态。0已授权/1待审核/2已拉黑/3访客")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("AuthStatus", "授权状态。0已授权/1待审核/2已拉黑/3访客", "")]
+    public Int32 AuthStatus { get => _AuthStatus; set { if (OnPropertyChanging("AuthStatus", value)) { _AuthStatus = value; OnPropertyChanged("AuthStatus"); } } }
+
     private Int32 _DeviceId;
     /// <summary>关联设备</summary>
     [DisplayName("关联设备")]
@@ -148,6 +156,7 @@ public partial class DhcpBinding
             "Mac" => _Mac,
             "IP" => _IP,
             "HostName" => _HostName,
+            "AuthStatus" => _AuthStatus,
             "DeviceId" => _DeviceId,
             "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
@@ -167,6 +176,7 @@ public partial class DhcpBinding
                 case "Mac": _Mac = Convert.ToString(value); break;
                 case "IP": _IP = Convert.ToString(value); break;
                 case "HostName": _HostName = Convert.ToString(value); break;
+                case "AuthStatus": _AuthStatus = value.ToInt(); break;
                 case "DeviceId": _DeviceId = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
@@ -280,6 +290,9 @@ public partial class DhcpBinding
         /// <summary>主机名</summary>
         public static readonly Field HostName = FindByName("HostName");
 
+        /// <summary>授权状态。0已授权/1待审核/2已拉黑/3访客</summary>
+        public static readonly Field AuthStatus = FindByName("AuthStatus");
+
         /// <summary>关联设备</summary>
         public static readonly Field DeviceId = FindByName("DeviceId");
 
@@ -324,6 +337,9 @@ public partial class DhcpBinding
 
         /// <summary>主机名</summary>
         public const String HostName = "HostName";
+
+        /// <summary>授权状态。0已授权/1待审核/2已拉黑/3访客</summary>
+        public const String AuthStatus = "AuthStatus";
 
         /// <summary>关联设备</summary>
         public const String DeviceId = "DeviceId";

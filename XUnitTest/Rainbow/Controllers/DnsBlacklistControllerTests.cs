@@ -8,7 +8,13 @@ namespace XUnitTest.Rainbow.Controllers;
 
 public class DnsBlacklistControllerTests
 {
-    private static DnsBlacklistController CreateController() => new(new ShellExecutor());
+    private static DnsBlacklistController CreateController()
+    {
+        var shell = new ShellExecutor();
+        var adapter = new DnsmasqAdapter(shell);
+        var manager = new DnsmasqManager(shell, adapter);
+        return new DnsBlacklistController(manager);
+    }
 
     [Fact(DisplayName = "DnsBlacklist_GetList_无过滤返回列表")]
     public void GetList_NoFilter_ReturnsList()

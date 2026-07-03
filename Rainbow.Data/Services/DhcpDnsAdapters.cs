@@ -18,6 +18,9 @@ public interface IDhcpDnsAdapter
     /// <summary>获取配置文件路径</summary>
     String ConfigPath { get; }
 
+    /// <summary>获取 Rainbow 自定义配置路径</summary>
+    String RainbowConfigPath { get; }
+
     /// <summary>读取配置</summary>
     Task<String> ReadConfigAsync();
 
@@ -89,15 +92,24 @@ public class DnsmasqAdapter : IDhcpDnsAdapter
         return result.Stdout ?? "";
     }
 
-    /// <summary>应用配置并重载服务</summary>
+    /// <summary>应用配置并重载服务。先生成配置写入 Rainbow 自定义文件，再重载 dnsmasq</summary>
     public async Task<Boolean> ApplyConfigAsync(DhcpDnsConfig config)
     {
         // 生成配置文本
         var configText = GenerateConfig(config);
 
-        // 写入配置文件
-        var writeResult = await _shell.ExecuteAsync("tee", RainbowConfigPath, true);
-        if (!writeResult.Success) return false;
+        // 通过临时文件写入配置（避免 tee 的 stdin 问题）
+        var tempPath = System.IO.Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(tempPath, configText);
+            var copyResult = await _shell.ExecuteAsync("cp", $"{tempPath} {RainbowConfigPath}", true);
+            if (!copyResult.Success) return false;
+        }
+        finally
+        {
+            try { File.Delete(tempPath); } catch { }
+        }
 
         // 重载服务（优先 systemctl reload，失败则 kill -HUP）
         var reloadResult = await _shell.ExecuteAsync("systemctl", "reload dnsmasq", true);
@@ -325,6 +337,7 @@ public class SystemdNetworkdAdapter : IDhcpDnsAdapter
 
     public String Name => "systemd-networkd";
     public String ConfigPath => "/etc/systemd/network/";
+    public String RainbowConfigPath => "/etc/systemd/network/rainbow.network";
 
     public async Task<Boolean> RestartAsync()
     {
@@ -369,6 +382,7 @@ public class Bind9Adapter : IDhcpDnsAdapter
 
     public String Name => "bind9";
     public String ConfigPath => "/etc/bind/named.conf";
+    public String RainbowConfigPath => "/etc/bind/rainbow.conf";
 
     public async Task<Boolean> RestartAsync()
     {

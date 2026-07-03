@@ -29,36 +29,17 @@ public class DnsmasqManager
             // 1. 从 SQLite 读取全量配置
             var config = LoadConfigFromDatabase();
 
-            // 2. 生成配置文本
-            var configText = DnsmasqAdapter.GenerateConfig(config);
-
-            // 3. 确定配置路径
-            var dnsmasqAdapter = _adapter as DnsmasqAdapter;
-            var configPath = dnsmasqAdapter?.RainbowConfigPath ?? "/etc/dnsmasq.d/rainbow.conf";
+            // 2. 备份旧配置
+            var configPath = _adapter.RainbowConfigPath;
             var backupPath = configPath + ".bak";
-
-            // 4. 备份旧配置
             await BackupConfigAsync(configPath, backupPath);
 
-            // 5. 确保配置目录存在
+            // 3. 确保配置目录存在
             var dir = Path.GetDirectoryName(configPath);
             if (!String.IsNullOrEmpty(dir) && !Directory.Exists(dir))
                 await _shell.ExecuteAsync("mkdir", $"-p {dir}", true);
 
-            // 6. 写入配置（通过临时文件）
-            var tempPath = Path.GetTempFileName();
-            await File.WriteAllTextAsync(tempPath, configText);
-            var copyResult = await _shell.ExecuteAsync("cp", $"{tempPath} {configPath}", true);
-            if (!copyResult.Success)
-            {
-                XTrace.WriteLine($"[DnsmasqManager] 写入配置文件失败: {copyResult.Stderr}");
-                return false;
-            }
-
-            // 清理临时文件
-            try { File.Delete(tempPath); } catch { }
-
-            // 7. 应用配置并重载
+            // 4. 委托适配器生成配置、写入文件并重载服务
             var applyResult = await _adapter.ApplyConfigAsync(config);
             if (!applyResult)
             {
@@ -169,12 +150,18 @@ public class DnsmasqManager
             var bindings = DhcpBinding.FindAll(DhcpBinding._.Enable == true);
             foreach (var binding in bindings)
             {
+                var isAuthorized = binding.AuthStatus == 0; // 0=已授权
                 config.Bindings.Add(new DhcpBindingConfig
                 {
                     Mac = binding.Mac ?? "",
                     Ip = binding.IP ?? "",
                     Hostname = binding.HostName,
+                    IsAuthorized = isAuthorized,
                 });
+
+                // 已授权设备加入 AuthorizedMacs，用于生成 set:authorized 标签
+                if (isAuthorized && !String.IsNullOrEmpty(binding.Mac))
+                    config.AuthorizedMacs.Add(binding.Mac);
             }
         }
         catch (Exception ex)

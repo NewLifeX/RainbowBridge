@@ -8,11 +8,11 @@ namespace Rainbow.Web.Controllers;
 [Route("api/dhcp-bindings")]
 public class DhcpBindingController : ControllerBase
 {
-    private readonly ShellExecutor _shell;
+    private readonly DnsmasqManager _dnsmasqManager;
 
     /// <summary>构造 DHCP 静态绑定控制器</summary>
-    /// <param name="shell">Shell 执行器</param>
-    public DhcpBindingController(ShellExecutor shell) => _shell = shell;
+    /// <param name="dnsmasqManager">Dnsmasq 配置管理器</param>
+    public DhcpBindingController(DnsmasqManager dnsmasqManager) => _dnsmasqManager = dnsmasqManager;
 
     [HttpGet] public ActionResult<IList<DhcpBinding>> GetBindings() => Ok(DhcpBinding.FindAllWithCache());
 
@@ -58,15 +58,13 @@ public class DhcpBindingController : ControllerBase
     /// <summary>尝试应用 dnsmasq 配置（最佳努力）</summary>
     private void TryApplyDnsmasq()
     {
-        try
+        _ = Task.Run(async () =>
         {
-            var config = DnsmasqManager.LoadConfigFromDatabase();
-            _ = Task.Run(async () =>
+            try
             {
-                var adapter = new DnsmasqAdapter(_shell);
-                await adapter.ApplyConfigAsync(config);
-            });
-        }
-        catch { }
+                await _dnsmasqManager.ApplyAsync();
+            }
+            catch { }
+        });
     }
 }

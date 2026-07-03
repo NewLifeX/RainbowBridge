@@ -8,7 +8,13 @@ namespace XUnitTest.Rainbow.Controllers;
 
 public class DhcpBindingControllerTests
 {
-    private static DhcpBindingController CreateController() => new(new ShellExecutor());
+    private static DhcpBindingController CreateController()
+    {
+        var shell = new ShellExecutor();
+        var adapter = new DnsmasqAdapter(shell);
+        var manager = new DnsmasqManager(shell, adapter);
+        return new DhcpBindingController(manager);
+    }
 
     [Fact(DisplayName = "DhcpBinding_GetBindings_返回绑定列表")]
     public void GetBindings_ReturnsList()

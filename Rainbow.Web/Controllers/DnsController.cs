@@ -10,11 +10,11 @@ namespace Rainbow.Web.Controllers;
 [Route("api/dns")]
 public class DnsController : ControllerBase
 {
-    private readonly ShellExecutor _shell;
+    private readonly DnsmasqManager _dnsmasqManager;
 
     /// <summary>构造 DNS 控制器</summary>
-    /// <param name="shell">Shell 执行器</param>
-    public DnsController(ShellExecutor shell) => _shell = shell;
+    /// <param name="dnsmasqManager">Dnsmasq 配置管理器</param>
+    public DnsController(DnsmasqManager dnsmasqManager) => _dnsmasqManager = dnsmasqManager;
 
     // ── DNS 规则 CRUD ──
 
@@ -97,17 +97,14 @@ public class DnsController : ControllerBase
     /// <summary>尝试应用 dnsmasq 配置（最佳努力，失败不影响 API 返回）</summary>
     private void TryApplyDnsmasq()
     {
-        try
+        _ = Task.Run(async () =>
         {
-            var config = DnsmasqManager.LoadConfigFromDatabase();
-            // 异步触发但不等待，避免阻塞 API 响应
-            _ = Task.Run(async () =>
+            try
             {
-                var adapter = new DnsmasqAdapter(_shell);
-                await adapter.ApplyConfigAsync(config);
-            });
-        }
-        catch { }
+                await _dnsmasqManager.ApplyAsync();
+            }
+            catch { }
+        });
     }
 }
 

@@ -189,6 +189,7 @@
         <Column Name="Mac" DataType="String" Master="True" Length="17" Description="MAC地址" />
         <Column Name="IP" DataType="String" Length="45" Description="绑定IP" />
         <Column Name="HostName" DataType="String" Length="100" Description="主机名" />
+        <Column Name="AuthStatus" DataType="Int32" Description="授权状态。0已授权/1待审核/2已拉黑/3访客" />
         <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />

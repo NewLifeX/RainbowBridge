@@ -8,7 +8,13 @@ namespace XUnitTest.Rainbow.Controllers;
 
 public class DhcpControllerTests
 {
-    private static DhcpController CreateController() => new(new ShellExecutor());
+    private static DhcpController CreateController()
+    {
+        var shell = new ShellExecutor();
+        var adapter = new DnsmasqAdapter(shell);
+        var manager = new DnsmasqManager(shell, adapter);
+        return new DhcpController(manager);
+    }
 
     [Fact(DisplayName = "Dhcp_GetPools_返回地址池列表")]
     public void GetPools_ReturnsList()
