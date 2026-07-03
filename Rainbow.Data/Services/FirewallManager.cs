@@ -17,11 +17,12 @@ public class FirewallManager
     public ShellExecutor Shell { get; set; }
     public ConfigBackup Backup { get; set; }
     public ILog Log { get; set; } = Logger.Null;
+    private readonly IFirewallAdapter? _adapter;
     private TimerX _scheduleTimer;
     private readonly ConcurrentDictionary<Int32, (String StartTime, String EndTime, Int32 WeekDays)> _schedules = new();
     private Int32 _scheduling;
 
-    public FirewallManager(ShellExecutor shell = null, ConfigBackup backup = null) { Shell = shell; Backup = backup; }
+    public FirewallManager(ShellExecutor shell = null, ConfigBackup backup = null, IFirewallAdapter? adapter = null) { Shell = shell; Backup = backup; _adapter = adapter; }
 
     public void SetSchedule(Int32 ruleId, String startTime, String endTime, Int32 weekDays = 127)
     {
@@ -64,5 +65,21 @@ public class FirewallManager
 
     public IReadOnlyDictionary<Int32, (String StartTime, String EndTime, Int32 WeekDays)> GetSchedules() => _schedules;
 
-    public async Task<ShellResult> SaveRulesAsync() => ShellResult.Fail("待 Linux 环境实现");
+    public async Task<ShellResult> SaveRulesAsync()
+    {
+        if (_adapter != null)
+        {
+            var ok = await _adapter.SaveAsync();
+            return new ShellResult { ExitCode = ok ? 0 : -1, Stdout = ok ? "防火墙规则已保存" : null, Stderr = ok ? null : "保存防火墙规则失败" };
+        }
+
+        // 无适配器时回退到 shell 命令（Linux iptables-save）
+        if (Shell != null)
+        {
+            var result = await Shell.ExecuteAsync("iptables-save", "", true);
+            return result;
+        }
+
+        return ShellResult.Fail("无可用防火墙适配器");
+    }
 }

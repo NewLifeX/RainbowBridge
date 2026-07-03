@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using NewLife;
@@ -29,13 +30,28 @@ public class WanManager
         if (Shell == null) return ShellResult.Fail("Shell 未配置");
         var wans = WanInterface.FindAll(WanInterface._.Enable == true);
         var table = 100;
+        var isWindows = OperatingSystem.IsWindows();
+
         foreach (var wan in wans)
         {
             if (wan.Gateway.IsNullOrEmpty() || wan.Name.IsNullOrEmpty()) continue;
             wan.RouteTable = table;
-            var result = await Shell.ExecuteAsync("ip", $"route add default via {wan.Gateway} dev {wan.Name} table {table}");
-            if (!result.Success) { Log.Warn("WAN[{0}] 路由表失败：{1}", wan.Name, result.Stderr); continue; }
-            if (!wan.IP.IsNullOrEmpty()) await Shell.ExecuteAsync("ip", $"rule add from {wan.IP} table {table}");
+
+            if (isWindows)
+            {
+                // Windows: route.exe add MASK 网关
+                var metric = 256 - (table - 100); // table 越小 metric 越小（越优先）
+                var result = await Shell.ExecuteAsync("route", $"add 0.0.0.0 mask 0.0.0.0 {wan.Gateway} metric {metric} if {wan.Name}");
+                if (!result.Success) { Log.Warn("WAN[{0}] 路由表失败：{1}", wan.Name, result.Stderr); continue; }
+            }
+            else
+            {
+                // Linux: ip route add default via gateway dev interface table tableId
+                var result = await Shell.ExecuteAsync("ip", $"route add default via {wan.Gateway} dev {wan.Name} table {table}");
+                if (!result.Success) { Log.Warn("WAN[{0}] 路由表失败：{1}", wan.Name, result.Stderr); continue; }
+                if (!wan.IP.IsNullOrEmpty()) await Shell.ExecuteAsync("ip", $"rule add from {wan.IP} table {table}");
+            }
+
             wan.Update(); Log.Info("WAN[{0}] 路由表 {1} 已配置", wan.Name, table); table++;
         }
         return new ShellResult { Stdout = $"已为 {wans.Count} 个 WAN 口配置路由表" };
@@ -66,16 +82,21 @@ public class WanManager
             if (Shell == null) return;
             var expWan = new WhereExpression(); expWan &= WanInterface._.Enable == true; expWan &= WanInterface._.IsDefault == true;
             var wans = WanInterface.FindAll(expWan);
+            var isWindows = OperatingSystem.IsWindows();
             foreach (var wan in wans)
             {
                 if (wan.Gateway.IsNullOrEmpty()) continue;
-                var result = await Shell.ExecuteAsync("ping", $"-c 1 -W 3 {wan.Gateway}");
+                var pingArgs = isWindows ? $"-n 1 -w 3000 {wan.Gateway}" : $"-c 1 -W 3 {wan.Gateway}";
+                var result = await Shell.ExecuteAsync("ping", pingArgs);
                 if (result.Success) continue;
                 Log.Warn("WAN[{0}] 网关不可达，切换...", wan.Name);
                 var expFb = new WhereExpression(); expFb &= WanInterface._.Enable == true; expFb &= WanInterface._.Id != wan.Id;
                 var fallback = WanInterface.FindAll(expFb).FirstOrDefault(f => !f.IsDefault);
                 if (fallback == null) continue;
-                await Shell.ExecuteAsync("ip", $"route replace default via {fallback.Gateway} dev {fallback.Name}");
+                if (isWindows)
+                    await Shell.ExecuteAsync("route", $"add 0.0.0.0 mask 0.0.0.0 {fallback.Gateway} metric 10");
+                else
+                    await Shell.ExecuteAsync("ip", $"route replace default via {fallback.Gateway} dev {fallback.Name}");
                 wan.IsDefault = false; wan.Update(); fallback.IsDefault = true; fallback.Update();
                 Log.Info("WAN 故障切换：{0} → {1}", wan.Name, fallback.Name);
             }

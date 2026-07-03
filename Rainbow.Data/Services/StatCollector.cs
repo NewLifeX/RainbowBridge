@@ -17,7 +17,15 @@ namespace Rainbow.Services;
 public class StatCollector
 {
     private TimerX? _timer;
+    private readonly INetworkStatProvider? _statProvider;
     private readonly ConcurrentDictionary<String, (Int64 rx, Int64 tx, DateTime time)> _lastNetStats = new();
+
+    /// <summary>构造统计采集器</summary>
+    /// <param name="statProvider">网口流量统计提供者（可选，Windows 上由 DI 注入）</param>
+    public StatCollector(INetworkStatProvider? statProvider = null)
+    {
+        _statProvider = statProvider;
+    }
 
     /// <summary>启动采集。每分钟执行一次</summary>
     public void Start()
@@ -69,10 +77,16 @@ public class StatCollector
 
     #region 网口流量采集
 
-    /// <summary>从 /proc/net/dev 采集网口流量，计算差值写入 InterfaceStat</summary>
+    /// <summary>从系统采集网口流量，计算差值写入 InterfaceStat</summary>
     private void CollectInterfaceStat()
     {
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return;
+        // Windows 上使用 INetworkStatProvider 采集
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            if (_statProvider != null)
+                CollectInterfaceStatFromProvider();
+            return;
+        }
 
         var lines = File.ReadAllLines("/proc/net/dev");
         var now = DateTime.Now;
@@ -140,6 +154,61 @@ public class StatCollector
             };
 
             stat.Insert();
+        }
+    }
+
+    /// <summary>通过 INetworkStatProvider 采集网口流量（Windows/macOS 等非 Linux 平台）</summary>
+    private void CollectInterfaceStatFromProvider()
+    {
+        if (_statProvider == null) return;
+
+        try
+        {
+            var stats = _statProvider.GetInterfaceStatsAsync().GetAwaiter().GetResult();
+            var now = DateTime.Now;
+            var statTime = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
+
+            foreach (var s in stats)
+            {
+                // 计算差值
+                Int64 rxDelta = s.RxBytes;
+                Int64 txDelta = s.TxBytes;
+                if (_lastNetStats.TryGetValue(s.Name, out var last) && last.time > DateTime.MinValue)
+                {
+                    rxDelta = s.RxBytes - last.rx;
+                    txDelta = s.TxBytes - last.tx;
+                    if (rxDelta < 0) rxDelta = 0;
+                    if (txDelta < 0) txDelta = 0;
+                }
+                _lastNetStats[s.Name] = (s.RxBytes, s.TxBytes, now);
+
+                // 跳过无流量的接口
+                if (rxDelta == 0 && txDelta == 0) continue;
+
+                // Windows 网口名可能过长（如 "Realtek PCIe GbE Family Controller"），截断到 20 字符
+                var ifName = s.Name;
+                if (ifName != null && ifName.Length > 20)
+                    ifName = ifName.Substring(0, 20);
+
+                var stat = new InterfaceStat
+                {
+                    InterfaceName = ifName,
+                    RxBytes = rxDelta,
+                    RxPackets = s.RxPackets > 0 ? s.RxPackets : 0,
+                    TxPackets = s.TxPackets > 0 ? s.TxPackets : 0,
+                    RxErrors = s.RxErrors,
+                    TxErrors = s.TxErrors,
+                    RxDropped = s.RxDropped,
+                    TxDropped = s.TxDropped,
+                    StatTime = statTime,
+                };
+
+                stat.Insert();
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteLine($"[StatCollector] 通过 Provider 采集网口统计失败: {ex.Message}");
         }
     }
 

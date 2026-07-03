@@ -36,8 +36,8 @@ public class DnsmasqManager
 
             // 3. 确保配置目录存在
             var dir = Path.GetDirectoryName(configPath);
-            if (!String.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                await _shell.ExecuteAsync("mkdir", $"-p {dir}", true);
+            if (!String.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
 
             // 4. 委托适配器生成配置、写入文件并重载服务
             var applyResult = await _adapter.ApplyConfigAsync(config);
@@ -45,7 +45,7 @@ public class DnsmasqManager
             {
                 // 失败则回滚旧配置
                 XTrace.WriteLine("[DnsmasqManager] 应用配置失败，尝试回滚");
-                await _shell.ExecuteAsync("cp", $"{backupPath} {configPath}", true);
+                try { if (File.Exists(backupPath)) File.Copy(backupPath, configPath, true); } catch (Exception ex) { XTrace.WriteLine($"[DnsmasqManager] 回滚失败: {ex.Message}"); }
                 return false;
             }
 
@@ -60,11 +60,24 @@ public class DnsmasqManager
     }
 
     /// <summary>备份配置文件</summary>
-    private async Task BackupConfigAsync(String configPath, String backupPath)
+    private Task BackupConfigAsync(String configPath, String backupPath)
     {
-        var result = await _shell.ExecuteAsync("cp", $"{configPath} {backupPath}");
-        if (!result.Success)
-            XTrace.WriteLine($"[DnsmasqManager] 备份配置失败（可能文件不存在）: {result.Stderr}");
+        try
+        {
+            if (File.Exists(configPath))
+            {
+                File.Copy(configPath, backupPath, true);
+            }
+            else
+            {
+                XTrace.WriteLine("[DnsmasqManager] 备份配置跳过（源文件不存在）");
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteLine($"[DnsmasqManager] 备份配置失败: {ex.Message}");
+        }
+        return Task.CompletedTask;
     }
 
     /// <summary>从 SQLite 数据库加载全量 DHCP/DNS 配置</summary>

@@ -30,34 +30,6 @@ services.AddSingleton<ConfigBackup>();
 // 跨平台适配器
 var osAdapter = AdapterFactory.Create();
 services.AddSingleton<IOSAdapter>(osAdapter);
-services.AddSingleton<MonitorCollector>();
-services.AddSingleton<WanManager>();
-services.AddSingleton<PppManager>();
-services.AddSingleton<FirewallManager>();
-services.AddSingleton<StatCollector>();
-services.AddSingleton<StatAggregator>();
-services.AddSingleton<DeviceHistoryTracker>();
-services.AddSingleton<MemberQuotaService>();
-services.AddSingleton<UpgradeService>();
-
-// DHCP/DNS 适配器（按平台注册）
-services.AddSingleton<IDhcpDnsAdapter>(sp =>
-{
-    if (OperatingSystem.IsLinux())
-    {
-        var shell = sp.GetRequiredService<ShellExecutor>();
-        return new DnsmasqAdapter(shell);
-    }
-    if (OperatingSystem.IsWindows())
-        return new WindowsDhcpDnsAdapter();
-    return new DnsmasqAdapter(sp.GetRequiredService<ShellExecutor>());
-});
-
-// Dnsmasq 配置管理器（单例）
-services.AddSingleton<DnsmasqManager>();
-
-// DNS 日志解析器（单例，定时更新黑名单命中统计）
-services.AddSingleton<DnsLogParser>();
 
 // 网络管理接口（按平台注册具体实现）
 services.AddSingleton<INetworkInterfaceManager>(sp =>
@@ -72,12 +44,50 @@ services.AddSingleton<INetworkRouteManager>(sp =>
         return new WindowsRouteManager();
     return new StubNetworkRouteManager();
 });
+
+// 网口流量统计提供者（按平台注册）
 services.AddSingleton<INetworkStatProvider>(sp =>
 {
     if (OperatingSystem.IsWindows())
         return new WindowsNetworkStatProvider();
     return new StubNetworkStatProvider();
 });
+
+// 防火墙适配器（按平台注册）
+services.AddSingleton<IFirewallAdapter>(sp =>
+{
+    if (OperatingSystem.IsWindows())
+        return new WindowsFirewallAdapter();
+    // Linux 上根据发行版选择 iptables/nftables
+    var shell = sp.GetRequiredService<ShellExecutor>();
+    return new IptablesAdapter(shell);
+});
+
+// DHCP/DNS 适配器（按平台注册）
+services.AddSingleton<IDhcpDnsAdapter>(sp =>
+{
+    if (OperatingSystem.IsLinux())
+    {
+        var shell = sp.GetRequiredService<ShellExecutor>();
+        return new DnsmasqAdapter(shell);
+    }
+    if (OperatingSystem.IsWindows())
+        return new WindowsDhcpDnsAdapter();
+    return new DnsmasqAdapter(sp.GetRequiredService<ShellExecutor>());
+});
+
+// 服务注册（含平台感知的注入）
+services.AddSingleton<MonitorCollector>();
+services.AddSingleton<WanManager>();
+services.AddSingleton<PppManager>();
+services.AddSingleton<FirewallManager>();
+services.AddSingleton<DnsmasqManager>();
+services.AddSingleton<DnsLogParser>();
+services.AddSingleton<StatCollector>();
+services.AddSingleton<StatAggregator>();
+services.AddSingleton<DeviceHistoryTracker>();
+services.AddSingleton<MemberQuotaService>();
+services.AddSingleton<UpgradeService>();
 
 // 拦截提示页服务（端口 9080）
 services.AddHostedService<BlockPageService>();

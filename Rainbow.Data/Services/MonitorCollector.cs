@@ -4,19 +4,18 @@ namespace Rainbow.Services;
 public class MonitorCollector
 {
     private readonly IOSAdapter _osAdapter;
-    private INetworkStatProvider? _networkStatProvider;
+    private readonly INetworkStatProvider? _networkStatProvider;
     private Dictionary<String, NetworkStats> _lastStats = new();
     private DateTime _lastCollectTime = DateTime.MinValue;
 
     /// <summary>构造监控采集器</summary>
     /// <param name="osAdapter">操作系统适配器</param>
-    public MonitorCollector(IOSAdapter osAdapter)
+    /// <param name="networkStatProvider">网口流量统计提供者（可选，Windows 上由 DI 注入，Linux 上由 DebianAdapter 提供）</param>
+    public MonitorCollector(IOSAdapter osAdapter, INetworkStatProvider? networkStatProvider = null)
     {
         _osAdapter = osAdapter ?? throw new ArgumentNullException(nameof(osAdapter));
+        _networkStatProvider = networkStatProvider;
     }
-
-    /// <summary>注入网口流量统计提供者（可选，Linux 下由 DebianAdapter 提供）</summary>
-    public void SetNetworkStatProvider(INetworkStatProvider provider) => _networkStatProvider = provider;
 
     /// <summary>获取 CPU 使用率（委托给 IOSAdapter）</summary>
     public Double GetCpuUsage() => _osAdapter.GetCpuUsage();
