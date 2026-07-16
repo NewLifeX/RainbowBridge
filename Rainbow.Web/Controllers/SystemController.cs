@@ -127,4 +127,43 @@ public class SystemController : ControllerBase
             return Ok(new { output = $"诊断失败: {ex.Message}" });
         }
     }
+
+    /// <summary>Traceroute 路由追踪</summary>
+    [HttpGet("traceroute")]
+    public async Task<IActionResult> Traceroute([FromQuery] String host)
+    {
+        if (String.IsNullOrWhiteSpace(host))
+            return BadRequest(new { error = "host 不能为空" });
+
+        // 简单防注入：仅允许域名和 IP 字符
+        if (host.Any(c => !Char.IsLetterOrDigit(c) && c != '.' && c != '-' && c != ':'))
+            return BadRequest(new { error = "无效的主机地址" });
+
+        try
+        {
+            var isWindows = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(
+                System.Runtime.InteropServices.OSPlatform.Windows);
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = isWindows ? "tracert" : "traceroute",
+                Arguments = isWindows ? $"-d -h 30 {host}" : $"-n -m 30 {host}",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+
+            using var process = System.Diagnostics.Process.Start(psi);
+            if (process == null) return Ok(new { output = "无法启动 traceroute 进程" });
+
+            var output = await process.StandardOutput.ReadToEndAsync();
+            await process.WaitForExitAsync();
+
+            return Ok(new { output = output.Trim(), exitCode = process.ExitCode });
+        }
+        catch (Exception ex)
+        {
+            return Ok(new { output = $"诊断失败: {ex.Message}" });
+        }
+    }
 }

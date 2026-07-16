@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <AssemblyTitle>彩虹桥数据层</AssemblyTitle>
     <Description>Rainbow 通用软路由系统软件的数据模型、跨平台适配器和网络服务，供 Web 应用、后台服务等共用</Description>
     <Company>新生命开发团队</Company>

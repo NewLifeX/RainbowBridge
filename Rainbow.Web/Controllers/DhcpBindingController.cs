@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Rainbow.Entity;
 using Rainbow.Services;
@@ -78,5 +79,21 @@ public class DhcpBindingController : ControllerBase
             }
             catch { }
         });
+    }
+
+    /// <summary>导出绑定列表为 CSV</summary>
+    /// <returns>CSV 文件</returns>
+    [HttpGet("export")]
+    public IActionResult Export()
+    {
+        var list = DhcpBinding.FindAllWithCache();
+        var sb = new StringBuilder();
+        sb.AppendLine("Mac,IP,HostName,AuthStatus,DeviceId,Enable");
+        foreach (var item in list)
+        {
+            sb.AppendLine($"\"{item.Mac}\",\"{item.IP}\",\"{item.HostName}\",{item.AuthStatus},{item.DeviceId},{item.Enable}");
+        }
+        var bytes = Encoding.UTF8.GetBytes(sb.ToString());
+        return File(bytes, "text/csv", $"dhcp-bindings-{DateTime.Now:yyyyMMdd}.csv");
     }
 }

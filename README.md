@@ -53,7 +53,7 @@ Windows/macOS 同样支持 `dotnet run` 启动，仪表盘和基础网络管理�
 
 ```
 Rainbow/
-├── Rainbow.Data/          # 数据层（netstandard2.0）：XCode 实体 + Services 服务层 + 跨平台适配器
+├── Rainbow.Data/          # 数据层（net8.0）：XCode 实体 + Services 服务层 + 跨平台适配器
 ├── Rainbow.Web/           # Web API + Cube 后台（net10.0）：RESTful API + /admin 管理
 ├── Web/                   # React 前端（Vite + TypeScript + TailwindCSS）
 ├── XUnitTest/             # 单元测试 + 集成测试 + E2E：xUnit
