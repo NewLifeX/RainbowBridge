@@ -144,16 +144,18 @@ if (app.Environment.IsDevelopment())
 if (Environment.GetEnvironmentVariable("__ASPNETCORE_BROWSER_TOOLS") is null)
     app.UseResponseCompression();
 
-// 路由中间件：UseRouting + UseAuthorization 必须在 UseEndpoints 之前
-app.UseRouting();
-app.UseAuthorization();
-
 // 使用魔方（认证/授权/菜单/权限中间件）
-// UseCube 内部 UseRouter 检测到 __EndpointRouteBuilder 已存在时跳过 UseEndpoints
+// 放在路由注册之前，UseCube 内部会调用 UseRouting / UseAuthentication / UseAuthorization
 app.UseCube(app.Environment);
 
-// API 控制器路由（Cube 已注册区域路由）
+// 默认约定路由（支持 SsoController 等非属性路由的控制器，如 Sso/Login）
+app.MapDefaultControllerRoute();
+
+// API 控制器路由（含 Cube 属性路由的区域控制器）
 app.MapControllers();
+
+// 授权中间件（在路由匹配之后、终结点执行之前）
+app.UseAuthorization();
 
 // Scalar 交互式 API 文档（开发环境）
 if (app.Environment.IsDevelopment())

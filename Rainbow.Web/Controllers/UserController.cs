@@ -1,11 +1,15 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using XCode.Membership;
 
 namespace Rainbow.Web.Controllers;
 
 /// <summary>用户信息 API</summary>
+/// <remarks>
+/// 通过 Cube 的 ManageProvider 检查当前登录用户（而非 ASP.NET Core [Authorize]），
+/// 因为 Cube 使用自定义 .Cube.Session cookie 做认证，标准 UseAuthentication 不识别。
+/// 未登录时返回 guest 信息，供前端判断是否已登录。
+/// </remarks>
 [ApiController]
-[Authorize]
 [Route("api/user")]
 public class UserController : ControllerBase
 {
@@ -13,26 +17,35 @@ public class UserController : ControllerBase
     [HttpGet("profile")]
     public IActionResult GetProfile()
     {
-        var user = HttpContext.User;
-        if (user.Identity?.IsAuthenticated != true)
-            return Unauthorized();
+        // 通过 Cube 的 ManageProvider 获取当前登录用户
+        var user = ManageProvider.User as IUser;
+        if (user == null || user.ID <= 0)
+            return Ok(new
+            {
+                account = "",
+                nickname = "",
+                avatar = (String?)null,
+                role = "",
+                roles = Array.Empty<object>(),
+                isGuest = true,
+            });
 
-        var name = user.Identity.Name;
-        var roles = user.Claims
-            .Where(c => c.Type == "http://schemas.microsoft.com/ws/2008/06/identity/claims/role")
-            .Select(c => new { name = c.Value, isSystem = String.Equals(c.Value, "admin", StringComparison.OrdinalIgnoreCase) || String.Equals(c.Value, "系统管理员", StringComparison.OrdinalIgnoreCase) })
-            .ToList();
+        var roleName = user.RoleName ?? "";
+        var roles = user.Roles?
+            .Select(r => new { name = r.Name, isSystem = r.IsSystem })
+            .ToList() ?? new();
 
         return Ok(new
         {
-            account = name ?? "",
-            nickname = name ?? "",
+            account = user.Name ?? "",
+            nickname = user.DisplayName ?? user.Name ?? "",
             avatar = (String?)null,
-            role = roles.FirstOrDefault()?.name ?? "",
+            role = roleName,
             roles,
             department = "",
             email = "",
-            mobile = ""
+            mobile = "",
+            isGuest = false,
         });
     }
 }

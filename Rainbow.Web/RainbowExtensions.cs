@@ -51,7 +51,7 @@ public static class RainbowExtensions
 
         app.UseStaticFiles();
 
-        // 仅对已知前端路由做 SPA 兜底，不干扰静态文件、API（/api/*）和 Cube 后台（/admin/*）
+        // SPA 前端路由兜底——仅对已知前端路径生效，避免覆盖 Cube 后台（/admin/*）和 SSO（/Sso/*）等 MVC 路由
         app.MapFallbackToFile("/devices/{**path}", "index.html");
         app.MapFallbackToFile("/wan/{**path}", "index.html");
         app.MapFallbackToFile("/firewall/{**path}", "index.html");
@@ -61,8 +61,8 @@ public static class RainbowExtensions
         app.MapFallbackToFile("/settings/{**path}", "index.html");
         app.MapFallbackToFile("/members/{**path}", "index.html");
         app.MapFallbackToFile("/stats/{**path}", "index.html");
-        // 根路径兜底（仪表盘首页）
-        app.MapFallbackToFile("index.html");
+        // 根路径单独映射（不设 catch-all，避免覆盖 /Sso/* /Admin/* 等 MVC 路由）
+        app.MapFallbackToFile("/", "index.html");
 
         return app;
     }
