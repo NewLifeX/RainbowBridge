@@ -6,11 +6,13 @@ using XCode;
 
 namespace Rainbow.Web.Controllers;
 
-/// <summary>设备管理 API</summary>
+/// <summary>设备管理 API。管理终端设备识别、详情、搜索、拉黑/解封等操作</summary>
 [ApiController]
 [Route("api/devices")]
 public class DeviceController : ControllerBase
 {
+    /// <summary>获取所有设备列表</summary>
+    /// <returns>设备列表</returns>
     [HttpGet]
     public ActionResult<IList<Device>> GetDevices()
     {
@@ -18,6 +20,9 @@ public class DeviceController : ControllerBase
         return Ok(list);
     }
 
+    /// <summary>获取指定设备详情</summary>
+    /// <param name="id">设备编号</param>
+    /// <returns>设备信息</returns>
     [HttpGet("{id}")]
     public ActionResult<Device> GetDevice(Int32 id)
     {
@@ -26,6 +31,8 @@ public class DeviceController : ControllerBase
         return Ok(device);
     }
 
+    /// <summary>获取当前在线设备列表</summary>
+    /// <returns>在线设备列表</returns>
     [HttpGet("online")]
     public ActionResult<IList<Device>> GetOnlineDevices()
     {
@@ -33,6 +40,9 @@ public class DeviceController : ControllerBase
         return Ok(list);
     }
 
+    /// <summary>按所属人查询设备</summary>
+    /// <param name="owner">所属人标识</param>
+    /// <returns>设备列表</returns>
     [HttpGet("by-owner")]
     public ActionResult<IList<Device>> GetByOwner([FromQuery] String owner)
     {
@@ -41,6 +51,10 @@ public class DeviceController : ControllerBase
         return Ok(list);
     }
 
+    /// <summary>更新设备名称（别名）</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <param name="dto">新名称</param>
+    /// <returns>操作结果</returns>
     [HttpPut("{mac}/name")]
     public ActionResult UpdateName(String mac, [FromBody] NameDto dto)
     {
@@ -51,6 +65,10 @@ public class DeviceController : ControllerBase
         return Ok(new { success = true });
     }
 
+    /// <summary>更新设备详细信息（所属人/种类/图标/分组/静态IP/备注）</summary>
+    /// <param name="id">设备编号</param>
+    /// <param name="dto">设备详情</param>
+    /// <returns>操作结果</returns>
     [HttpPut("{id}/detail")]
     public ActionResult UpdateDetail(Int32 id, [FromBody] DeviceDetailDto dto)
     {
@@ -66,6 +84,9 @@ public class DeviceController : ControllerBase
         return Ok(new { success = true });
     }
 
+    /// <summary>拉黑设备（禁止上网）</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>操作结果</returns>
     [HttpPost("{mac}/block")]
     public ActionResult BlockDevice(String mac)
     {
@@ -76,6 +97,9 @@ public class DeviceController : ControllerBase
         return Ok(new { success = true, message = "设备已拉黑" });
     }
 
+    /// <summary>解封设备（恢复上网）</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>操作结果</returns>
     [HttpPost("{mac}/unblock")]
     public ActionResult UnblockDevice(String mac)
     {
@@ -86,6 +110,9 @@ public class DeviceController : ControllerBase
         return Ok(new { success = true, message = "设备已解封" });
     }
 
+    /// <summary>获取设备关联策略（所属人关联设备/分组/在线状态）</summary>
+    /// <param name="id">设备编号</param>
+    /// <returns>策略列表</returns>
     [HttpGet("{id}/policies")]
     public ActionResult GetPolicies(Int32 id)
     {
@@ -101,6 +128,9 @@ public class DeviceController : ControllerBase
         return Ok(policies);
     }
 
+    /// <summary>批量拉黑分组内所有设备</summary>
+    /// <param name="groupId">分组编号</param>
+    /// <returns>拉黑数量</returns>
     [HttpPost("group-block/{groupId}")]
     public ActionResult BlockGroup(Int32 groupId)
     {
@@ -110,6 +140,9 @@ public class DeviceController : ControllerBase
         return Ok(new { success = true, blockedCount = count });
     }
 
+    /// <summary>批量解封分组内所有设备</summary>
+    /// <param name="groupId">分组编号</param>
+    /// <returns>解封数量</returns>
     [HttpPost("group-unblock/{groupId}")]
     public ActionResult UnblockGroup(Int32 groupId)
     {

@@ -8,7 +8,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		README.md = README.md
 		Doc\需求文档.md = Doc\需求文档.md
 		Doc\架构设计.md = Doc\架构设计.md
-		Doc\功能模块清单.md = Doc\功能模块清单.md
+		Doc\功能清单.md = Doc\功能清单.md
 		Doc\竞品分析.md = Doc\竞品分析.md
 	EndProjectSection
 EndProject
