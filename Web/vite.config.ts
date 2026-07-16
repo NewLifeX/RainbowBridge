@@ -1,4 +1,5 @@
-﻿import { defineConfig } from 'vite'
+﻿/// <reference types="vitest/config" />
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
@@ -22,5 +23,11 @@ export default defineConfig({
       '/Sso/': { target: 'http://localhost:8080', changeOrigin: false },
       '/Content': { target: 'http://localhost:8080', changeOrigin: false },
     },
+  },
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    css: true,
   },
 })
