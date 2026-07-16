@@ -30,9 +30,16 @@ public class WanController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>新增 WAN 接口</summary>
+    /// <param name="wan">WAN 接口信息</param>
+    /// <returns>操作结果，含新增记录编号</returns>
     [HttpPost]
     public ActionResult Add([FromBody] WanInterface wan) { wan.Insert(); return Ok(new { success = true, id = wan.Id }); }
 
+    /// <summary>更新 WAN 接口</summary>
+    /// <param name="id">接口编号</param>
+    /// <param name="wan">WAN 接口信息</param>
+    /// <returns>操作结果</returns>
     [HttpPut("{id}")]
     public ActionResult Update(Int32 id, [FromBody] WanInterface wan)
     {
@@ -43,18 +50,33 @@ public class WanController : ControllerBase
         return Ok(new { success = true });
     }
 
+    /// <summary>删除 WAN 接口</summary>
+    /// <param name="id">接口编号</param>
+    /// <returns>操作结果</returns>
     [HttpDelete("{id}")]
     public ActionResult Delete(Int32 id) { var e = WanInterface.FindById(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
 
+    /// <summary>配置多路由表</summary>
+    /// <returns>操作结果</returns>
     [HttpPost("routes")]
     public async Task<ActionResult> SetupRoutes() { var r = await _wanManager.SetupRoutingTablesAsync(); return Ok(new { success = r.Success, message = r.Success ? "路由表已配置" : r.Stderr }); }
 
+    /// <summary>设置负载均衡模式</summary>
+    /// <param name="mode">负载均衡模式：roundrobin/weight/srchash</param>
+    /// <returns>操作结果</returns>
     [HttpPost("balance")]
     public async Task<ActionResult> SetBalance([FromQuery] String mode = "roundrobin") { var r = await _wanManager.SetLoadBalanceModeAsync(mode); return Ok(new { success = r.Success }); }
 
+    /// <summary>手动触发故障检测</summary>
+    /// <returns>检测结果</returns>
     [HttpPost("failover/check")] public async Task<ActionResult> CheckFailover() { var r = await _wanManager.CheckFailoverAsync(); return Ok(new { success = r.Success }); }
 
+    /// <summary>启动故障自动检测</summary>
+    /// <param name="interval">检测间隔（秒），默认 10 秒</param>
+    /// <returns>操作结果</returns>
     [HttpPost("failover/start")] public ActionResult StartFailover([FromQuery] Int32 interval = 10) { _wanManager.StartFailoverDetection(interval); return Ok(new { success = true }); }
 
+    /// <summary>停止故障自动检测</summary>
+    /// <returns>操作结果</returns>
     [HttpPost("failover/stop")] public ActionResult StopFailover() { _wanManager.StopFailoverDetection(); return Ok(new { success = true }); }
 }

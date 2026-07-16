@@ -65,6 +65,9 @@ public class DnsBlacklistController : ControllerBase
         });
     }
 
+    /// <summary>新增黑名单域名</summary>
+    /// <param name="item">黑名单记录</param>
+    /// <returns>操作结果</returns>
     [HttpPost]
     public ActionResult Add([FromBody] DnsBlacklist item)
     {
@@ -74,6 +77,9 @@ public class DnsBlacklistController : ControllerBase
         return Ok(new { success = true });
     }
 
+    /// <summary>删除黑名单域名</summary>
+    /// <param name="id">记录编号</param>
+    /// <returns>操作结果</returns>
     [HttpDelete("{id}")]
     public ActionResult Delete(Int32 id)
     {

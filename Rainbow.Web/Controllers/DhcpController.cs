@@ -17,7 +17,9 @@ public class DhcpController : ControllerBase
     /// <param name="dnsmasqManager">Dnsmasq 配置管理器</param>
     public DhcpController(DnsmasqManager dnsmasqManager) => _dnsmasqManager = dnsmasqManager;
 
-    /// <summary>获取所有地址池</summary>
+    /// <summary>获取所有地址池，可按接口筛选</summary>
+    /// <param name="iface">接口名（可选）</param>
+    /// <returns>地址池列表</returns>
     [HttpGet("pool")]
     public ActionResult<IList<DhcpPool>> GetPools([FromQuery] String? iface = null)
     {
@@ -29,7 +31,9 @@ public class DhcpController : ControllerBase
         return Ok(DhcpPool.FindAllWithCache());
     }
 
-    /// <summary>保存地址池（新增或更新）</summary>
+    /// <summary>保存地址池（新增或更新），变更后同步至 dnsmasq</summary>
+    /// <param name="pool">地址池配置</param>
+    /// <returns>操作结果</returns>
     [HttpPost("pool")]
     public ActionResult SavePool([FromBody] DhcpPool pool)
     {
@@ -54,7 +58,9 @@ public class DhcpController : ControllerBase
         return Ok(new { success = true });
     }
 
-    /// <summary>为指定接口创建默认 DHCP 地址池</summary>
+    /// <summary>为指定接口创建默认 DHCP 地址池，自动推断网段</summary>
+    /// <param name="dto">接口和网关信息</param>
+    /// <returns>操作结果</returns>
     [HttpPost("pool/for-interface")]
     public ActionResult CreatePoolForInterface([FromBody] InterfacePoolDto dto)
     {
