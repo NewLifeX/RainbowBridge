@@ -2,6 +2,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +11,7 @@ using NewLife;
 using NewLife.Log;
 using NewLife.Threading;
 using Rainbow.Entity;
+using Rainbow.Entity.Models;
 using XCode;
 
 namespace Rainbow.Services;
@@ -30,6 +33,91 @@ public class WanManager
     /// <summary>获取所有 WAN 口状态</summary>
     /// <returns>WAN 接口列表</returns>
     public Task<IList<WanInterface>> GetWanStatusAsync() => Task.FromResult(WanInterface.FindAllWithCache());
+
+    /// <summary>扫描系统物理网卡并同步到数据库。自动发现新网卡插入记录，已有网卡更新IP</summary>
+    /// <returns>同步后的WAN接口列表</returns>
+    public Task<IList<WanInterface>> ScanAndSyncAsync()
+    {
+        var list = new List<WanInterface>();
+        var added = 0;
+        var updated = 0;
+
+        try
+        {
+            var interfaces = NetworkInterface.GetAllNetworkInterfaces();
+            foreach (var ni in interfaces)
+            {
+                // 排除回环和隧道接口
+                if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                if (ni.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+
+                // 排除虚拟网卡
+                if (!IsPhysicalInterface(ni)) continue;
+
+                var name = ni.Name;
+                var props = ni.GetIPProperties();
+                var ip = props?.UnicastAddresses
+                    .FirstOrDefault(addr => addr.Address.AddressFamily == AddressFamily.InterNetwork)
+                    ?.Address?.ToString();
+
+                // 查找是否已存在
+                var exists = WanInterface.Find(WanInterface._.Name == name);
+                if (exists == null)
+                {
+                    exists = new WanInterface
+                    {
+                        Name = name,
+                        IP = ip,
+                        Kind = WanKinds.DHCP,
+                        Enable = true,
+                        Weight = 1,
+                    };
+                    exists.Insert();
+                    added++;
+                    Log.Info("WAN扫描：新增网口 {0} IP={1}", name, ip);
+                }
+                else
+                {
+                    // 更新 IP（如有变化）
+                    if (ip != null && exists.IP != ip)
+                    {
+                        exists.IP = ip;
+                        exists.Update();
+                        updated++;
+                        Log.Info("WAN扫描：更新网口 {0} IP={1}", name, ip);
+                    }
+                }
+
+                list.Add(exists);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("WAN扫描异常：{0}", ex.Message);
+        }
+
+        Log.Info("WAN扫描完成：新增{0}，更新{1}，总计{2}", added, updated, list.Count);
+        return Task.FromResult<IList<WanInterface>>(list);
+    }
+
+    /// <summary>判断是否为物理网口。排除虚拟/隧道/软件接口</summary>
+    private static Boolean IsPhysicalInterface(NetworkInterface ni)
+    {
+        var name = ni.Name.ToLower();
+        var desc = (ni.Description ?? "").ToLower();
+
+        if (name.Contains("virtual") || desc.Contains("virtual")) return false;
+        if (name.Contains("pseudo") || desc.Contains("pseudo")) return false;
+        if (name.Contains("hyper-v") || desc.Contains("hyper-v")) return false;
+        if (name.Contains("vmware") || desc.Contains("vmware")) return false;
+        if (name.Contains("virtualbox") || desc.Contains("virtualbox")) return false;
+        if (name.Contains("docker") || desc.Contains("docker")) return false;
+        if (name.Contains("vpn") || desc.Contains("vpn")) return false;
+        if (name.Contains("tap") || desc.Contains("tap")) return false;
+        if (name.Contains("tun") || desc.Contains("tun")) return false;
+
+        return true;
+    }
 
     /// <summary>配置多路由表</summary>
     /// <returns>执行结果</returns>

@@ -21,12 +21,12 @@ public class WanController : ControllerBase
         _monitor = monitor;
     }
 
-    /// <summary>获取所有 WAN 接口列表（含实时速率）</summary>
+    /// <summary>获取所有 WAN 接口列表（含实时速率）。自动扫描系统物理网卡并同步到数据库</summary>
     /// <returns>WAN 接口列表</returns>
     [HttpGet]
     public async Task<ActionResult> GetWanInterfaces()
     {
-        var list = WanInterface.FindAllWithCache();
+        var list = await _wanManager.ScanAndSyncAsync();
         var netStats = await _monitor.GetNetworkStatsAsync();
         var result = list.Select(wan =>
         {
