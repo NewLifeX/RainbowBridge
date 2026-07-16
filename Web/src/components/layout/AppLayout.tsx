@@ -1,4 +1,5 @@
 import { useState, useEffect, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { Sidebar } from './Sidebar'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
@@ -13,6 +14,7 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children, userProfile, onLogout }: AppLayoutProps) {
+  const location = useLocation()
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed)
   const toggleSidebar = useUIStore((s) => s.toggleSidebar)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -76,11 +78,13 @@ export function AppLayout({ children, userProfile, onLogout }: AppLayoutProps) {
           <span className="font-bold text-gradient-brand">🌈 彩虹桥</span>
         </div>
 
-        {/* Page content */}
-        <main className="flex-1 overflow-y-auto custom-scrollbar">
-          <ErrorBoundary>
-            {children}
-          </ErrorBoundary>
+        {/* Page content - 路由变化时 key 变化触发重渲染入场动画 */}
+        <main className="flex-1 overflow-y-auto custom-scrollbar px-6 py-6 max-md:px-4 max-md:py-4">
+          <div key={location.pathname} className="animate-fade-in">
+            <ErrorBoundary>
+              {children}
+            </ErrorBoundary>
+          </div>
         </main>
       </div>
 

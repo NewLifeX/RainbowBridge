@@ -38,8 +38,17 @@ export default function App() {
   }, [loadSettings])
 
   useEffect(() => {
+    // 刚从登录页回来，清除重定向标记避免循环
+    sessionStorage.removeItem('_rainbow_redirecting')
+
     fetchUserProfile()
       .then((profile: UserProfile) => {
+        if (profile.isGuest) {
+          // 未登录，跳转到 Cube 登录页
+          const returnUrl = encodeURIComponent(window.location.origin + '/')
+          window.location.href = `/Admin/User/Login?r=${returnUrl}`
+          return
+        }
         setUser(profile)
         setLoading(false)
       })

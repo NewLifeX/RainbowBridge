@@ -35,7 +35,7 @@ export function SettingsPage() {
   }, [])
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full -m-6 max-md:-m-4">
       {/* 左侧 Tab 导航 */}
       <div className="w-56 bg-[var(--color-surface-1)] border-r border-[var(--color-border-subtle)] flex flex-col pt-6 pb-4 max-md:hidden">
         <div className="px-6 mb-6">
@@ -201,7 +201,7 @@ function AppearanceSection({ theme, onThemeChange }: { theme: ThemeMode; onTheme
           >
             <div className="absolute inset-0 bg-gradient-to-br from-white via-gray-100 to-gray-800 opacity-50" />
             <div className="absolute inset-0 flex items-center justify-center">
-              <Icon name="brightness_auto" variant="filled" className="text-gray-400 text-3xl" />
+              <Icon name="brightness_auto" variant="filled" className="text-[var(--color-text-tertiary)] text-3xl" />
             </div>
           </ThemeCard>
         </div>

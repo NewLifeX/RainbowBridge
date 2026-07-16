@@ -66,7 +66,7 @@ export function PppoePage() {
   ]
 
   return (
-    <div className="p-6">
+    <div>
       <h1 className="text-lg font-bold text-[var(--color-text-primary)] mb-4">PPPoE 拨号管理</h1>
 
       {/* 拨号状态卡片 */}

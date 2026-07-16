@@ -4,7 +4,7 @@ import {
   getSystemStats, getTraffic, getWanInterfaces, getOnlineDevices, getDnsBlockStats,
   saveFirewallRules, type SystemStats, type TrafficItem, type WanInterface, type Device, type DnsBlockCategory,
 } from '../lib/api';
-import { Icon } from '@/components/common/Icon';
+import { Icon, EmptyState, Skeleton } from '@/components/common';
 import { showToast } from '@/stores/toastStore';
 
 // 格式化流量速率
@@ -31,24 +31,49 @@ export function Dashboard() {
   const [blockStats, setBlockStats] = useState<DnsBlockCategory[]>([]);
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
+  const resizeHandler = useRef<(() => void) | null>(null);
   const trafficHistory = useRef<Map<string, Array<[number, number]>>>(new Map()); // name -> [ts, txSpeed]
 
   useEffect(() => {
     // 初始化 ECharts
     if (chartRef.current) {
-      chartInstance.current = echarts.init(chartRef.current);
-      chartInstance.current.setOption({
-        tooltip: { trigger: 'axis' },
-        legend: { data: [] as string[], bottom: 0 },
+      const chart = echarts.init(chartRef.current);
+      chartInstance.current = chart;
+
+      // 读取当前主题色
+      const root = document.documentElement;
+      const textSecondary = getComputedStyle(root).getPropertyValue('--color-text-secondary').trim();
+      const textTertiary = getComputedStyle(root).getPropertyValue('--color-text-tertiary').trim();
+      const borderSubtle = getComputedStyle(root).getPropertyValue('--color-border-subtle').trim();
+      const surface0 = getComputedStyle(root).getPropertyValue('--color-surface-0').trim();
+
+      chart.setOption({
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: surface0,
+          borderColor: borderSubtle,
+          textStyle: { color: textSecondary, fontSize: 12 },
+        },
+        legend: { data: [] as string[], bottom: 0, textStyle: { color: textSecondary, fontSize: 11 } },
         grid: { left: 50, right: 30, top: 20, bottom: 40 },
-        xAxis: { type: 'time', axisLabel: { fontSize: 10 } },
+        xAxis: {
+          type: 'time',
+          axisLabel: { fontSize: 10, color: textTertiary },
+          axisLine: { lineStyle: { color: borderSubtle } },
+          splitLine: { show: false },
+        },
         yAxis: {
           type: 'value',
-          axisLabel: { formatter: (v: number) => fmtSpeed(v) },
-          splitLine: { lineStyle: { color: '#f0f0f0' } },
+          axisLabel: { formatter: (v: number) => fmtSpeed(v), color: textTertiary, fontSize: 10 },
+          splitLine: { lineStyle: { color: borderSubtle, type: 'dashed' as const } },
         },
         series: [] as echarts.SeriesOption[],
       });
+
+      // 监听尺寸变化
+      const handleResize = () => chart.resize();
+      resizeHandler.current = handleResize;
+      window.addEventListener('resize', handleResize);
     }
 
     const fetchData = async () => {
@@ -83,6 +108,9 @@ export function Dashboard() {
     return () => {
       clearInterval(t1);
       clearInterval(t2);
+      if (resizeHandler.current) {
+        window.removeEventListener('resize', resizeHandler.current);
+      }
       chartInstance.current?.dispose();
     };
   }, []);
@@ -127,23 +155,29 @@ export function Dashboard() {
   const totalBlockHits = blockStats.reduce((s, c) => s + c.count, 0);
   const onlineCount = onlineDevices.length;
 
-  if (!stats) return <div className="text-center py-20 text-gray-400">加载中...</div>;
+  if (!stats) return <Skeleton variant="card" />;
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6">📊 系统仪表盘</h1>
+    <div className="animate-fade-in">
+      <h1 className="text-2xl font-bold mb-6 flex items-center gap-2 text-[var(--color-text-primary)]">
+        <Icon name="dashboard" size="xl" className="text-[var(--color-brand-500)]" />
+        系统仪表盘
+      </h1>
 
       {/* 资源面板 */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <StatCard label="CPU" value={`${stats.cpuUsage.toFixed(1)}%`} color="#5470c6" />
-        <StatCard label="内存" value={`${stats.memoryUsage.toFixed(1)}%`} color="#91cc75" />
-        <StatCard label="磁盘" value={`${stats.diskUsage.toFixed(1)}%`} color="#fac858" />
-        <StatCard label="连接数" value={`${stats.connectionCount}`} color="#ee6666" />
+        <StatCard label="CPU" value={`${stats.cpuUsage.toFixed(1)}%`} color="var(--color-chart-1)" />
+        <StatCard label="内存" value={`${stats.memoryUsage.toFixed(1)}%`} color="var(--color-chart-2)" />
+        <StatCard label="磁盘" value={`${stats.diskUsage.toFixed(1)}%`} color="var(--color-chart-3)" />
+        <StatCard label="连接数" value={`${stats.connectionCount}`} color="var(--color-chart-4)" />
       </div>
 
       {/* 快捷操作 */}
       <div className="glass-panel p-4 mb-6">
-        <h2 className="text-lg font-semibold mb-3">⚡ 快捷操作</h2>
+        <h2 className="text-lg font-semibold mb-3 flex items-center gap-2 text-[var(--color-text-primary)]">
+          <Icon name="bolt" size="base" className="text-[var(--color-warning)]" />
+          快捷操作
+        </h2>
         <div className="flex flex-wrap gap-3">
           <QuickAction icon="block" label="一键断网" variant="danger"
             onClick={async () => {
@@ -175,38 +209,56 @@ export function Dashboard() {
 
       {/* 实时流量图 */}
       <div className="glass-panel p-4 mb-6">
-        <h2 className="text-lg font-semibold mb-3">📈 实时流量</h2>
+        <h2 className="text-lg font-semibold mb-3 flex items-center gap-2 text-[var(--color-text-primary)]">
+          <Icon name="timeline" size="base" className="text-[var(--color-brand-500)]" />
+          实时流量
+        </h2>
         <div ref={chartRef} style={{ height: 280 }} />
-        <div className="flex gap-4 mt-2 text-sm text-gray-500">
-          <span>↓ 下载 {fmtSpeed(stats.rxSpeed)}/s</span>
-          <span>↑ 上传 {fmtSpeed(stats.txSpeed)}/s</span>
+        <div className="flex gap-4 mt-2 text-sm text-[var(--color-text-secondary)]">
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[var(--color-info)]" /> 下载 {fmtSpeed(stats.rxSpeed)}/s</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[var(--color-chart-1)]" /> 上传 {fmtSpeed(stats.txSpeed)}/s</span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         {/* WAN 口状态 */}
         <div className="glass-panel p-4">
-          <h2 className="text-lg font-semibold mb-3">🌐 WAN 口状态</h2>
+          <h2 className="text-lg font-semibold mb-3 flex items-center gap-2 text-[var(--color-text-primary)]">
+            <Icon name="language" size="base" className="text-[var(--color-chart-1)]" />
+            WAN 口状态
+          </h2>
           {wanList.length === 0 ? (
-            <p className="text-sm text-gray-400">暂无 WAN 口配置</p>
+            <EmptyState preset="empty" title="暂无 WAN 口" description="尚未配置 WAN 接口" />
           ) : (
             <div className="space-y-3">
               {wanList.map(w => (
-                <div key={w.id} className="flex items-center justify-between p-2 rounded bg-gray-50">
-                  <div>
-                    <span className="font-medium">{w.name}</span>
-                    <span className="ml-2 text-xs text-gray-400">{wanKindLabel(w.kind)}</span>
-                  </div>
-                  <div className="text-right text-sm">
-                    <div>
-                      <span className={`inline-block w-2 h-2 rounded-full mr-1 ${w.enable ? 'bg-green-500' : 'bg-gray-300'}`} />
-                      {w.enable ? '已启用' : '已停用'}
+                <div
+                  key={w.id}
+                  className="flex items-center justify-between p-3 rounded-xl bg-[var(--color-surface-1)] border-l-[3px] transition-colors"
+                  style={{ borderLeftColor: w.enable ? 'var(--color-success)' : 'var(--color-surface-3)' }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-8 h-8 rounded-lg flex items-center justify-center"
+                      style={{ backgroundColor: w.enable ? 'var(--color-success-soft)' : 'var(--color-surface-2)' }}
+                    >
+                      <Icon name="language" size="sm" className={w.enable ? 'text-[var(--color-success)]' : 'text-[var(--color-text-tertiary)]'} />
                     </div>
-                    {w.ip && <div className="text-xs text-gray-400">{w.ip}</div>}
-                    <div className="text-xs">
-                      <span className="text-blue-500">↓{fmtSpeed(w.rxSpeed)}/s</span>
-                      {' '}
-                      <span className="text-orange-500">↑{fmtSpeed(w.txSpeed)}/s</span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-[var(--color-text-primary)]">{w.name}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--color-surface-2)] text-[var(--color-text-tertiary)]">{wanKindLabel(w.kind)}</span>
+                      </div>
+                      {w.ip && <div className="text-xs text-[var(--color-text-tertiary)] mt-0.5">{w.ip}</div>}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xs mb-1">
+                      <span className={w.enable ? 'text-[var(--color-success)]' : 'text-[var(--color-text-tertiary)]'}>{w.enable ? '已启用' : '已停用'}</span>
+                    </div>
+                    <div className="text-xs space-x-2">
+                      <span className="text-[var(--color-info)]">↓{fmtSpeed(w.rxSpeed)}/s</span>
+                      <span className="text-[var(--color-warning)]">↑{fmtSpeed(w.txSpeed)}/s</span>
                     </div>
                   </div>
                 </div>
@@ -217,24 +269,30 @@ export function Dashboard() {
 
         {/* 在线设备概览 */}
         <div className="glass-panel p-4">
-          <h2 className="text-lg font-semibold mb-3">🖥️ 在线设备 ({onlineCount})</h2>
+          <h2 className="text-lg font-semibold mb-3 flex items-center gap-2 text-[var(--color-text-primary)]">
+            <Icon name="devices" size="base" className="text-[var(--color-chart-2)]" />
+            在线设备 ({onlineCount})
+          </h2>
           {onlineCount === 0 ? (
-            <p className="text-sm text-gray-400">暂无在线设备</p>
+            <EmptyState preset="empty" title="暂无在线设备" description="没有设备连接到网络" />
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {onlineDevices.slice(0, 8).map(d => (
-                <div key={d.id} className="flex items-center justify-between text-sm p-1.5 rounded hover:bg-gray-50">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-green-500" />
-                    <span className="font-mono text-xs">{d.mac}</span>
+                <div key={d.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-[var(--color-surface-2)] transition-colors">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="relative flex-shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-[var(--color-success)] block" />
+                    </div>
+                    <Icon name="devices" size="xs" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
+                    <span className="font-mono text-xs text-[var(--color-text-primary)] truncate">{d.mac}</span>
                   </div>
-                  <div className="text-gray-500 text-xs">
+                  <div className="text-[var(--color-text-secondary)] text-xs truncate ml-2">
                     {d.name || d.hostName || d.ip || '-'}
                   </div>
                 </div>
               ))}
               {onlineCount > 8 && (
-                <div className="text-center text-xs text-gray-400">
+                <div className="text-center text-xs text-[var(--color-text-tertiary)]">
                   还有 {onlineCount - 8} 台在线设备...
                 </div>
               )}
@@ -245,24 +303,41 @@ export function Dashboard() {
 
       {/* 拦截统计 */}
       <div className="glass-panel p-4 mb-6">
-        <h2 className="text-lg font-semibold mb-3">🛡️ DNS 拦截统计（累计 {totalBlockHits} 次）</h2>
+        <h2 className="text-lg font-semibold mb-3 flex items-center gap-2 text-[var(--color-text-primary)]">
+          <Icon name="shield" size="base" className="text-[var(--color-danger)]" />
+          DNS 拦截统计（累计 {totalBlockHits} 次）
+        </h2>
         {blockStats.length === 0 ? (
-          <p className="text-sm text-gray-400">暂无拦截数据</p>
+          <EmptyState preset="empty" title="暂无拦截数据" description="没有 DNS 拦截记录" />
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {blockStats.map(b => (
-              <div key={b.category} className="text-center p-3 rounded bg-gray-50">
-                <div className="text-xl font-bold text-red-500">{b.count}</div>
-                <div className="text-xs text-gray-500">{categoryLabel(b.category)}</div>
-                <div className="text-xs text-gray-400">{b.count} 条规则</div>
-              </div>
-            ))}
+          <div className="space-y-3">
+            {blockStats.map((b, i) => {
+              const maxCount = Math.max(...blockStats.map(x => x.count), 1);
+              const ratio = b.count / maxCount;
+              const chartColors = ['var(--color-chart-1)', 'var(--color-chart-2)', 'var(--color-chart-3)', 'var(--color-chart-4)'];
+              const barColor = chartColors[i % chartColors.length];
+              return (
+                <div key={b.category} className="flex items-center gap-3">
+                  <span className="w-16 text-xs text-[var(--color-text-secondary)] text-right shrink-0">{categoryLabel(b.category)}</span>
+                  <div className="flex-1 h-7 rounded-lg bg-[var(--color-surface-2)] overflow-hidden relative">
+                    <div
+                      className="h-full rounded-lg transition-all duration-500 ease-out flex items-center justify-end px-2"
+                      style={{ width: `${Math.max(ratio * 100, 4)}%`, backgroundColor: barColor, opacity: 0.85 }}
+                    >
+                      <span className="text-[10px] font-medium text-white">{b.count}</span>
+                    </div>
+                  </div>
+                  <span className="text-[10px] text-[var(--color-text-tertiary)] w-12 shrink-0">{b.count} 条规则</span>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
 
       {/* 运行时间 */}
-      <div className="glass-panel p-4 text-sm text-gray-500">
+      <div className="glass-panel p-4 text-sm text-[var(--color-text-secondary)]">
+        <Icon name="schedule" size="sm" className="inline align-middle mr-1" />
         运行时间：{Math.floor(stats.uptimeSeconds / 3600)} 时 {Math.floor((stats.uptimeSeconds % 3600) / 60)} 分{' '}
         {stats.rxSpeed > 0 && `| 总下载 ${fmtBytes(stats.rxSpeed * stats.uptimeSeconds)}`}
       </div>
@@ -283,10 +358,23 @@ function wanKindLabel(kind: number): string {
 }
 
 function StatCard({ label, value, color }: { label: string; value: string; color: string }) {
+  const numValue = parseFloat(value);
+  const isPercent = value.includes('%');
+  const progress = isPercent ? Math.min(Math.max(numValue, 0), 100) : 0;
+
   return (
-    <div className="glass-panel p-4 text-center">
-      <div className="text-2xl font-bold" style={{ color }}>{value}</div>
-      <div className="text-sm text-gray-500 mt-1">{label}</div>
+    <div className="glass-panel p-4 text-center relative overflow-hidden">
+      {/* 进度条指示器 */}
+      {isPercent && (
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-[var(--color-surface-2)]">
+          <div
+            className="h-full transition-all duration-500 ease-out"
+            style={{ width: `${progress}%`, backgroundColor: color }}
+          />
+        </div>
+      )}
+      <div className="text-2xl font-bold tracking-tight" style={{ color }}>{value}</div>
+      <div className="text-sm text-[var(--color-text-secondary)] mt-1">{label}</div>
     </div>
   );
 }
@@ -298,7 +386,7 @@ function QuickAction({ icon, label, variant, onClick }: {
     primary: 'bg-[image:var(--gradient-brand)] text-white',
     secondary: 'bg-[var(--color-surface-2)] text-[var(--color-text-primary)] border border-[var(--color-border-subtle)]',
     ghost: 'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)]',
-    danger: 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800',
+    danger: 'bg-[var(--color-danger-soft)] text-[var(--color-danger)] border border-[var(--color-danger)]/20 hover:bg-[var(--color-danger)]/20',
   };
   return (
     <button className={`${base} ${variantClass[variant]}`} onClick={onClick}>

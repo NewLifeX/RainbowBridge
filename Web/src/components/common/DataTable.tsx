@@ -205,8 +205,8 @@ export function DataTable<T>({
     <div className={cn('space-y-3', className)}>
       {/* 查询栏 */}
       {searchFields && searchFields.length > 0 && (
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 max-w-sm">
+        <div className="flex items-center gap-2 max-md:flex-col max-md:items-stretch">
+          <div className="relative flex-1 max-w-sm max-md:max-w-none">
             <Icon
               name="search"
               size="sm"
@@ -217,7 +217,7 @@ export function DataTable<T>({
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1) }}
               placeholder={searchPlaceholder}
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
             />
             {search && (
               <button
@@ -287,8 +287,8 @@ export function DataTable<T>({
 
       {/* 分页器 */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-[var(--color-text-tertiary)]">
+        <div className="flex items-center justify-between text-sm max-md:flex-col max-md:gap-2">
+          <span className="text-[var(--color-text-tertiary)] max-md:text-xs">
             共 {sorted.length} 条，第 {safePage}/{totalPages} 页
           </span>
           <div className="flex items-center gap-1">

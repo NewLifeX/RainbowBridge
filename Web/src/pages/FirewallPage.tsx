@@ -28,7 +28,7 @@ export function FirewallPage() {
   ]
 
   return (
-    <div className="p-6">
+    <div>
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-lg font-bold text-[var(--color-text-primary)]">防火墙规则</h1>
         <Button variant="soft" size="sm" onClick={() => getFirewallRules().then(setRules)}>刷新</Button>

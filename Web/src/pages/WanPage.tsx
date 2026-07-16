@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Badge } from '@/components/atoms'
+import { EmptyState } from '@/components/common'
 import { getWanInterfaces, type WanInterface } from '@/lib/api'
 
 export function WanPage() {
@@ -10,12 +11,10 @@ export function WanPage() {
   }, [])
 
   return (
-    <div className="p-6">
+    <div>
       <h1 className="text-lg font-bold text-[var(--color-text-primary)] mb-4">多 WAN 管理</h1>
       {wans.length === 0 ? (
-        <div className="text-center py-20 text-[var(--color-text-tertiary)]">
-          暂无 WAN 口配置（需在 Debian 环境运行）
-        </div>
+        <EmptyState preset="offline" title="暂无 WAN 口配置" description="此功能需要在 Debian 环境运行" />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {wans.map((w) => (

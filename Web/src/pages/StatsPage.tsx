@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import * as echarts from 'echarts'
 import { Badge } from '@/components/atoms'
 import { getSystemInfo, getDnsBlockStats, getMemberCompare, type SystemInfo, type DnsBlockCategory, type MemberCompareItem } from '@/lib/api'
+import { Skeleton } from '@/components/common'
 import { formatBytes, formatDuration } from '@/lib/utils'
 
 export function StatsPage() {
@@ -119,10 +120,10 @@ export function StatsPage() {
     return () => observer.disconnect()
   }, [memberCompare.length])
 
-  if (loading) return <div className="p-6 text-[var(--color-text-tertiary)]">加载中…</div>
+  if (loading) return <Skeleton variant="chart" />
 
   return (
-    <div className="p-6 max-w-5xl">
+    <div>
       <h1 className="text-lg font-bold text-[var(--color-text-primary)] mb-4">数据统计</h1>
 
       {/* 系统概览 */}

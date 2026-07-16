@@ -87,7 +87,7 @@ export function MembersPage() {
   ]
 
   return (
-    <div className="p-6">
+    <div>
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-lg font-bold text-[var(--color-text-primary)]">用户管理</h1>
         <Button variant="primary" size="sm" onClick={() => { resetForm(); setShowAdd(true) }}>

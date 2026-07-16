@@ -161,7 +161,7 @@ export function Devices() {
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex h-full">
+      <div className="flex h-full -m-6 max-md:-m-4">
         {/* 左侧分组面板 */}
         <aside className="w-56 shrink-0 border-r border-[var(--color-border-subtle)] bg-[var(--color-surface-1)] p-3 overflow-y-auto">
           <GroupPanel groups={groups} devices={devices} />

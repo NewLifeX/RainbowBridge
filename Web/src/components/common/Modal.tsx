@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { Icon } from './Icon'
@@ -12,6 +12,8 @@ interface ModalProps {
   'data-testid'?: string
 }
 
+const EXIT_ANIMATION_MS = 200
+
 export function Modal({
   open,
   onClose,
@@ -20,17 +22,39 @@ export function Modal({
   maxWidth = 'max-w-4xl',
   'data-testid': testId,
 }: ModalProps) {
+  const [visible, setVisible] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const prevOpen = useRef(open)
+
   useEffect(() => {
-    if (!open) return
+    if (open && !prevOpen.current) {
+      // 打开：立即显示，无 leaving
+      setLeaving(false)
+      setVisible(true)
+    } else if (!open && prevOpen.current) {
+      // 关闭：触发出场动画
+      setLeaving(true)
+      const timer = setTimeout(() => {
+        setVisible(false)
+        setLeaving(false)
+      }, EXIT_ANIMATION_MS)
+      prevOpen.current = open
+      return () => clearTimeout(timer)
+    }
+    prevOpen.current = open
+  }, [open])
+
+  useEffect(() => {
+    if (!visible) return
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [open, onClose])
+  }, [visible, onClose])
 
   useEffect(() => {
-    if (open) {
+    if (visible && !leaving) {
       document.body.style.overflow = 'hidden'
     } else {
       document.body.style.overflow = ''
@@ -38,14 +62,17 @@ export function Modal({
     return () => {
       document.body.style.overflow = ''
     }
-  }, [open])
+  }, [visible, leaving])
 
-  if (!open) return null
+  if (!visible) return null
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 max-md:p-0">
       <div
-        className="absolute inset-0 bg-slate-950/45 backdrop-blur-md animate-fade-in"
+        className={cn(
+          'absolute inset-0 bg-slate-950/45 backdrop-blur-md transition-opacity duration-200',
+          leaving ? 'opacity-0' : 'animate-fade-in',
+        )}
         onClick={onClose}
       />
       <div
@@ -55,7 +82,8 @@ export function Modal({
         className={cn(
           'relative bg-[var(--color-surface-0)] w-full rounded-2xl shadow-modal',
           'border border-[var(--color-border-subtle)]',
-          'flex overflow-hidden animate-scale-in',
+          'flex overflow-hidden transition-all duration-200',
+          leaving ? 'opacity-0 scale-95' : 'animate-scale-in',
           'max-md:rounded-none max-md:h-full max-md:max-w-none max-md:flex-col',
           maxWidth,
           className,

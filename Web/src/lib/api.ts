@@ -2,14 +2,16 @@ import { showToast } from '@/stores/toastStore'
 
 const BASE = '/api'
 
-/** 是否正在跳转登录，防止多次重定向 */
-let isRedirectingToLogin = false
-
 /** 未登录时跳转到 Cube 登录页，登录完成后跳回当前地址 */
 function redirectToLogin() {
-  if (isRedirectingToLogin) return
-  isRedirectingToLogin = true
-  const returnUrl = encodeURIComponent(window.location.href)
+  // sessionStorage 标记跨页面持久，防止 SSO 回跳后再次 401 导致无限循环
+  if (sessionStorage.getItem('_rainbow_redirecting')) return
+  sessionStorage.setItem('_rainbow_redirecting', 'true')
+  // 如果当前是认证/SSO相关页面（如 SSO 回调），回跳首页避免编码这些路径造成循环
+  const authPaths = ['/Sso/', '/sso/', '/Admin/User/Login', '/Admin/User/Logout']
+  const isAuthPage = authPaths.some(p => window.location.pathname.startsWith(p))
+  const targetUrl = isAuthPage ? window.location.origin + '/' : window.location.origin + window.location.pathname
+  const returnUrl = encodeURIComponent(targetUrl)
   window.location.href = `/Admin/User/Login?r=${returnUrl}`
 }
 
@@ -26,6 +28,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     const isFormData = options?.body instanceof FormData
     res = await fetch(`${BASE}${path}`, {
       ...options,
+      credentials: 'include',
       headers: isFormData
         ? { ...(options?.headers as Record<string, string>) }
         : { 'Content-Type': 'application/json', ...options?.headers },
@@ -141,6 +144,7 @@ export interface UserProfile {
   avatar?: string
   role?: string
   roles?: Array<{ name: string; isSystem: boolean }>
+  isGuest?: boolean
 }
 
 export function fetchUserProfile() { return get<UserProfile>('/user/profile') }

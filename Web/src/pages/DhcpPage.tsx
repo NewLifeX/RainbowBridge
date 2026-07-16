@@ -100,7 +100,7 @@ export function DhcpPage() {
   ]
 
   return (
-    <div className="p-6">
+    <div>
       <h1 className="text-lg font-bold text-[var(--color-text-primary)] mb-4">DHCP 管理</h1>
 
       {/* 地址池 */}
