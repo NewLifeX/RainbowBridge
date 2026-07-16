@@ -51,4 +51,54 @@ public class SystemControllerTests
         Assert.NotNull(type.GetProperty("capabilities"));
         Assert.NotNull(type.GetProperty("platform"));
     }
+
+    [Fact(DisplayName = "System_Ping_空参数返回BadRequest")]
+    public async Task Ping_EmptyHost_ReturnsBadRequest()
+    {
+        var controller = new SystemController(CreateMonitor(), CreateAdapter());
+        var result = await controller.Ping("") as BadRequestObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(400, result.StatusCode);
+    }
+
+    [Fact(DisplayName = "System_Ping_注入字符返回BadRequest")]
+    public async Task Ping_InvalidChars_ReturnsBadRequest()
+    {
+        var controller = new SystemController(CreateMonitor(), CreateAdapter());
+        var result = await controller.Ping("example.com;rm -rf /") as BadRequestObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(400, result.StatusCode);
+    }
+
+    [Fact(DisplayName = "System_Ping_合法域名返回Ok")]
+    public async Task Ping_ValidHost_ReturnsOk()
+    {
+        var controller = new SystemController(CreateMonitor(), CreateAdapter());
+        var result = await controller.Ping("127.0.0.1") as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+    }
+
+    [Fact(DisplayName = "System_Traceroute_空参数返回BadRequest")]
+    public async Task Traceroute_EmptyHost_ReturnsBadRequest()
+    {
+        var controller = new SystemController(CreateMonitor(), CreateAdapter());
+        var result = await controller.Traceroute("") as BadRequestObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(400, result.StatusCode);
+    }
+
+    [Fact(DisplayName = "System_Traceroute_注入字符返回BadRequest")]
+    public async Task Traceroute_InvalidChars_ReturnsBadRequest()
+    {
+        var controller = new SystemController(CreateMonitor(), CreateAdapter());
+        var result = await controller.Traceroute("example.com|cat /etc/passwd") as BadRequestObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(400, result.StatusCode);
+    }
 }

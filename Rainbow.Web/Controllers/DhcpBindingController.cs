@@ -5,9 +5,9 @@ using Rainbow.Services;
 
 namespace Rainbow.Web.Controllers;
 
+/// <summary>DHCP 静态绑定管理 API。管理 MAC→IP 绑定、设备授权状态、批量导入</summary>
 [ApiController]
 [Route("api/dhcp-bindings")]
-/// <summary>DHCP 静态绑定管理 API。管理 MAC→IP 绑定、设备授权状态、批量导入</summary>
 public class DhcpBindingController : ControllerBase
 {
     private readonly DnsmasqManager _dnsmasqManager;
