@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace Rainbow.Services;
 
 /// <summary>系统监控数据采集器。委托给 IOSAdapter 采集 CPU/内存/运行时间/连接数，委托给 INetworkStatProvider 采集网口流量</summary>
@@ -5,8 +7,8 @@ public class MonitorCollector
 {
     private readonly IOSAdapter _osAdapter;
     private readonly INetworkStatProvider? _networkStatProvider;
-    private Dictionary<String, NetworkStats> _lastStats = new();
-    private DateTime _lastCollectTime = DateTime.MinValue;
+    private readonly ConcurrentDictionary<String, NetworkStats> _lastStats = new(StringComparer.OrdinalIgnoreCase);
+    private Int64 _lastCollectTimeTicks;
 
     /// <summary>构造监控采集器</summary>
     /// <param name="osAdapter">操作系统适配器</param>
@@ -51,8 +53,9 @@ public class MonitorCollector
     private List<NetworkStats> ConvertToNetworkStats(List<InterfaceStatData> stats)
     {
         var result = new List<NetworkStats>();
-        var now = DateTime.Now;
-        var elapsed = _lastCollectTime != DateTime.MinValue ? (now - _lastCollectTime).TotalSeconds : 1;
+        var now = DateTime.UtcNow;
+        var lastTicks = Interlocked.Read(ref _lastCollectTimeTicks);
+        var elapsed = lastTicks != 0 ? (now - new DateTime(lastTicks, DateTimeKind.Utc)).TotalSeconds : 1;
 
         foreach (var s in stats)
         {
@@ -73,7 +76,7 @@ public class MonitorCollector
             _lastStats[s.Name] = ns;
         }
 
-        _lastCollectTime = now;
+        Interlocked.Exchange(ref _lastCollectTimeTicks, now.Ticks);
         return result;
     }
 
@@ -85,8 +88,9 @@ public class MonitorCollector
         try
         {
             var lines = await Task.Run(() => File.ReadAllLines("/proc/net/dev"));
-            var now = DateTime.Now;
-            var elapsed = _lastCollectTime != DateTime.MinValue ? (now - _lastCollectTime).TotalSeconds : 1;
+            var now = DateTime.UtcNow;
+            var lastTicks = Interlocked.Read(ref _lastCollectTimeTicks);
+            var elapsed = lastTicks != 0 ? (now - new DateTime(lastTicks, DateTimeKind.Utc)).TotalSeconds : 1;
 
             for (var i = 2; i < lines.Length; i++)
             {
@@ -115,7 +119,7 @@ public class MonitorCollector
                 _lastStats[ifName] = stats;
             }
 
-            _lastCollectTime = now;
+            Interlocked.Exchange(ref _lastCollectTimeTicks, now.Ticks);
         }
         catch { }
 
