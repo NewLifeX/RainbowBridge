@@ -448,5 +448,38 @@
         <Index Columns="Mac,Time" />
       </Indexes>
     </Table>
+    <Table Name="QosRule" Description="QoS限速规则。基于 tc 的流量整形，支持 fq_codel/CAKE">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Name" DataType="String" Master="True" Description="规则名称。如'限速P2P'" />
+        <Column Name="Interface" DataType="String" Length="20" Description="应用网口。如 eth0, br-lan，空=所有网口" />
+        <Column Name="Direction" DataType="Int32" Description="方向。0双向/1上行/2下行" />
+        <Column Name="SrcIP" DataType="String" Length="45" Description="源IP。支持CIDR如 192.168.1.0/24" />
+        <Column Name="DstIP" DataType="String" Length="45" Description="目标IP。支持CIDR" />
+        <Column Name="Protocol" DataType="Int32" Description="协议。0任意/1TCP/2UDP/3ICMP" />
+        <Column Name="SrcPort" DataType="Int32" Description="源端口。0=任意" />
+        <Column Name="DstPort" DataType="Int32" Description="目标端口。0=任意" />
+        <Column Name="BandwidthUp" DataType="Int32" Description="上行带宽。Kbps，0=不限制" />
+        <Column Name="BandwidthDown" DataType="Int32" Description="下行带宽。Kbps，0=不限制" />
+        <Column Name="CeilUp" DataType="Int32" Description="上行峰值。Kbps，允许突发超过BandwidthUp，0=同BandwidthUp" />
+        <Column Name="CeilDown" DataType="Int32" Description="下行峰值。Kbps" />
+        <Column Name="QueueType" DataType="Int32" Description="队列算法。0fq_codel/1CAKE" />
+        <Column Name="Priority" DataType="Int32" Description="优先级。数值越小优先级越高" />
+        <Column Name="Statistics" DataType="String" Length="200" Description="统计信息。JSON，实时队列统计" />
+        <Column Name="Enable" DataType="Boolean" Description="启用" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="Name" Unique="True" />
+        <Index Columns="Interface,Enable" />
+        <Index Columns="Priority" />
+      </Indexes>
+    </Table>
   </Tables>
 </EntityModel>

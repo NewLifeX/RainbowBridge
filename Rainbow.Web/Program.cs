@@ -88,6 +88,7 @@ services.AddSingleton<StatAggregator>();
 services.AddSingleton<DeviceHistoryTracker>();
 services.AddSingleton<MemberQuotaService>();
 services.AddSingleton<UpgradeService>();
+services.AddSingleton<QosManager>();
 
 // 拦截提示页服务（端口 9080）
 services.AddHostedService<BlockPageService>();

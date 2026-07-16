@@ -24,6 +24,10 @@ rainbow ALL=(root) NOPASSWD: /usr/bin/ip *
 rainbow ALL=(root) NOPASSWD: /usr/bin/wg, /usr/bin/wg-quick
 rainbow ALL=(root) NOPASSWD: /usr/sbin/openvpn, /usr/bin/systemctl *openvpn*
 
+# QoS 流量整形管理
+rainbow ALL=(root) NOPASSWD: /usr/sbin/tc *
+rainbow ALL=(root) NOPASSWD: /sbin/tc *
+
 # 网络状态采集（只读命令，无需 sudo，但部分系统需要提权读取 /proc）
 rainbow ALL=(root) NOPASSWD: /usr/bin/cat /proc/net/*, /usr/bin/cat /proc/stat, /usr/bin/cat /proc/meminfo
 rainbow ALL=(root) NOPASSWD: /usr/sbin/conntrack *
