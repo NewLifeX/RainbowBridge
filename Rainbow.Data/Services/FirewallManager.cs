@@ -14,16 +14,28 @@ namespace Rainbow.Services;
 /// <summary>防火墙/NAT 管理器。支持时段策略</summary>
 public class FirewallManager
 {
+    /// <summary>Shell 执行器</summary>
     public ShellExecutor Shell { get; set; }
+    /// <summary>配置备份</summary>
     public ConfigBackup Backup { get; set; }
+    /// <summary>日志实例</summary>
     public ILog Log { get; set; } = Logger.Null;
     private readonly IFirewallAdapter? _adapter;
     private TimerX _scheduleTimer;
     private readonly ConcurrentDictionary<Int32, (String StartTime, String EndTime, Int32 WeekDays)> _schedules = new();
     private Int32 _scheduling;
 
+    /// <summary>构造防火墙/NAT 管理器</summary>
+    /// <param name="shell">Shell 执行器（可选）</param>
+    /// <param name="backup">配置备份（可选）</param>
+    /// <param name="adapter">防火墙适配器（可选）</param>
     public FirewallManager(ShellExecutor shell = null, ConfigBackup backup = null, IFirewallAdapter? adapter = null) { Shell = shell; Backup = backup; _adapter = adapter; }
 
+    /// <summary>设置规则的时间段策略</summary>
+    /// <param name="ruleId">规则编号</param>
+    /// <param name="startTime">开始时间（HH:mm）</param>
+    /// <param name="endTime">结束时间（HH:mm）</param>
+    /// <param name="weekDays">星期位标记（周日=1...周六=64），默认全周</param>
     public void SetSchedule(Int32 ruleId, String startTime, String endTime, Int32 weekDays = 127)
     {
         if (startTime.IsNullOrEmpty() || endTime.IsNullOrEmpty()) { _schedules.TryRemove(ruleId, out _); return; }
@@ -32,6 +44,8 @@ public class FirewallManager
         Log.Info("规则[{0}] 时段设置：{1}-{2}", ruleId, startTime, endTime);
     }
 
+    /// <summary>移除规则的时间段策略</summary>
+    /// <param name="ruleId">规则编号</param>
     public void RemoveSchedule(Int32 ruleId) { _schedules.TryRemove(ruleId, out _); }
 
     private void StartScheduleTimer()
@@ -63,8 +77,12 @@ public class FirewallManager
         finally { Interlocked.Exchange(ref _scheduling, 0); }
     }
 
+    /// <summary>获取所有时段调度配置</summary>
+    /// <returns>规则编号→时段配置的只读字典</returns>
     public IReadOnlyDictionary<Int32, (String StartTime, String EndTime, Int32 WeekDays)> GetSchedules() => _schedules;
 
+    /// <summary>持久化防火墙规则到系统</summary>
+    /// <returns>执行结果</returns>
     public async Task<ShellResult> SaveRulesAsync()
     {
         if (_adapter != null)

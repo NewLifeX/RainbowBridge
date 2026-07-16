@@ -11,6 +11,8 @@ public class OpenVpnController : ControllerBase
 {
     private readonly ShellExecutor _shell;
 
+    /// <summary>构造 OpenVPN 控制器</summary>
+    /// <param name="shell">Shell 执行器</param>
     public OpenVpnController(ShellExecutor shell) => _shell = shell;
 
     /// <summary>获取 OpenVPN 服务状态</summary>

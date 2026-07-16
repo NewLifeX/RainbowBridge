@@ -11,13 +11,20 @@ namespace Rainbow.Services;
 /// <summary>PPPoE 拨号管理器。支持自动重拨</summary>
 public class PppManager
 {
+    /// <summary>Shell 执行器</summary>
     public ShellExecutor Shell { get; set; }
+    /// <summary>日志实例</summary>
     public ILog Log { get; set; } = Logger.Null;
     private TimerX _reconnectTimer;
     private Int32 _reconnecting;
 
+    /// <summary>构造 PPPoE 拨号管理器</summary>
+    /// <param name="shell">Shell 执行器（可选）</param>
     public PppManager(ShellExecutor shell = null) { Shell = shell; }
 
+    /// <summary>发起拨号连接</summary>
+    /// <param name="provider">拨号提供者名（可选，默认取第一个启用账号的接口）</param>
+    /// <returns>执行结果</returns>
     public async Task<ShellResult> ConnectAsync(String provider = null)
     {
         var account = PppoeAccount.FindAll().FirstOrDefault(a => a.Enable);
@@ -37,6 +44,9 @@ public class PppManager
         return result;
     }
 
+    /// <summary>断开拨号连接</summary>
+    /// <param name="provider">拨号提供者名（可选）</param>
+    /// <returns>执行结果</returns>
     public async Task<ShellResult> DisconnectAsync(String provider = null)
     {
         if (Shell == null)

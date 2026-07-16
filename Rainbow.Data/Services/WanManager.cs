@@ -16,15 +16,23 @@ namespace Rainbow.Services;
 /// <summary>多 WAN 口管理器。路由表、负载均衡、故障切换</summary>
 public class WanManager
 {
+    /// <summary>Shell 执行器</summary>
     public ShellExecutor Shell { get; set; }
+    /// <summary>日志实例</summary>
     public ILog Log { get; set; } = Logger.Null;
     private TimerX _failoverTimer;
     private Int32 _checking;
 
+    /// <summary>构造多 WAN 口管理器</summary>
+    /// <param name="shell">Shell 执行器（可选）</param>
     public WanManager(ShellExecutor shell = null) { Shell = shell; }
 
+    /// <summary>获取所有 WAN 口状态</summary>
+    /// <returns>WAN 接口列表</returns>
     public Task<IList<WanInterface>> GetWanStatusAsync() => Task.FromResult(WanInterface.FindAllWithCache());
 
+    /// <summary>配置多路由表</summary>
+    /// <returns>执行结果</returns>
     public async Task<ShellResult> SetupRoutingTablesAsync()
     {
         if (Shell == null) return ShellResult.Fail("Shell 未配置");

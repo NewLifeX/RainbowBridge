@@ -18,8 +18,13 @@ public class DnsController : ControllerBase
 
     // ── DNS 规则 CRUD ──
 
+    /// <summary>获取所有 DNS 规则</summary>
+    /// <returns>规则列表</returns>
     [HttpGet("rules")] public ActionResult<IList<DnsRule>> GetRules() => Ok(DnsRule.FindAllWithCache());
 
+    /// <summary>新增 DNS 规则（劫持/屏蔽/白名单/上游）</summary>
+    /// <param name="rule">规则信息</param>
+    /// <returns>操作结果</returns>
     [HttpPost("rules")]
     public ActionResult AddRule([FromBody] DnsRule rule)
     {
@@ -28,6 +33,10 @@ public class DnsController : ControllerBase
         return Ok(new { success = true, id = rule.Id });
     }
 
+    /// <summary>更新 DNS 规则</summary>
+    /// <param name="id">规则编号</param>
+    /// <param name="rule">规则信息</param>
+    /// <returns>操作结果</returns>
     [HttpPut("rules/{id}")]
     public ActionResult UpdateRule(Int32 id, [FromBody] DnsRule rule)
     {
@@ -39,6 +48,9 @@ public class DnsController : ControllerBase
         return Ok(new { success = true });
     }
 
+    /// <summary>删除 DNS 规则</summary>
+    /// <param name="id">规则编号</param>
+    /// <returns>操作结果</returns>
     [HttpDelete("rules/{id}")]
     public ActionResult DeleteRule(Int32 id)
     {

@@ -11,6 +11,8 @@ public class WireGuardController : ControllerBase
 {
     private readonly ShellExecutor _shell;
 
+    /// <summary>构造 WireGuard 控制器</summary>
+    /// <param name="shell">Shell 执行器</param>
     public WireGuardController(ShellExecutor shell) => _shell = shell;
 
     /// <summary>获取 WireGuard 接口状态</summary>

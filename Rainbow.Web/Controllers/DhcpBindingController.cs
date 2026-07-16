@@ -6,6 +6,7 @@ namespace Rainbow.Web.Controllers;
 
 [ApiController]
 [Route("api/dhcp-bindings")]
+/// <summary>DHCP 静态绑定管理 API。管理 MAC→IP 绑定、设备授权状态、批量导入</summary>
 public class DhcpBindingController : ControllerBase
 {
     private readonly DnsmasqManager _dnsmasqManager;
@@ -14,8 +15,13 @@ public class DhcpBindingController : ControllerBase
     /// <param name="dnsmasqManager">Dnsmasq 配置管理器</param>
     public DhcpBindingController(DnsmasqManager dnsmasqManager) => _dnsmasqManager = dnsmasqManager;
 
+    /// <summary>获取所有静态绑定</summary>
+    /// <returns>绑定列表</returns>
     [HttpGet] public ActionResult<IList<DhcpBinding>> GetBindings() => Ok(DhcpBinding.FindAllWithCache());
 
+    /// <summary>新增静态绑定</summary>
+    /// <param name="binding">绑定信息</param>
+    /// <returns>操作结果</returns>
     [HttpPost]
     public ActionResult Add([FromBody] DhcpBinding binding)
     {
@@ -24,6 +30,9 @@ public class DhcpBindingController : ControllerBase
         return Ok(new { success = true });
     }
 
+    /// <summary>批量导入静态绑定</summary>
+    /// <param name="bindings">绑定列表</param>
+    /// <returns>导入结果（含新增/跳过数）</returns>
     [HttpPost("bulk")]
     public ActionResult BulkImport([FromBody] List<DhcpBinding> bindings)
     {
@@ -45,6 +54,9 @@ public class DhcpBindingController : ControllerBase
         return Ok(new { success = true, added, skipped, total = bindings.Count, message = ApiMessages.ImportSuccess(HttpContext, added, skipped) });
     }
 
+    /// <summary>删除静态绑定</summary>
+    /// <param name="id">绑定编号</param>
+    /// <returns>操作结果</returns>
     [HttpDelete("{id}")]
     public ActionResult Delete(Int32 id)
     {
