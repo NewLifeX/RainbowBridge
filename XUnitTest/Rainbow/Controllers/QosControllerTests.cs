@@ -30,7 +30,8 @@ public class QosControllerTests
         var controller = CreateController();
         var result = controller.GetRule(99999);
 
-        Assert.IsType<NotFoundObjectResult>(result);
+        // ActionResult<QosRule> 需要检查 .Result
+        Assert.IsType<NotFoundObjectResult>(result.Result);
     }
 
     [Fact(DisplayName = "QoS_ApplyRules_执行应用")]

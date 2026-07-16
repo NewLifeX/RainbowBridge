@@ -33,7 +33,8 @@ public class MemberControllerTests
         var member = new Member { Name = "" };
         var result = controller.Add(member);
 
-        Assert.IsType<BadRequestObjectResult>(result);
+        // ActionResult<Member> 需要检查 .Result
+        Assert.IsType<BadRequestObjectResult>(result.Result);
     }
 
     [Fact(DisplayName = "Member_Update_不存在返回NotFound")]
@@ -43,7 +44,8 @@ public class MemberControllerTests
         var dto = new MemberUpdateDto { Name = "X" };
         var result = controller.Update(99999, dto);
 
-        Assert.IsType<NotFoundObjectResult>(result);
+        // ActionResult<Member> 需要检查 .Result
+        Assert.IsType<NotFoundObjectResult>(result.Result);
     }
 
     [Fact(DisplayName = "Member_Delete_不存在返回NotFound")]
