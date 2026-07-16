@@ -11,7 +11,11 @@ namespace Rainbow.Web.Controllers;
 [Route("api/logs")]
 public class LogController : ControllerBase
 {
-    /// <summary>查询操作日志（最近 50 条）</summary>
+    /// <summary>查询操作日志（最近 7 天）</summary>
+    /// <param name="action">按操作类型筛选（如 Shell/Backup）</param>
+    /// <param name="page">页码，从 1 开始</param>
+    /// <param name="pageSize">每页条数，默认 50</param>
+    /// <returns>日志列表</returns>
     [HttpGet]
     public ActionResult<IList<NetworkLog>> GetLogs(
         [FromQuery] String action = null,

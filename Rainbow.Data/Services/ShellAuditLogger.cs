@@ -13,6 +13,8 @@ public class ShellAuditLogger
     {
         Logger = NewLife.Log.Logger.Null;
     }
+    /// <summary>写入审计日志</summary>
+    /// <param name="result">Shell 执行结果，含命令/参数/退出码/耗时</param>
     public void Write(ShellResult result)
     {
         if (result == null) return;

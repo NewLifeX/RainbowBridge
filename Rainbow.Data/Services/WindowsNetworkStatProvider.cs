@@ -9,7 +9,8 @@ namespace Rainbow.Services;
 /// <summary>Windows 网络流量统计提供者。通过 Get-NetAdapterStatistics PowerShell 采集</summary>
 public class WindowsNetworkStatProvider : INetworkStatProvider
 {
-    /// <summary>获取所有网口的流量统计数据</summary>
+    /// <summary>获取所有网口的流量统计数据。通过 PowerShell Get-NetAdapterStatistics 采集</summary>
+    /// <returns>网口流量统计列表</returns>
     public async Task<List<InterfaceStatData>> GetInterfaceStatsAsync()
     {
         var result = new List<InterfaceStatData>();

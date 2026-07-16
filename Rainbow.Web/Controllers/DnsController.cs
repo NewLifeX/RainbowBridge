@@ -64,6 +64,7 @@ public class DnsController : ControllerBase
     // ── 儿童模式 DNS 白名单 ──
 
     /// <summary>获取儿童模式状态。true=仅允许教育/学习域名</summary>
+    /// <returns>儿童模式开关状态和白名单规则数</returns>
     [HttpGet("children-mode")]
     public ActionResult GetChildrenMode()
     {
@@ -73,7 +74,9 @@ public class DnsController : ControllerBase
         return Ok(new { enabled, whitelistRuleCount = rules.Count });
     }
 
-    /// <summary>切换儿童模式</summary>
+    /// <summary>切换儿童模式。启用时所有白名单规则生效，仅允许教育/学习域名</summary>
+    /// <param name="dto">儿童模式开关参数</param>
+    /// <returns>操作结果</returns>
     [HttpPost("children-mode")]
     public ActionResult ToggleChildrenMode([FromBody] ChildrenModeDto dto)
     {

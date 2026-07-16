@@ -11,7 +11,8 @@ namespace Rainbow.Web.Controllers;
 [Route("api/members")]
 public class MemberController : ControllerBase
 {
-    /// <summary>获取所有成员列表</summary>
+    /// <summary>获取所有家庭成员列表</summary>
+    /// <returns>成员列表</returns>
     [HttpGet]
     public ActionResult<IList<Member>> GetMembers()
     {
@@ -62,7 +63,9 @@ public class MemberController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>添加成员</summary>
+    /// <summary>添加家庭成员</summary>
+    /// <param name="member">成员信息（Name 为必填）</param>
+    /// <returns>创建后的成员对象</returns>
     [HttpPost]
     public ActionResult<Member> Add([FromBody] Member member)
     {
@@ -74,7 +77,10 @@ public class MemberController : ControllerBase
         return Ok(member);
     }
 
-    /// <summary>更新成员</summary>
+    /// <summary>更新家庭成员信息</summary>
+    /// <param name="id">成员编号</param>
+    /// <param name="dto">要更新的字段（仅非空值被更新）</param>
+    /// <returns>更新后的成员对象</returns>
     [HttpPut("{id}")]
     public ActionResult<Member> Update(Int32 id, [FromBody] MemberUpdateDto dto)
     {

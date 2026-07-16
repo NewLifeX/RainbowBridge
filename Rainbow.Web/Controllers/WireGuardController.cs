@@ -16,6 +16,7 @@ public class WireGuardController : ControllerBase
     public WireGuardController(ShellExecutor shell) => _shell = shell;
 
     /// <summary>获取 WireGuard 接口状态</summary>
+    /// <returns>WireGuard 接口列表和原始输出</returns>
     [HttpGet("status")]
     public async Task<ActionResult> GetStatus()
     {
@@ -26,7 +27,8 @@ public class WireGuardController : ControllerBase
         return Ok(new { raw = result.Stdout });
     }
 
-    /// <summary>生成密钥对</summary>
+    /// <summary>生成 WireGuard 密钥对</summary>
+    /// <returns>私钥和公钥</returns>
     [HttpPost("genkey")]
     public async Task<ActionResult> GenerateKeyPair()
     {

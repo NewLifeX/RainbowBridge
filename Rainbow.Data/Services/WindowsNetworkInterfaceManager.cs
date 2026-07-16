@@ -10,7 +10,8 @@ namespace Rainbow.Services;
 /// <summary>Windows 网口管理器。通过 System.Net.NetworkInformation 采集网口信息</summary>
 public class WindowsNetworkInterfaceManager : INetworkInterfaceManager
 {
-    /// <summary>获取所有网口信息</summary>
+    /// <summary>获取所有网口信息（含 IP/MAC/状态/速率/地址）</summary>
+    /// <returns>网口信息列表</returns>
     public Task<List<NetworkInterfaceInfo>> GetInterfacesAsync()
     {
         var result = new List<NetworkInterfaceInfo>();

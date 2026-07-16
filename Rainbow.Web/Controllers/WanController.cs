@@ -4,6 +4,7 @@ using Rainbow.Services;
 
 namespace Rainbow.Web.Controllers;
 
+/// <summary>WAN 口管理 API。管理多 WAN 接口、路由表、负载均衡与故障切换</summary>
 [ApiController]
 [Route("api/wan")]
 public class WanController : ControllerBase
@@ -11,12 +12,17 @@ public class WanController : ControllerBase
     private readonly WanManager _wanManager;
     private readonly MonitorCollector _monitor;
 
+    /// <summary>构造 WAN 口控制器</summary>
+    /// <param name="wanManager">多 WAN 管理器</param>
+    /// <param name="monitor">监控采集器（用于获取实时网口速率）</param>
     public WanController(WanManager wanManager, MonitorCollector monitor)
     {
         _wanManager = wanManager;
         _monitor = monitor;
     }
 
+    /// <summary>获取所有 WAN 接口列表（含实时速率）</summary>
+    /// <returns>WAN 接口列表</returns>
     [HttpGet]
     public async Task<ActionResult> GetWanInterfaces()
     {

@@ -17,6 +17,10 @@ public class DnsBlacklistController : ControllerBase
     /// <param name="dnsmasqManager">Dnsmasq 配置管理器</param>
     public DnsBlacklistController(DnsmasqManager dnsmasqManager) => _dnsmasqManager = dnsmasqManager;
 
+    /// <summary>获取黑名单域名列表。支持按分类和来源筛选，最多返回 500 条</summary>
+    /// <param name="category">分类筛选（广告/追踪/恶意/成人/自定义）</param>
+    /// <param name="source">来源筛选（BuiltIn/User）</param>
+    /// <returns>黑名单域名列表</returns>
     [HttpGet]
     public ActionResult<IList<DnsBlacklist>> GetList([FromQuery] String category = null, [FromQuery] String source = null)
     {
@@ -28,6 +32,7 @@ public class DnsBlacklistController : ControllerBase
     }
 
     /// <summary>获取拦截分类统计（含命中次数）</summary>
+    /// <returns>各分类的规则数和命中次数</returns>
     [HttpGet("categories")]
     public ActionResult GetCategories()
     {

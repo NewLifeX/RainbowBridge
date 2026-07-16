@@ -16,6 +16,7 @@ public class OpenVpnController : ControllerBase
     public OpenVpnController(ShellExecutor shell) => _shell = shell;
 
     /// <summary>获取 OpenVPN 服务状态</summary>
+    /// <returns>服务运行状态和输出</returns>
     [HttpGet("status")]
     public async Task<ActionResult> GetStatus()
     {
@@ -24,6 +25,7 @@ public class OpenVpnController : ControllerBase
     }
 
     /// <summary>启动 OpenVPN 服务</summary>
+    /// <returns>操作结果</returns>
     [HttpPost("start")]
     public async Task<ActionResult> Start()
     {
@@ -32,6 +34,7 @@ public class OpenVpnController : ControllerBase
     }
 
     /// <summary>停止 OpenVPN 服务</summary>
+    /// <returns>操作结果</returns>
     [HttpPost("stop")]
     public async Task<ActionResult> Stop()
     {
@@ -40,6 +43,7 @@ public class OpenVpnController : ControllerBase
     }
 
     /// <summary>重启 OpenVPN 服务</summary>
+    /// <returns>操作结果</returns>
     [HttpPost("restart")]
     public async Task<ActionResult> Restart()
     {

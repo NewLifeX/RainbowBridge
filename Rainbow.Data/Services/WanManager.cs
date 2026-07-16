@@ -65,6 +65,9 @@ public class WanManager
         return new ShellResult { Stdout = $"已为 {wans.Count} 个 WAN 口配置路由表" };
     }
 
+    /// <summary>设置负载均衡模式</summary>
+    /// <param name="mode">负载均衡模式：roundrobin/weight/srchash</param>
+    /// <returns>执行结果</returns>
     public async Task<ShellResult> SetLoadBalanceModeAsync(String mode)
     {
         if (Shell == null) return ShellResult.Fail("Shell 未配置");
@@ -73,6 +76,8 @@ public class WanManager
         return new ShellResult { Stdout = $"负载均衡模式 {mode} 已设置" };
     }
 
+    /// <summary>启动故障自动检测。通过 TimerX 定期 ping 各 WAN 口网关，检测到断线自动切换默认路由</summary>
+    /// <param name="intervalSeconds">检测间隔（秒），默认 10 秒</param>
     public void StartFailoverDetection(Int32 intervalSeconds = 10)
     {
         StopFailoverDetection();
@@ -80,6 +85,7 @@ public class WanManager
         Log.Info("WAN 故障检测已启动，间隔 {0} 秒", intervalSeconds);
     }
 
+    /// <summary>停止故障自动检测。释放定时器资源</summary>
     public void StopFailoverDetection() { _failoverTimer.TryDispose(); _failoverTimer = null; }
 
     private async void OnFailoverCheck(Object state)
@@ -113,5 +119,7 @@ public class WanManager
         finally { Interlocked.Exchange(ref _checking, 0); }
     }
 
+    /// <summary>手动触发一次故障检测</summary>
+    /// <returns>执行结果</returns>
     public async Task<ShellResult> CheckFailoverAsync() { await Task.Yield(); OnFailoverCheck(null); return new ShellResult { Stdout = "故障检测已执行" }; }
 }

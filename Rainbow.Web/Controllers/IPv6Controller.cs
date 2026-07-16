@@ -16,6 +16,7 @@ public class IPv6Controller : ControllerBase
     public IPv6Controller(ShellExecutor shell) => _shell = shell;
 
     /// <summary>获取 IPv6 地址和路由信息</summary>
+    /// <returns>IPv6 地址和路由文本</returns>
     [HttpGet("info")]
     public async Task<ActionResult> GetInfo()
     {
@@ -31,6 +32,7 @@ public class IPv6Controller : ControllerBase
     }
 
     /// <summary>获取 IPv6 结构化状态（WAN 口地址/前缀/网关/DNS）</summary>
+    /// <returns>IPv6 结构化状态</returns>
     [HttpGet("status")]
     public async Task<ActionResult> GetStatus()
     {

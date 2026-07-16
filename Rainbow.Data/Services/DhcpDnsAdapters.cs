@@ -412,29 +412,45 @@ public class DnsmasqAdapter : IDhcpDnsAdapter
     }
 }
 
-/// <summary>systemd-networkd 适配器</summary>
+/// <summary>systemd-networkd 适配器。通过 systemd-networkd 管理网络配置</summary>
+/// <remarks>
+/// systemd-networkd 是 Linux 系统原生的网络管理器，适用于无需 dnsmasq 的场景。
+/// 当前为占位实现，核心配置通过 DnsmasqManager + dnsmasq 完成。
+/// DHCP/DNS 全功能支持需自研服务器（P3）。
+/// </remarks>
 public class SystemdNetworkdAdapter : IDhcpDnsAdapter
 {
     private readonly ShellExecutor _shell;
 
+    /// <summary>构造 systemd-networkd 适配器</summary>
+    /// <param name="shell">Shell 执行器</param>
     public SystemdNetworkdAdapter(ShellExecutor shell) => _shell = shell;
 
+    /// <summary>适配器名称</summary>
     public String Name => "systemd-networkd";
+    /// <summary>配置目录路径</summary>
     public String ConfigPath => "/etc/systemd/network/";
+    /// <summary>Rainbow 自定义配置路径</summary>
     public String RainbowConfigPath => "/etc/systemd/network/rainbow.network";
 
+    /// <summary>重启 systemd-networkd 服务</summary>
+    /// <returns>是否成功</returns>
     public async Task<Boolean> RestartAsync()
     {
         var result = await _shell.ExecuteAsync("systemctl", "restart systemd-networkd", true);
         return result.Success;
     }
 
+    /// <summary>获取 systemd-networkd 服务状态</summary>
+    /// <returns>状态文本</returns>
     public async Task<String> GetStatusAsync()
     {
         var result = await _shell.ExecuteAsync("systemctl", "status systemd-networkd");
         return result.Stdout ?? "";
     }
 
+    /// <summary>读取配置目录文件列表</summary>
+    /// <returns>文件列表文本</returns>
     public async Task<String> ReadConfigAsync()
     {
         var result = await _shell.ExecuteAsync("ls", ConfigPath);
@@ -457,29 +473,45 @@ public class SystemdNetworkdAdapter : IDhcpDnsAdapter
     public Task<DnsStats> GetStatsAsync() => Task.FromResult(new DnsStats());
 }
 
-/// <summary>bind9 适配器（企业级 DNS）</summary>
+/// <summary>bind9 适配器（企业级 DNS）。通过 bind9 提供 DNS 服务</summary>
+/// <remarks>
+/// bind9 是标准的企业级 DNS 服务器，适用于对 DNS 性能和稳定性要求较高的场景。
+/// 当前为占位实现，核心 DNS 管控通过 DnsmasqManager + dnsmasq 完成。
+/// bind9 不提供 DHCP 能力（由 Rainbow 其他模块或外部 DHCP 服务器代劳）。
+/// </remarks>
 public class Bind9Adapter : IDhcpDnsAdapter
 {
     private readonly ShellExecutor _shell;
 
+    /// <summary>构造 bind9 适配器</summary>
+    /// <param name="shell">Shell 执行器</param>
     public Bind9Adapter(ShellExecutor shell) => _shell = shell;
 
+    /// <summary>适配器名称</summary>
     public String Name => "bind9";
+    /// <summary>主配置文件路径</summary>
     public String ConfigPath => "/etc/bind/named.conf";
+    /// <summary>Rainbow 自定义配置路径</summary>
     public String RainbowConfigPath => "/etc/bind/rainbow.conf";
 
+    /// <summary>重启 bind9 服务</summary>
+    /// <returns>是否成功</returns>
     public async Task<Boolean> RestartAsync()
     {
         var result = await _shell.ExecuteAsync("systemctl", "restart bind9", true);
         return result.Success;
     }
 
+    /// <summary>获取 bind9 服务状态</summary>
+    /// <returns>状态文本</returns>
     public async Task<String> GetStatusAsync()
     {
         var result = await _shell.ExecuteAsync("systemctl", "status bind9");
         return result.Stdout ?? "";
     }
 
+    /// <summary>读取主配置文件内容</summary>
+    /// <returns>配置文件文本</returns>
     public async Task<String> ReadConfigAsync()
     {
         var result = await _shell.ExecuteAsync("cat", ConfigPath);

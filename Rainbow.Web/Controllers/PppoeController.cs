@@ -4,9 +4,9 @@ using Rainbow.Services;
 
 namespace Rainbow.Web.Controllers;
 
+/// <summary>PPPoE 拨号管理 API。管理拨号连接/断开、账号配置、状态查询</summary>
 [ApiController]
 [Route("api/pppoe")]
-/// <summary>PPPoE 拨号管理 API。管理拨号连接/断开、账号配置、状态查询</summary>
 public class PppoeController : ControllerBase
 {
     private readonly PppManager _pppManager;

@@ -20,7 +20,8 @@ public class SystemController : ControllerBase
         _adapter = adapter;
     }
 
-    /// <summary>获取系统实时统计</summary>
+    /// <summary>获取系统实时统计（CPU/内存/磁盘/连接数/流量速率）</summary>
+    /// <returns>系统实时统计数据</returns>
     [HttpGet("stats")]
     public async Task<IActionResult> GetStats()
     {
@@ -53,7 +54,8 @@ public class SystemController : ControllerBase
         });
     }
 
-    /// <summary>获取各网口流量速率</summary>
+    /// <summary>获取各网口实时流量速率</summary>
+    /// <returns>各网口 Rx/Tx 速率和累计流量</returns>
     [HttpGet("traffic")]
     public async Task<IActionResult> GetTraffic()
     {
@@ -71,7 +73,8 @@ public class SystemController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>获取系统基本信息</summary>
+    /// <summary>获取系统基本信息（主机名/OS/.NET版本/运行时间/平台能力）</summary>
+    /// <returns>系统基本信息</returns>
     [HttpGet("info")]
     public IActionResult GetInfo()
     {

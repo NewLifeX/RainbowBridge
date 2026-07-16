@@ -53,4 +53,12 @@ public class FirewallController : ControllerBase
 }
 
 /// <summary>时间段调度 DTO。StartTime/EndTime 格式 HH:mm，WeekDays 位标记(周日=1...周六=64)</summary>
-public class ScheduleDto { public String StartTime { get; set; } = ""; public String EndTime { get; set; } = ""; public Int32 WeekDays { get; set; } = 127; }
+public class ScheduleDto
+{
+    /// <summary>开始时间，格式 HH:mm（如 08:00）</summary>
+    public String StartTime { get; set; } = "";
+    /// <summary>结束时间，格式 HH:mm（如 22:00）</summary>
+    public String EndTime { get; set; } = "";
+    /// <summary>星期位标记（周日=1，周一=2，周二=4，周三=8，周四=16，周五=32，周六=64；默认 127 表示每天）</summary>
+    public Int32 WeekDays { get; set; } = 127;
+}
