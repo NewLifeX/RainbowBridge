@@ -304,7 +304,7 @@ public partial class QosRule
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -320,7 +320,7 @@ public partial class QosRule
         if (name == null) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Name.EqualIgnoreCase(name));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Name.EqualIgnoreCase(name));
 
         // 单对象缓存
         return Meta.SingleCache.GetItemWithSlaveKey(name) as QosRule;
@@ -336,7 +336,7 @@ public partial class QosRule
         if (priority < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.Priority == priority);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Priority == priority);
 
         return FindAll(_.Priority == priority);
     }

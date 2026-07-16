@@ -39,7 +39,6 @@ public class PppManager
             return ShellResult.Fail("Shell 未配置");
         }
         var result = await Shell.ExecuteAsync("pon", provider ?? account.Interface ?? "eth0");
-        if (result.Success) { account.Connected = true; account.ConnectTime = DateTime.Now; account.Update(); }
         LogNetworkLog("PPPoE.Connect", $"接口:{account.Interface}", result.Elapsed, result.Success);
         return result;
     }
@@ -54,19 +53,42 @@ public class PppManager
             LogNetworkLog("PPPoE.Disconnect", "Shell未配置", 0, false);
             return ShellResult.Fail("Shell 未配置");
         }
-        var account = PppoeAccount.FindAll().FirstOrDefault(a => a.Connected);
+        var account = PppoeAccount.FindAll().FirstOrDefault(a => a.Enable);
         var iface = account?.Interface ?? provider ?? "eth0";
         var result = await Shell.ExecuteAsync("poff", iface);
-        if (result.Success && account != null) { account.Connected = false; account.Update(); }
         LogNetworkLog("PPPoE.Disconnect", $"接口:{iface}", result.Elapsed, result.Success);
         return result;
     }
 
+    /// <summary>获取 PPP 拨号状态。从系统检测 PPP 接口是否在线，解析公网 IP</summary>
+    /// <returns>PPPoE 状态信息</returns>
     public async Task<PppoeStatus> GetStatusAsync()
     {
         var account = PppoeAccount.FindAll().FirstOrDefault(a => a.Enable);
-        if (account == null) return new PppoeStatus { IsConnected = false, PublicIp = "" };
-        return new PppoeStatus { IsConnected = account.Connected, PublicIp = account.PublicIp ?? "", ConnectedSeconds = account.Connected && account.ConnectTime.Year > 2000 ? (Int64)(DateTime.Now - account.ConnectTime).TotalSeconds : 0 };
+        if (account == null || Shell == null)
+            return new PppoeStatus { IsConnected = false };
+
+        // 查询系统 PPP 接口状态（Linux: ip -4 addr show type ppp）
+        var result = await Shell.ExecuteAsync("ip", "-4 addr show type ppp");
+        if (!result.Success || result.Stdout.IsNullOrEmpty())
+            return new PppoeStatus { IsConnected = false };
+
+        // 解析第一个 ppp 接口的 IP 地址
+        var ip = "";
+        var lines = result.Stdout.Split('\n');
+        foreach (var line in lines)
+        {
+            var trimmed = line.Trim();
+            if (!trimmed.StartsWith("inet ")) continue;
+            var parts = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 2)
+            {
+                ip = parts[1].Split('/')[0];
+                break;
+            }
+        }
+
+        return new PppoeStatus { IsConnected = !ip.IsNullOrEmpty(), PublicIp = ip, LocalIp = ip };
     }
 
     public void StartAutoReconnect(Int32 intervalSeconds = 30)

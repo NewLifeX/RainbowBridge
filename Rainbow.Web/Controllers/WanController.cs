@@ -31,7 +31,7 @@ public class WanController : ControllerBase
         var result = list.Select(wan =>
         {
             var stats = netStats.FirstOrDefault(n => n.InterfaceName == wan.Name);
-            return new { wan.Id, wan.Name, wan.Kind, ip = wan.IP, gateway = wan.Gateway, wan.Weight, wan.RouteTable, wan.IsDefault, wan.Enable, rxSpeed = stats?.RxSpeed ?? wan.RxSpeed, txSpeed = stats?.TxSpeed ?? wan.TxSpeed };
+            return new { wan.Id, wan.Name, wan.Kind, ip = wan.IP, gateway = wan.Gateway, wan.Weight, wan.RouteTable, wan.IsDefault, wan.Enable, rxSpeed = stats?.RxSpeed ?? 0L, txSpeed = stats?.TxSpeed ?? 0L };
         });
         return Ok(result);
     }

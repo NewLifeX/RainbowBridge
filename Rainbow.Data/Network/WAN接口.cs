@@ -104,38 +104,6 @@ public partial class WanInterface
     [BindColumn("IsDefault", "默认路由", "")]
     public Boolean IsDefault { get => _IsDefault; set { if (OnPropertyChanging("IsDefault", value)) { _IsDefault = value; OnPropertyChanged("IsDefault"); } } }
 
-    private Int64 _RxSpeed;
-    /// <summary>下载速率。当前字节/秒</summary>
-    [DisplayName("下载速率")]
-    [Description("下载速率。当前字节/秒")]
-    [DataObjectField(false, false, false, 0)]
-    [BindColumn("RxSpeed", "下载速率。当前字节/秒", "")]
-    public Int64 RxSpeed { get => _RxSpeed; set { if (OnPropertyChanging("RxSpeed", value)) { _RxSpeed = value; OnPropertyChanged("RxSpeed"); } } }
-
-    private Int64 _TxSpeed;
-    /// <summary>上传速率。当前字节/秒</summary>
-    [DisplayName("上传速率")]
-    [Description("上传速率。当前字节/秒")]
-    [DataObjectField(false, false, false, 0)]
-    [BindColumn("TxSpeed", "上传速率。当前字节/秒", "")]
-    public Int64 TxSpeed { get => _TxSpeed; set { if (OnPropertyChanging("TxSpeed", value)) { _TxSpeed = value; OnPropertyChanged("TxSpeed"); } } }
-
-    private Int64 _TotalRx;
-    /// <summary>累计下载。字节</summary>
-    [DisplayName("累计下载")]
-    [Description("累计下载。字节")]
-    [DataObjectField(false, false, false, 0)]
-    [BindColumn("TotalRx", "累计下载。字节", "")]
-    public Int64 TotalRx { get => _TotalRx; set { if (OnPropertyChanging("TotalRx", value)) { _TotalRx = value; OnPropertyChanged("TotalRx"); } } }
-
-    private Int64 _TotalTx;
-    /// <summary>累计上传。字节</summary>
-    [DisplayName("累计上传")]
-    [Description("累计上传。字节")]
-    [DataObjectField(false, false, false, 0)]
-    [BindColumn("TotalTx", "累计上传。字节", "")]
-    public Int64 TotalTx { get => _TotalTx; set { if (OnPropertyChanging("TotalTx", value)) { _TotalTx = value; OnPropertyChanged("TotalTx"); } } }
-
     private Boolean _Enable;
     /// <summary>启用</summary>
     [DisplayName("启用")]
@@ -226,10 +194,6 @@ public partial class WanInterface
             "Weight" => _Weight,
             "RouteTable" => _RouteTable,
             "IsDefault" => _IsDefault,
-            "RxSpeed" => _RxSpeed,
-            "TxSpeed" => _TxSpeed,
-            "TotalRx" => _TotalRx,
-            "TotalTx" => _TotalTx,
             "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateIp" => _CreateIp,
@@ -254,10 +218,6 @@ public partial class WanInterface
                 case "Weight": _Weight = value.ToInt(); break;
                 case "RouteTable": _RouteTable = value.ToInt(); break;
                 case "IsDefault": _IsDefault = value.ToBoolean(); break;
-                case "RxSpeed": _RxSpeed = value.ToLong(); break;
-                case "TxSpeed": _TxSpeed = value.ToLong(); break;
-                case "TotalRx": _TotalRx = value.ToLong(); break;
-                case "TotalTx": _TotalTx = value.ToLong(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateIp": _CreateIp = Convert.ToString(value); break;
@@ -367,18 +327,6 @@ public partial class WanInterface
         /// <summary>默认路由</summary>
         public static readonly Field IsDefault = FindByName("IsDefault");
 
-        /// <summary>下载速率。当前字节/秒</summary>
-        public static readonly Field RxSpeed = FindByName("RxSpeed");
-
-        /// <summary>上传速率。当前字节/秒</summary>
-        public static readonly Field TxSpeed = FindByName("TxSpeed");
-
-        /// <summary>累计下载。字节</summary>
-        public static readonly Field TotalRx = FindByName("TotalRx");
-
-        /// <summary>累计上传。字节</summary>
-        public static readonly Field TotalTx = FindByName("TotalTx");
-
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
 
@@ -438,18 +386,6 @@ public partial class WanInterface
 
         /// <summary>默认路由</summary>
         public const String IsDefault = "IsDefault";
-
-        /// <summary>下载速率。当前字节/秒</summary>
-        public const String RxSpeed = "RxSpeed";
-
-        /// <summary>上传速率。当前字节/秒</summary>
-        public const String TxSpeed = "TxSpeed";
-
-        /// <summary>累计下载。字节</summary>
-        public const String TotalRx = "TotalRx";
-
-        /// <summary>累计上传。字节</summary>
-        public const String TotalTx = "TotalTx";
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";

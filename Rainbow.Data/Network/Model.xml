@@ -90,10 +90,6 @@
         <Column Name="Weight" DataType="Int32" Description="权重。负载均衡权重，数值越大流量越多" />
         <Column Name="RouteTable" DataType="Int32" Description="路由表。编号如100/200" />
         <Column Name="IsDefault" DataType="Boolean" Description="默认路由" />
-        <Column Name="RxSpeed" DataType="Int64" Description="下载速率。当前字节/秒" />
-        <Column Name="TxSpeed" DataType="Int64" Description="上传速率。当前字节/秒" />
-        <Column Name="TotalRx" DataType="Int64" Description="累计下载。字节" />
-        <Column Name="TotalTx" DataType="Int64" Description="累计上传。字节" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
         <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
@@ -118,9 +114,6 @@
         <Column Name="ServiceName" DataType="String" Length="100" Description="服务名。ISP提供，可选" />
         <Column Name="AutoReconnect" DataType="Boolean" Description="自动重拨。断线后自动重连" />
         <Column Name="ReconnectDelay" DataType="Int32" Description="重拨间隔。秒，默认30" />
-        <Column Name="Connected" DataType="Boolean" Description="已连接" />
-        <Column Name="PublicIp" DataType="String" Length="45" Description="公网IP。拨号成功后获取" />
-        <Column Name="ConnectTime" DataType="DateTime" Description="连接时间。最近连接时间" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
         <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
