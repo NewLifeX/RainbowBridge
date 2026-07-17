@@ -113,6 +113,10 @@ public class ConfigBackup
 
     /// <summary>清理 N 天前的旧备份（同时删除文件和数据库记录）</summary>
     /// <param name="days">保留天数，默认 7</param>
+    /// <remarks>
+    /// 清理策略：删除 cutoff 日期之前的 ConfigSnapshot 数据库记录及对应的备份文件，
+    /// 然后清理空的日期目录。建议配合 TimerX 定时调用（如每日凌晨执行）。
+    /// </remarks>
     public void CleanOldBackups(Int32 days = 7)
     {
         var cutoff = DateTime.Now.AddDays(-days);

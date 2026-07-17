@@ -121,6 +121,12 @@ export function GroupPanel({ groups, devices, className }: GroupPanelProps) {
 
 // ── 可放置的分组项 ──
 
+/**
+ * 可拖放分组目标组件。
+ * 使用 @dnd-kit/core 的 useDroppable hook 将分组渲染为拖放目标区域，
+ * 当设备卡片被拖入分组时触发 onDragEnd 回调，由 DevicesPage 处理设备分组变更。
+ * isOver 状态驱动高亮样式（品牌色环 + 背景色变化 + 缩放动画）。
+ */
 function GroupDropTarget({ group, children }: {
   group: DeviceGroup
   count: number

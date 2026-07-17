@@ -26,6 +26,13 @@ using XCode.Shards;
 
 namespace Rainbow.Entity;
 
+/// <remarks>
+/// 分组策略继承机制：
+/// 1. 通过 ProfileId 关联 DhcpOptionProfile，为整组设备统一配置网关/DNS/NTP/租约时间
+/// 2. 树形结构（ParentId）支持父子分组嵌套，子分组继承父分组策略
+/// 3. DnsmasqManager.LoadConfigFromDatabase() 读取分组关联的 DHCP 模板并写入 dnsmasq 配置
+/// 4. 防火墙/DNS/时间策略通过 Device.GroupId → DeviceGroup 关联实现批量应用
+/// </remarks>
 public partial class DeviceGroup : Entity<DeviceGroup>
 {
     #region 对象操作

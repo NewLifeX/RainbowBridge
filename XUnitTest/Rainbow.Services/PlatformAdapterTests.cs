@@ -32,6 +32,47 @@ public class PlatformAdapterTests
         Assert.NotNull(caps);
     }
 
+    [Fact(DisplayName = "DebianAdapter_GetCpuUsage_不抛异常返回有效范围")]
+    public void DebianAdapter_GetCpuUsage_ReturnsValidRange()
+    {
+        var adapter = new DebianAdapter();
+        var cpu = adapter.GetCpuUsage();
+        // 非 Linux 环境返回 0，Linux 环境 0-100
+        Assert.InRange(cpu, 0, 100);
+    }
+
+    [Fact(DisplayName = "DebianAdapter_GetMemoryUsage_不抛异常返回有效范围")]
+    public void DebianAdapter_GetMemoryUsage_ReturnsValidRange()
+    {
+        var adapter = new DebianAdapter();
+        var mem = adapter.GetMemoryUsage();
+        Assert.InRange(mem, 0, 100);
+    }
+
+    [Fact(DisplayName = "DebianAdapter_GetDiskUsage_不抛异常返回有效范围")]
+    public void DebianAdapter_GetDiskUsage_ReturnsValidRange()
+    {
+        var adapter = new DebianAdapter();
+        var disk = adapter.GetDiskUsage();
+        Assert.InRange(disk, 0, 100);
+    }
+
+    [Fact(DisplayName = "DebianAdapter_GetUptimeSeconds_不抛异常返回非负数")]
+    public void DebianAdapter_GetUptimeSeconds_ReturnsNonNegative()
+    {
+        var adapter = new DebianAdapter();
+        var uptime = adapter.GetUptimeSeconds();
+        Assert.True(uptime >= 0, $"运行时间应为非负数，实际: {uptime}");
+    }
+
+    [Fact(DisplayName = "DebianAdapter_GetConnectionCount_不抛异常返回非负数")]
+    public void DebianAdapter_GetConnectionCount_ReturnsNonNegative()
+    {
+        var adapter = new DebianAdapter();
+        var conn = adapter.GetConnectionCount();
+        Assert.True(conn >= 0, $"连接数应为非负数，实际: {conn}");
+    }
+
     // ── Windows 适配器 ──
 
     [Fact(DisplayName = "WindowsAdapter_构造_创建成功")]

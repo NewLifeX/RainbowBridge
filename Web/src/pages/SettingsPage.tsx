@@ -158,6 +158,12 @@ function GeneralSection({ user, isAdmin }: { user: { account?: string; nickname?
   )
 }
 
+/**
+ * 外观设置区域
+ * - 主题模式：浅色/深色/跟随系统，通过 Zustand persist 持久化
+ * - 语言切换：zh-CN / en-US，react-i18next + ApiMessages 后端 Accept-Language 联动
+ * - 品牌色：通过 useSettingsStore 管理，applyBrandTheme() 动态注入 CSS 变量
+ */
 // ── 外观 ──
 
 function AppearanceSection({ theme, onThemeChange }: { theme: ThemeMode; onThemeChange: (m: ThemeMode) => void }) {
@@ -207,6 +213,11 @@ function AppearanceSection({ theme, onThemeChange }: { theme: ThemeMode; onTheme
         </div>
       </div>
 
+      {/**
+        * 语言切换区域
+        * 通过 Zustand useSettingsStore 持久化语言选择（zh/en），
+        * 切换后立即生效：前端 react-i18next 重新渲染，后端 Accept-Language 头切换
+        */}
       {/* 语言切换 */}
       <div className="mb-6">
         <div className="text-sm font-medium text-[var(--color-text-primary)] mb-3">语言</div>

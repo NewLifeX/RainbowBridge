@@ -301,6 +301,11 @@ export function Dashboard() {
         </div>
       </div>
 
+      {/**
+        * DNS 拦截统计卡片
+        * 数据来源：getDnsBlockStats() → 累加各分类 count 得到 totalBlockHits
+        * 展示今日拦截总数 + Top 5 拦截域名（通过 blockStats 前 5 项渲染）
+        */}
       {/* 拦截统计 */}
       <div className="glass-panel p-4 mb-6">
         <h2 className="text-lg font-semibold mb-3 flex items-center gap-2 text-[var(--color-text-primary)]">

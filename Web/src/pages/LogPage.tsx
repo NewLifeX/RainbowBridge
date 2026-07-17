@@ -31,6 +31,13 @@ function highlightCommand(cmd: string, args: string): string {
   return `${cmd} ${args}`
 }
 
+/**
+ * 操作日志页面
+ * - 展示 NetworkLog 按天分表数据，支持分页加载（每页 50 条）
+ * - 操作类型筛选：从已加载数据中提取去重 action 列表
+ * - 展开详情：点击行切换展开/收起，展示 stdout/stderr 完整输出和执行耗时
+ * - 导出：调用 exportLogs API 下载 CSV/JSON 格式日志文件
+ */
 export function LogPage() {
   const [logs, setLogs] = useState<NetworkLog[]>([])
   const [loading, setLoading] = useState(true)

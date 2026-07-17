@@ -66,7 +66,7 @@ public class WindowsAdapter : IOSAdapter
         ["iptables"] = false,// 使用 netsh advfirewall
         ["iproute2"] = false,// 使用 route 命令
         ["wireguard"] = false,
-        ["vlan"] = false,    // 通过 Hyper-V 虚拟交换机
+        ["vlan"] = false,    // 通过 Hyper-V 虚拟交换机（需管理员权限 + Hyper-V 角色启用，PowerShell New-VMSwitch 创建）
         ["dpi"] = false,
         ["ids"] = false,
     };

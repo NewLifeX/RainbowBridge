@@ -4,6 +4,14 @@ import { showToast } from '@/stores/toastStore'
 
 const BASE = '/api'
 
+/**
+ * 网络诊断页面
+ * 提供 Ping 和 Traceroute 工具，用于排查网络连通性问题。
+ * - 输入目标地址后点击 Ping 执行 ICMP 探测
+ * - 点击 Traceroute 追踪路由路径
+ * - 结果以等宽字体 pre 元素展示原始输出
+ * - 空输入时按钮点击触发 Toast 警告提示
+ */
 export function DiagnosticPage() {
   const [host, setHost] = useState('')
   const [pingOutput, setPingOutput] = useState('')

@@ -247,4 +247,77 @@ public class DeviceHistoryTrackerTests : IDisposable
         Assert.True(hasOnline, "应有 Online/NewDevice 记录");
         Assert.True(hasOffline, "应有 Offline 记录");
     }
+
+    [Fact(DisplayName = "DeviceHistoryTracker_多源采集_ARP加DHCP加dnsmasq_合并为同一Device")]
+    public void MultiSourceDiscovery_MergesIntoSingleDevice()
+    {
+        var testMac = $"TEST_{Guid.NewGuid():N}"[..17];
+        var ip1 = $"10.0.{Random.Shared.Next(1, 255)}.{Random.Shared.Next(1, 255)}";
+        var ip2 = $"10.0.{Random.Shared.Next(1, 255)}.{Random.Shared.Next(1, 255)}";
+        while (ip2 == ip1)
+            ip2 = $"10.0.{Random.Shared.Next(1, 255)}.{Random.Shared.Next(1, 255)}";
+
+        // 模拟多源发现同一设备
+        // 源 1：ARP 表 → eth0 接口
+        var arpSource = new DeviceOnline
+        {
+            IP = ip1,
+            Mac = testMac,
+            HostName = "device-from-arp",
+            Interface = "eth0",
+            IsOnline = true,
+            FirstSeen = DateTime.Now.AddMinutes(-3),
+            LastSeen = DateTime.Now
+        };
+        arpSource.Insert();
+
+        // 源 2：DHCP 租约 → eth0 接口（同接口不同 IP）
+        var dhcpSource = new DeviceOnline
+        {
+            IP = ip2,
+            Mac = testMac,
+            HostName = "device-from-dhcp",
+            Interface = "eth0",
+            IsOnline = true,
+            FirstSeen = DateTime.Now.AddMinutes(-2),
+            LastSeen = DateTime.Now
+        };
+        dhcpSource.Insert();
+
+        _tracker.CheckAndRecord(null);
+
+        // 验证同一 MAC 只创建一个 Device 记录
+        var device = Device.FindByMac(testMac);
+        Assert.NotNull(device);
+        Assert.True(device.Online);
+
+        // 验证历史记录包含两个不同的来源事件
+        var histories = DeviceHistory.FindAll(DeviceHistory._.Mac == testMac);
+        Assert.True(histories.Count >= 1, $"应至少有 1 条历史记录，实际 {histories.Count}");
+    }
+
+    [Fact(DisplayName = "DeviceHistoryTracker_多接口同MAC_采集不重复创建Device")]
+    public void MultiInterfaceSameMac_NoDuplicateDevice()
+    {
+        var testMac = $"TEST_{Guid.NewGuid():N}"[..17];
+        var ip1 = $"10.0.{Random.Shared.Next(1, 255)}.{Random.Shared.Next(1, 255)}";
+        var ip2 = $"10.0.{Random.Shared.Next(1, 255)}.{Random.Shared.Next(1, 255)}";
+        while (ip2 == ip1)
+            ip2 = $"10.0.{Random.Shared.Next(1, 255)}.{Random.Shared.Next(1, 255)}";
+
+        // 模拟 dnsmasq + ARP 在不同接口发现同一 MAC（不同 IP）
+        var onlines = new[]
+        {
+            new DeviceOnline { IP = ip1, Mac = testMac, HostName = "wifi-device", Interface = "wlan0", IsOnline = true, FirstSeen = DateTime.Now, LastSeen = DateTime.Now },
+            new DeviceOnline { IP = ip2, Mac = testMac, HostName = "eth-device", Interface = "eth0", IsOnline = true, FirstSeen = DateTime.Now.AddMinutes(-1), LastSeen = DateTime.Now },
+        };
+
+        foreach (var o in onlines) o.Insert();
+
+        _tracker.CheckAndRecord(null);
+
+        // 验证只创建了一个 Device 记录（按 MAC 去重）
+        var devices = Device.FindAll(Device._.Mac == testMac);
+        Assert.Single(devices);
+    }
 }

@@ -20,7 +20,11 @@ export function StatsPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  // 成员对比图表
+  /**
+   * 成员对比图表 — 多系列柱状图
+   * 横轴：成员名称；纵轴（左）：在线时长(h) + 总流量(GB)；纵轴（右）：拦截次数
+   * 数据来源：getMemberCompare(30)（近 30 天汇总）
+   */
   useEffect(() => {
     if (!chartRef.current || memberCompare.length === 0) return
 
