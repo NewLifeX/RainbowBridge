@@ -55,6 +55,25 @@ public class DhcpBindingController : ControllerBase
         return Ok(new { success = true, added, skipped, total = bindings.Count, message = ApiMessages.ImportSuccess(HttpContext, added, skipped) });
     }
 
+    /// <summary>更新静态绑定（含授权状态）</summary>
+    /// <param name="id">绑定编号</param>
+    /// <param name="binding">更新信息</param>
+    /// <returns>操作结果</returns>
+    [HttpPut("{id}")]
+    public ActionResult Update(Int32 id, [FromBody] DhcpBinding binding)
+    {
+        var entity = DhcpBinding.FindById(id);
+        if (entity == null) return NotFound(new { error = "绑定不存在" });
+        if (binding.Mac != null && binding.Mac.Length > 0) entity.Mac = binding.Mac;
+        if (binding.IP != null && binding.IP.Length > 0) entity.IP = binding.IP;
+        if (binding.HostName != null) entity.HostName = binding.HostName;
+        if (binding.AuthStatus != entity.AuthStatus) entity.AuthStatus = binding.AuthStatus;
+        entity.Enable = binding.Enable;
+        entity.Update();
+        TryApplyDnsmasq();
+        return Ok(new { success = true });
+    }
+
     /// <summary>删除静态绑定</summary>
     /// <param name="id">绑定编号</param>
     /// <returns>操作结果</returns>

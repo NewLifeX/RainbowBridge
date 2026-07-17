@@ -1,9 +1,9 @@
-import { useEffect, useState, useRef } from 'react'
-import { Button } from '@/components/atoms'
+import { useEffect, useState, useRef, useCallback } from 'react'
+import { Button, Badge } from '@/components/atoms'
 import { Modal } from '@/components/common/Modal'
 import { DataTable, type DataColumn } from '@/components/common/DataTable'
 import { showToast } from '@/stores/toastStore'
-import { getDhcpPools, getDhcpBindings, addDhcpBinding, bulkImportDhcpBindings, deleteDhcpBinding, type DhcpPool, type DhcpBinding } from '@/lib/api'
+import { getDhcpPools, getDhcpBindings, addDhcpBinding, bulkImportDhcpBindings, updateDhcpBinding, deleteDhcpBinding, type DhcpPool, type DhcpBinding } from '@/lib/api'
 
 export function DhcpPage() {
   const [pools, setPools] = useState<DhcpPool[]>([])
@@ -11,6 +11,7 @@ export function DhcpPage() {
   const [loading, setLoading] = useState(true)
   const [showAdd, setShowAdd] = useState(false)
   const [form, setForm] = useState({ mac: '', ip: '', hostName: '' })
+  const [tab, setTab] = useState<'pools' | 'bindings'>('bindings')
   const [importing, setImporting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -23,6 +24,14 @@ export function DhcpPage() {
   }
 
   useEffect(() => { fetchData() }, [])
+
+  const AUTH_LABELS: Record<number, string> = { 0: '已授权', 1: '待审核', 2: '已拉黑', 3: '访客' }
+  const AUTH_VARIANTS: Record<number, string> = { 0: 'success', 1: 'warning', 2: 'danger', 3: 'default' }
+
+  const handleAuthChange = async (id: number, authStatus: number) => {
+    try { await updateDhcpBinding(id, { authStatus }); showToast('success', `状态已更新为 ${AUTH_LABELS[authStatus]}`); await fetchData() }
+    catch { showToast('error', '更新失败') }
+  }
 
   const handleAddBinding = async () => {
     if (!form.mac || !form.ip) { showToast('warning', 'MAC 和 IP 为必填'); return }
@@ -89,12 +98,33 @@ export function DhcpPage() {
     { key: 'ip', label: 'IP', sortable: true },
     { key: 'hostName', label: '主机名', render: (b) => b.hostName || '-' },
     {
+      key: 'authStatus', label: '授权', sortable: true,
+      render: (b) => {
+        const status = b.authStatus ?? 0
+        return (
+          <select
+            className="text-xs px-1 py-0.5 rounded border border-[var(--color-border-subtle)] bg-[var(--color-surface-0)]"
+            value={String(status)}
+            onChange={(e) => handleAuthChange(b.id, Number(e.target.value))}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <option value="0">已授权</option>
+            <option value="1">待审核</option>
+            <option value="2">已拉黑</option>
+            <option value="3">访客</option>
+          </select>
+        )
+      },
+    },
+    {
       key: 'actions', label: '操作',
       render: (b) => (
-        <Button variant="ghost" size="sm" onClick={async () => {
-          try { await deleteDhcpBinding(b.id); showToast('success', '已删除'); await fetchData() }
-          catch { showToast('error', '删除失败') }
-        }}>删除</Button>
+        <div className="flex gap-1">
+          <Button variant="ghost" size="sm" onClick={async () => {
+            try { await deleteDhcpBinding(b.id); showToast('success', '已删除'); await fetchData() }
+            catch { showToast('error', '删除失败') }
+          }}>删除</Button>
+        </div>
       ),
     },
   ]

@@ -24,4 +24,14 @@ public class FirewallE2ETests : RainbowE2ETests
         await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/firewall"));
         await AssertNoApiErrorsAsync();
     }
+
+    [Fact(DisplayName = "E2E_Firewall_新增规则按钮可见")]
+    public async Task FirewallPage_AddButtonVisible()
+    {
+        await NavigateToAsync("/firewall");
+        await Page.WaitForTimeoutAsync(2000);
+
+        var addBtn = await Page.QuerySelectorAsync("button:has-text('新增规则')");
+        Assert.NotNull(addBtn);
+    }
 }

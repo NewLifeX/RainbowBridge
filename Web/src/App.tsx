@@ -16,6 +16,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { MembersPage } from './pages/MembersPage'
 import { StatsPage } from './pages/StatsPage'
 import { LogPage } from './pages/LogPage'
+import { DiagnosticPage } from './pages/DiagnosticPage'
 
 // ── Auth Context ──
 
@@ -80,6 +81,7 @@ export default function App() {
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/logs" element={<LogPage />} />
+            <Route path="/diagnostics" element={<DiagnosticPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AppLayout>
