@@ -49,6 +49,7 @@ const navItems: NavItem[] = [
   },
   { to: '/members', label: '用户管理', icon: 'group' },
   { to: '/stats', label: '数据统计', icon: 'bar_chart' },
+  { to: '/logs', label: '操作日志', icon: 'history' },
   { to: '/settings', label: '系统设置', icon: 'settings' },
 ]
 

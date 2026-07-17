@@ -97,6 +97,9 @@ export function deleteDeviceGroup(id: number) { return del(`/device-groups/${id}
 
 // ── 多 WAN ──
 export function getWanInterfaces() { return get<WanInterface[]>('/wan'); }
+export function addWanInterface(data: { name: string; kind: number; ip?: string; gateway?: string; weight?: number }) { return post<{ success: boolean; id: number }>('/wan', data); }
+export function updateWanInterface(id: number, data: { name?: string; kind?: number; ip?: string; gateway?: string; weight?: number; enable?: boolean }) { return put<{ success: boolean }>(`/wan/${id}`, data); }
+export function deleteWanInterface(id: number) { return del<{ success: boolean }>(`/wan/${id}`); }
 
 // ── PPPoE ──
 export function getPppoeStatus() { return get<PppoeStatus>('/pppoe/status'); }
@@ -241,6 +244,39 @@ export function getMemberCompare(days?: number) { return get<MemberCompareItem[]
 export function addMember(m: { name: string; displayName?: string; mobile?: string; role?: string }) { return post<Member>('/members', m) }
 export function updateMember(id: number, m: { name?: string; displayName?: string; mobile?: string; role?: string; monthlyQuota?: number }) { return put<Member>(`/members/${id}`, m) }
 export function deleteMember(id: number) { return del(`/members/${id}`) }
+
+// ── 操作日志 ──
+
+export interface NetworkLog {
+  id: number
+  action: string
+  command: string
+  arguments: string
+  exitCode: number
+  success: boolean
+  elapsed: number
+  createTime: string
+  stdout?: string
+  stderr?: string
+}
+
+export function getLogs(action?: string, page = 1, pageSize = 50) {
+  const params = new URLSearchParams()
+  if (action) params.set('action', action)
+  params.set('page', page.toString())
+  params.set('pageSize', pageSize.toString())
+  return get<NetworkLog[]>(`/logs?${params}`)
+}
+
+export function exportLogs(format: 'csv' | 'json' = 'csv', action?: string, days = 7) {
+  const params = new URLSearchParams()
+  if (action) params.set('action', action)
+  params.set('days', days.toString())
+  params.set('format', format)
+  // 直接使用 fetch 获取 blob 下载
+  const url = `${BASE}/logs/export?${params}`
+  window.open(url, '_blank')
+}
 
 // ── 类型定义 ──
 export interface SystemStats { cpuUsage: number; memoryUsage: number; diskUsage: number; uptimeSeconds: number; connectionCount: number; rxSpeed: number; txSpeed: number; }
