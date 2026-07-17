@@ -14,7 +14,7 @@ export function WanPage() {
     <div>
       <h1 className="text-lg font-bold text-[var(--color-text-primary)] mb-4">多 WAN 管理</h1>
       {wans.length === 0 ? (
-        <EmptyState preset="offline" title="暂无 WAN 口配置" description="此功能需要在 Debian 环境运行" />
+        <EmptyState preset="offline" title="暂无 WAN 口配置" description="未检测到网口，请确认网络适配器已连接" />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {wans.map((w) => (

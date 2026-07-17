@@ -33,6 +33,7 @@ const navItems: NavItem[] = [
     icon: 'lan',
     children: [
       { to: '/wan', label: '多WAN' },
+      { to: '/wan/network', label: '网口概览' },
       { to: '/wan/pppoe', label: 'PPPoE' },
       { to: '/wan/dhcp', label: 'DHCP' },
     ],

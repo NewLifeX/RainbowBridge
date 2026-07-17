@@ -29,27 +29,46 @@ public class WindowsRouteManager : INetworkRouteManager
             await proc.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
 
             // route print 输出格式（IPv4 部分）:
-            // 0.0.0.0          0.0.0.0          192.168.1.1    192.168.1.100    25
-            // 10.0.0.0         255.0.0.0         10.0.0.1       10.0.0.100      1
+            // Windows 中文版：
+            //   目标网络          子网掩码          网关          接口   跃点数
+            //   0.0.0.0          0.0.0.0          192.168.1.1    192.168.1.100    25
+            // Windows 英文版：
+            //   0.0.0.0          0.0.0.0          192.168.1.1    192.168.1.100    25
             var parsing = false;
             foreach (var line in output.Split('\n'))
             {
                 var trimmed = line.Trim();
 
-                // IPv4 路由表开始标记
-                if (trimmed.Contains("IPv4") || trimmed.Contains("======="))
+                // 跳过空行和分隔线
+                if (String.IsNullOrEmpty(trimmed)) continue;
+                if (trimmed.StartsWith("=")) continue;
+                if (trimmed.StartsWith("-")) continue;
+
+                // 路由表开头标记
+                if (trimmed.Contains("IPv4") || trimmed.Contains("路由表") ||
+                    trimmed.Contains("活动路由") || trimmed.Contains("Active Routes"))
                 {
                     parsing = true;
                     continue;
                 }
 
+                // 持久路由 / 接口列表等非路由数据
+                if (trimmed.Contains("Persistent") || trimmed.Contains("持久"))
+                {
+                    parsing = false;
+                    continue;
+                }
+                if (trimmed.Contains("接口列表") || trimmed.Contains("Interface List") ||
+                    trimmed.Contains("IPv6") || trimmed.Contains("跃点数"))
+                    continue;
+
                 if (!parsing) continue;
-                if (String.IsNullOrEmpty(trimmed)) continue;
-                if (trimmed.StartsWith("=")) continue;
-                if (trimmed.Contains("接口列表") || trimmed.Contains("Interface List")) continue;
 
                 var parts = trimmed.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length < 4) continue;
+
+                // 检查第一条是否为合法 IP 或 CIDR，跳过中文标题行
+                if (!Char.IsDigit(parts[0][0]) && parts[0][0] != ':') continue;
 
                 // 解析 IP 和掩码
                 var network = parts[0];

@@ -10,7 +10,7 @@ public class PppoeE2ETests : RainbowE2ETests
     [Fact(DisplayName = "E2E_PPPoE_加载PPPoE页面")]
     public async Task PppoePage_LoadsSuccessfully()
     {
-        await NavigateToAsync("/pppoe");
+        await NavigateToAsync("/wan/pppoe");
 
         var title = await Page.TitleAsync();
         Assert.NotEmpty(title);

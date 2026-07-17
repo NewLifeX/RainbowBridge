@@ -7,6 +7,7 @@ import { fetchUserProfile, logout, type UserProfile } from './lib/api'
 import { Dashboard } from './pages/Dashboard'
 import { Devices } from './pages/Devices'
 import { WanPage } from './pages/WanPage'
+import { NetworkPage } from './pages/NetworkPage'
 import { FirewallPage } from './pages/FirewallPage'
 import { PppoePage } from './pages/PppoePage'
 import { DhcpPage } from './pages/DhcpPage'
@@ -69,6 +70,7 @@ export default function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/devices" element={<Devices />} />
             <Route path="/wan" element={<WanPage />} />
+            <Route path="/wan/network" element={<NetworkPage />} />
             <Route path="/wan/pppoe" element={<PppoePage />} />
             <Route path="/wan/dhcp" element={<DhcpPage />} />
             <Route path="/firewall" element={<FirewallPage />} />

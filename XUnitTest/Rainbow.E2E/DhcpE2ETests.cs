@@ -10,7 +10,7 @@ public class DhcpE2ETests : RainbowE2ETests
     [Fact(DisplayName = "E2E_DHCP_加载DHCP页面")]
     public async Task DhcpPage_LoadsSuccessfully()
     {
-        await NavigateToAsync("/dhcp");
+        await NavigateToAsync("/wan/dhcp");
 
         var title = await Page.TitleAsync();
         Assert.NotEmpty(title);

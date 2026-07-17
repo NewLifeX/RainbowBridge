@@ -10,7 +10,7 @@ public class DnsE2ETests : RainbowE2ETests
     [Fact(DisplayName = "E2E_DNS_加载DNS页面")]
     public async Task DnsPage_LoadsSuccessfully()
     {
-        await NavigateToAsync("/dns");
+        await NavigateToAsync("/firewall/dns");
 
         var title = await Page.TitleAsync();
         Assert.NotEmpty(title);

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/common/Icon'
-import { Button } from '@/components/atoms/Button'
 
 // ── 内置预设 ──
 

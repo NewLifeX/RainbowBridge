@@ -78,7 +78,13 @@ services.AddSingleton<IDhcpDnsAdapter>(sp =>
 
 // 服务注册（含平台感知的注入）
 services.AddSingleton<MonitorCollector>();
-services.AddSingleton<WanManager>();
+services.AddSingleton<WanManager>(sp =>
+{
+    var shell = sp.GetRequiredService<ShellExecutor>();
+    var routeManager = sp.GetService<INetworkRouteManager>();
+    return new WanManager(shell, routeManager);
+});
+services.AddSingleton<NetworkOverviewService>();
 services.AddSingleton<PppManager>();
 services.AddSingleton<FirewallManager>();
 services.AddSingleton<DnsmasqManager>();

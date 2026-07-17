@@ -179,6 +179,58 @@ export function getUpgradeStatus() { return get<UpgradeStatus>('/upgrade/status'
 export function checkUpgrade() { return post<UpgradeCheckResult>('/upgrade/check') }
 export function installUpgrade() { return post<UpgradeInstallResult>('/upgrade/install') }
 
+// ── 网络概览（Windows/Linux 通用） ──
+export function getNetworkOverview() { return get<NetworkOverview>('/network/overview'); }
+export function getNetworkInterfaces() { return get<InterfaceDetail[]>('/network/interfaces'); }
+export function getNetworkRoutes() { return get<RouteInfo[]>('/network/routes'); }
+export function getNetworkTraffic() { return get<NetworkStats[]>('/network/traffic'); }
+
+export interface NetworkStats {
+  interfaceName: string
+  rxBytes: number
+  txBytes: number
+  rxSpeed: number
+  txSpeed: number
+}
+
+export interface InterfaceDetail {
+  name: string
+  mac: string
+  status: string
+  speedMbps: number
+  isPhysical: boolean
+  role: number  // 0=Unknown 1=WAN 2=LAN 3=Management
+  /** JSON 字段名来自后端 PascalCase→camelCase 如 iPv4Addresses */
+  iPv4Addresses: string[]
+  iPv6Addresses: string[]
+  gateway: string | null
+  dnsServers: string[]
+  dhcpEnabled: boolean
+  dhcpServer: string | null
+  dhcpLeaseObtained: string | null
+  dhcpLeaseExpires: string | null
+  rxBytes: number
+  txBytes: number
+  rxSpeed: number
+  txSpeed: number
+}
+
+export interface NetworkOverview {
+  interfaces: InterfaceDetail[]
+  routes: RouteInfo[]
+  hostName: string
+  dnsResolvers: string[]
+}
+
+export interface RouteInfo {
+  network: string
+  gateway: string
+  interfaceName: string
+  metric: number
+  isDefault: boolean
+  source: string
+}
+
 // ── 用户管理 (Member) ──
 
 export interface Member { id: number; name: string; displayName: string; mobile: string; role: string; monthlyQuota: number; enable: boolean; deviceCount?: number }
