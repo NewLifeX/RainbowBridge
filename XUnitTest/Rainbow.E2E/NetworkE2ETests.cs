@@ -7,6 +7,8 @@ namespace XUnitTest.Rainbow.E2E;
 [Trait("Category", "E2E")]
 public class NetworkE2ETests : RainbowE2ETests
 {
+    public NetworkE2ETests(E2ETestFixture fixture) : base(fixture) { }
+
     [Fact(DisplayName = "E2E_Network_加载网口概览页面")]
     public async Task NetworkPage_LoadsSuccessfully()
     {
@@ -14,35 +16,20 @@ public class NetworkE2ETests : RainbowE2ETests
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Page.WaitForTimeoutAsync(2000);
 
-        // 验证页面渲染出内容（h1 或 body）
         var body = await Page.QuerySelectorAsync("body");
         Assert.NotNull(body);
-
-        var h1 = await Page.QuerySelectorAsync("h1");
-        // 可能加载失败显示 EmptyState，但 body 一定要有
-        Assert.True(true);
     }
 
     [Fact(DisplayName = "E2E_Network_显示网口卡片或加载失败提示")]
     public async Task NetworkPage_ShowsContent()
     {
-        var pageErrors = new List<String>();
-        Page.Console += (_, msg) =>
+        await AssertNoJavaScriptErrorsAsync(async () =>
         {
-            if (msg.Type == "error") pageErrors.Add(msg.Text);
-        };
-
-        await NavigateToAsync("/wan/network");
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await Page.WaitForTimeoutAsync(3000);
-
-        // 验证页面没有任何 console.error
-        var filtered = pageErrors.Where(e =>
-            !e.Contains("favicon") &&
-            !e.Contains("googleapis") &&
-            !e.Contains("fonts.googleapis")
-        ).ToList();
-        Assert.Empty(filtered);
+            await NavigateToAsync("/wan/network");
+            await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            await Page.WaitForTimeoutAsync(3000);
+        });
+        await AssertNoApiErrorsAsync();
     }
 
     [Fact(DisplayName = "E2E_Network_无页面崩溃错误")]
@@ -54,7 +41,6 @@ public class NetworkE2ETests : RainbowE2ETests
         await NavigateToAsync("/wan/network");
         await Page.WaitForTimeoutAsync(3000);
 
-        // PageError 事件捕获未捕获的 JS 异常（如 TypeError）
         Assert.Empty(crashErrors);
     }
 

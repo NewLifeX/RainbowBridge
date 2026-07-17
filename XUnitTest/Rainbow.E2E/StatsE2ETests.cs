@@ -7,6 +7,8 @@ namespace XUnitTest.Rainbow.E2E;
 [Trait("Category", "E2E")]
 public class StatsE2ETests : RainbowE2ETests
 {
+    public StatsE2ETests(E2ETestFixture fixture) : base(fixture) { }
+
     [Fact(DisplayName = "E2E_Stats_加载统计页面")]
     public async Task StatsPage_LoadsSuccessfully()
     {
@@ -14,5 +16,12 @@ public class StatsE2ETests : RainbowE2ETests
 
         var title = await Page.TitleAsync();
         Assert.NotEmpty(title);
+    }
+
+    [Fact(DisplayName = "E2E_Stats_页面无JS错误和API错误")]
+    public async Task StatsPage_NoErrors()
+    {
+        await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/stats"));
+        await AssertNoApiErrorsAsync();
     }
 }

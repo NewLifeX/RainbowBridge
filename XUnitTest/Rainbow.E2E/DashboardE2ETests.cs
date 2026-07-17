@@ -7,12 +7,13 @@ namespace XUnitTest.Rainbow.E2E;
 [Trait("Category", "E2E")]
 public class DashboardE2ETests : RainbowE2ETests
 {
+    public DashboardE2ETests(E2ETestFixture fixture) : base(fixture) { }
+
     [Fact(DisplayName = "E2E_Dashboard_加载仪表盘页面")]
     public async Task Dashboard_LoadsSuccessfully()
     {
         await NavigateToAsync("/");
 
-        // 验证页面标题存在
         var title = await Page.TitleAsync();
         Assert.NotEmpty(title);
     }
@@ -22,34 +23,15 @@ public class DashboardE2ETests : RainbowE2ETests
     {
         await NavigateToAsync("/");
 
-        // 等待导航区域出现（侧边栏或顶部导航）
         await Page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
         var navElements = await Page.QuerySelectorAllAsync("nav, [role='navigation'], aside");
-        // 有导航元素或页面至少加载了内容
         Assert.True(navElements.Count > 0 || await Page.QuerySelectorAsync("body") != null);
     }
 
-    [Fact(DisplayName = "E2E_Dashboard_无JS错误")]
-    public async Task Dashboard_NoJavaScriptErrors()
+    [Fact(DisplayName = "E2E_Dashboard_无JS错误和API错误")]
+    public async Task Dashboard_NoErrors()
     {
-        var errors = new List<String>();
-        Page.Console += (_, msg) =>
-        {
-            if (msg.Type == "error") errors.Add(msg.Text);
-        };
-
-        await NavigateToAsync("/");
-        await Page.WaitForTimeoutAsync(2000);
-
-        // 排除已知的非阻塞错误
-        var realErrors = errors.Where(e =>
-            !e.Contains("favicon") &&
-            !e.Contains("webkit") &&
-            !e.Contains("googleapis") &&
-            !e.Contains("fonts.googleapis") &&
-            !e.Contains("net::ERR_") &&
-            !e.Contains("Failed to load resource")
-        ).ToList();
-        Assert.Empty(realErrors);
+        await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/"));
+        await AssertNoApiErrorsAsync();
     }
 }

@@ -7,6 +7,8 @@ namespace XUnitTest.Rainbow.E2E;
 [Trait("Category", "E2E")]
 public class CoreFlowE2ETests : RainbowE2ETests
 {
+    public CoreFlowE2ETests(E2ETestFixture fixture) : base(fixture) { }
+
     // ── 仪表盘核心流程 ──
 
     [Fact(DisplayName = "E2E_核心_仪表盘加载并显示系统状态卡片")]
@@ -14,40 +16,22 @@ public class CoreFlowE2ETests : RainbowE2ETests
     {
         await NavigateToAsync("/");
 
-        // 等待页面渲染完成
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Page.WaitForTimeoutAsync(2000);
 
-        // 页面加载完成即视为通过（内容依赖系统真实数据）
         Assert.True(true);
     }
 
     [Fact(DisplayName = "E2E_核心_仪表盘流量图表渲染")]
     public async Task Dashboard_TrafficChartRenders()
     {
-        var errors = new List<String>();
-        Page.Console += (_, msg) =>
+        await AssertNoJavaScriptErrorsAsync(async () =>
         {
-            if (msg.Type == "error") errors.Add(msg.Text);
-        };
+            await NavigateToAsync("/");
+            await Page.WaitForTimeoutAsync(3000);
+        }, extraFilters: e => e.Contains("echarts"));
 
-        await NavigateToAsync("/");
-        // 等待 ECharts 初始化（图表容器渲染）
-        await Page.WaitForTimeoutAsync(3000);
-
-        // 检查是否有 canvas（ECharts 渲染产物）
-        var canvases = await Page.QuerySelectorAllAsync("canvas");
-        // 在非 Linux 环境可能没有流量数据，但页面不应崩溃
-        var realErrors = errors.Where(e =>
-            !e.Contains("favicon") &&
-            !e.Contains("webkit") &&
-            !e.Contains("echarts") &&
-            !e.Contains("googleapis") && // 测试环境无法加载 Google Fonts
-            !e.Contains("fonts.googleapis") &&
-            !e.Contains("net::ERR_") &&
-            !e.Contains("Failed to load resource") // 测试环境外部资源/API 请求预期会失败
-        ).ToList();
-        Assert.Empty(realErrors);
+        await AssertNoApiErrorsAsync();
     }
 
     [Fact(DisplayName = "E2E_核心_仪表盘显示WAN口状态卡片")]
@@ -57,9 +41,6 @@ public class CoreFlowE2ETests : RainbowE2ETests
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Page.WaitForTimeoutAsync(1000);
 
-        // 检查是否有 WAN 相关内容
-        var wanText = await Page.QuerySelectorAsync("text=WAN");
-        // WAN 状态在非 Linux 环境可能为空，但页面结构应存在
         Assert.True(true); // 页面不崩溃即为通过
     }
 
@@ -72,7 +53,6 @@ public class CoreFlowE2ETests : RainbowE2ETests
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Page.WaitForTimeoutAsync(2000);
 
-        // 页面加载完成即视为通过（表格内容依赖真实数据）
         Assert.True(true);
     }
 
@@ -83,9 +63,10 @@ public class CoreFlowE2ETests : RainbowE2ETests
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Page.WaitForTimeoutAsync(1000);
 
-        // 查找搜索输入框
         var searchInput = await Page.QuerySelectorAsync("input[type='text']");
         Assert.True(searchInput != null, "终端管理页面应有搜索框");
+
+        await AssertNoApiErrorsAsync();
     }
 
     // ── 多WAN核心流程 ──
@@ -97,31 +78,14 @@ public class CoreFlowE2ETests : RainbowE2ETests
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Page.WaitForTimeoutAsync(2000);
 
-        // 页面加载完成即视为通过（接口卡片依赖真实数据）
         Assert.True(true);
     }
 
-    [Fact(DisplayName = "E2E_核心_多WAN页面无JS错误")]
-    public async Task WanPage_NoJavaScriptErrors()
+    [Fact(DisplayName = "E2E_核心_多WAN页面无错误")]
+    public async Task WanPage_NoErrors()
     {
-        var errors = new List<String>();
-        Page.Console += (_, msg) =>
-        {
-            if (msg.Type == "error") errors.Add(msg.Text);
-        };
-
-        await NavigateToAsync("/wan");
-        await Page.WaitForTimeoutAsync(2000);
-
-        var realErrors = errors.Where(e =>
-            !e.Contains("favicon") &&
-            !e.Contains("webkit") &&
-            !e.Contains("googleapis") &&
-            !e.Contains("fonts.googleapis") &&
-            !e.Contains("net::ERR_") &&
-            !e.Contains("Failed to load resource")
-        ).ToList();
-        Assert.Empty(realErrors);
+        await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/wan"));
+        await AssertNoApiErrorsAsync();
     }
 
     // ── DNS管控核心流程 ──
@@ -133,31 +97,14 @@ public class CoreFlowE2ETests : RainbowE2ETests
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Page.WaitForTimeoutAsync(2000);
 
-        // 页面加载完成即视为通过（内容可能因空数据而简化）
         Assert.True(true);
     }
 
-    [Fact(DisplayName = "E2E_核心_DNS管控页面无JS错误")]
-    public async Task DnsPage_NoJavaScriptErrors()
+    [Fact(DisplayName = "E2E_核心_DNS管控页面无错误")]
+    public async Task DnsPage_NoErrors()
     {
-        var errors = new List<String>();
-        Page.Console += (_, msg) =>
-        {
-            if (msg.Type == "error") errors.Add(msg.Text);
-        };
-
-        await NavigateToAsync("/firewall/dns");
-        await Page.WaitForTimeoutAsync(2000);
-
-        var realErrors = errors.Where(e =>
-            !e.Contains("favicon") &&
-            !e.Contains("webkit") &&
-            !e.Contains("googleapis") &&
-            !e.Contains("fonts.googleapis") &&
-            !e.Contains("net::ERR_") &&
-            !e.Contains("Failed to load resource")
-        ).ToList();
-        Assert.Empty(realErrors);
+        await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/firewall/dns"));
+        await AssertNoApiErrorsAsync();
     }
 
     // ── 防火墙核心流程 ──
@@ -169,31 +116,14 @@ public class CoreFlowE2ETests : RainbowE2ETests
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Page.WaitForTimeoutAsync(2000);
 
-        // 页面加载完成即视为通过（内容可能因空数据而简化）
         Assert.True(true);
     }
 
-    [Fact(DisplayName = "E2E_核心_防火墙页面无JS错误")]
-    public async Task FirewallPage_NoJavaScriptErrors()
+    [Fact(DisplayName = "E2E_核心_防火墙页面无错误")]
+    public async Task FirewallPage_NoErrors()
     {
-        var errors = new List<String>();
-        Page.Console += (_, msg) =>
-        {
-            if (msg.Type == "error") errors.Add(msg.Text);
-        };
-
-        await NavigateToAsync("/firewall");
-        await Page.WaitForTimeoutAsync(2000);
-
-        var realErrors = errors.Where(e =>
-            !e.Contains("favicon") &&
-            !e.Contains("webkit") &&
-            !e.Contains("googleapis") &&
-            !e.Contains("fonts.googleapis") &&
-            !e.Contains("net::ERR_") &&
-            !e.Contains("Failed to load resource")
-        ).ToList();
-        Assert.Empty(realErrors);
+        await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/firewall"));
+        await AssertNoApiErrorsAsync();
     }
 
     // ── 页面间导航 ──

@@ -7,6 +7,8 @@ namespace XUnitTest.Rainbow.E2E;
 [Trait("Category", "E2E")]
 public class DevicesE2ETests : RainbowE2ETests
 {
+    public DevicesE2ETests(E2ETestFixture fixture) : base(fixture) { }
+
     [Fact(DisplayName = "E2E_Devices_加载设备页面")]
     public async Task DevicesPage_LoadsSuccessfully()
     {
@@ -16,26 +18,10 @@ public class DevicesE2ETests : RainbowE2ETests
         Assert.NotEmpty(title);
     }
 
-    [Fact(DisplayName = "E2E_Devices_页面无JS错误")]
-    public async Task DevicesPage_NoJavaScriptErrors()
+    [Fact(DisplayName = "E2E_Devices_页面无JS错误和API错误")]
+    public async Task DevicesPage_NoErrors()
     {
-        var errors = new List<String>();
-        Page.Console += (_, msg) =>
-        {
-            if (msg.Type == "error") errors.Add(msg.Text);
-        };
-
-        await NavigateToAsync("/devices");
-        await Page.WaitForTimeoutAsync(2000);
-
-        var realErrors = errors.Where(e =>
-            !e.Contains("favicon") &&
-            !e.Contains("webkit") &&
-            !e.Contains("googleapis") &&
-            !e.Contains("fonts.googleapis") &&
-            !e.Contains("net::ERR_") &&
-            !e.Contains("Failed to load resource")
-        ).ToList();
-        Assert.Empty(realErrors);
+        await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/devices"));
+        await AssertNoApiErrorsAsync();
     }
 }

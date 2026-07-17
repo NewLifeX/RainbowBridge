@@ -8,6 +8,7 @@ namespace XUnitTest.Rainbow.E2E;
 [Trait("Category", "E2E")]
 public class ApiE2ETests : RainbowE2ETests
 {
+    public ApiE2ETests(E2ETestFixture fixture) : base(fixture) { }
     [Fact(DisplayName = "E2E_API_健康检查返回ok")]
     public async Task HealthCheck_ReturnsOk()
     {

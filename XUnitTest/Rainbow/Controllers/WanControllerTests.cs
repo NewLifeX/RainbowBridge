@@ -7,10 +7,13 @@ using Xunit;
 
 namespace XUnitTest.Rainbow.Controllers;
 
-public class WanControllerTests
+public class WanControllerTests : IDisposable
 {
     private static WanManager CreateWanManager() => new(new ShellExecutor());
     private static MonitorCollector CreateMonitor() => new(AdapterFactory.Create());
+
+    // 跟踪测试中插入的实体 ID，Dispose 时清理
+    private readonly List<(Type, Int32)> _inserted = [];
 
     [Fact(DisplayName = "WAN_GetWanInterfaces_返回接口列表")]
     public async Task GetWanInterfaces_ReturnsList()
@@ -39,6 +42,9 @@ public class WanControllerTests
 
         Assert.NotNull(result);
         Assert.Equal(200, result.StatusCode);
+
+        // 记录插入的实体 ID 以便清理
+        _inserted.Add((typeof(WanInterface), wan.Id));
     }
 
     [Fact(DisplayName = "WAN_Update_不存在返回NotFound")]
@@ -107,5 +113,26 @@ public class WanControllerTests
 
         Assert.NotNull(result);
         Assert.Equal(200, result.StatusCode);
+    }
+
+    public void Dispose()
+    {
+        // 清理测试中插入的数据
+        foreach (var (type, id) in _inserted)
+        {
+            try
+            {
+                if (type == typeof(WanInterface))
+                {
+                    var entity = WanInterface.FindById(id);
+                    entity?.Delete();
+                }
+            }
+            catch
+            {
+                // 忽略清理错误
+            }
+        }
+        _inserted.Clear();
     }
 }
