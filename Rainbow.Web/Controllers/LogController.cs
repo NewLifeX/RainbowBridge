@@ -11,24 +11,43 @@ namespace Rainbow.Web.Controllers;
 [Route("api/logs")]
 public class LogController : ControllerBase
 {
-    /// <summary>查询操作日志（最近 7 天）</summary>
+    /// <summary>查询操作日志。支持按操作类型、日期范围筛选，分页返回</summary>
     /// <param name="action">按操作类型筛选（如 Shell/Backup）</param>
+    /// <param name="startDate">起始日期（含，格式 yyyy-MM-dd，默认 7 天前）</param>
+    /// <param name="endDate">结束日期（含，格式 yyyy-MM-dd，默认今天）</param>
     /// <param name="page">页码，从 1 开始</param>
-    /// <param name="pageSize">每页条数，默认 50</param>
-    /// <returns>日志列表</returns>
+    /// <param name="pageSize">每页条数，默认 50，最大 200</param>
+    /// <returns>日志列表（含分页元数据）</returns>
     [HttpGet]
-    public ActionResult<IList<NetworkLog>> GetLogs(
-        [FromQuery] String action = null,
+    public ActionResult GetLogs(
+        [FromQuery] String? action = null,
+        [FromQuery] String? startDate = null,
+        [FromQuery] String? endDate = null,
         [FromQuery] Int32 page = 1,
         [FromQuery] Int32 pageSize = 50)
     {
+        if (pageSize > 200) pageSize = 200;
+        if (page < 1) page = 1;
+
+        var now = DateTime.Now.Date;
+
+        var start = now.AddDays(-7);
+        if (!startDate.IsNullOrEmpty() && DateTime.TryParse(startDate, out var sd))
+            start = sd.Date;
+
+        var end = now.AddDays(1);
+        if (!endDate.IsNullOrEmpty() && DateTime.TryParse(endDate, out var ed))
+            end = ed.Date.AddDays(1);
+
         var exp = new WhereExpression();
         if (!action.IsNullOrEmpty())
             exp &= NetworkLog._.Action == action;
-        exp &= NetworkLog._.CreateTime > DateTime.Now.AddDays(-7);
+        exp &= NetworkLog._.CreateTime >= start & NetworkLog._.CreateTime < end;
 
+        var totalCount = NetworkLog.FindCount(exp);
         var list = NetworkLog.FindAll(exp, NetworkLog._.CreateTime.Desc(), null, (page - 1) * pageSize, pageSize);
-        return Ok(list);
+
+        return Ok(new { total = totalCount, page, pageSize, items = list });
     }
 
     /// <summary>导出日志为 CSV</summary>

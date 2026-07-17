@@ -9,6 +9,8 @@ import {
   addWanInterface,
   updateWanInterface,
   deleteWanInterface,
+  setLoadBalanceMode,
+  triggerFailoverCheck,
   type WanInterface,
 } from '@/lib/api'
 
@@ -171,6 +173,29 @@ export function WanPage() {
           </div>
         </div>
       </Modal>
+
+      {/* 负载均衡配置面板 */}
+      {wans.length >= 2 && (
+        <div className="mt-6 glass-panel p-4">
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-3">负载均衡</h2>
+          <div className="flex flex-wrap gap-2">
+            {['roundrobin', 'weight', 'srchash'].map(mode => (
+              <Button key={mode} variant="ghost" size="sm" onClick={async () => {
+                try { await setLoadBalanceMode(mode); showToast('success', `已切换至 ${mode} 模式`) }
+                catch { showToast('error', '切换失败') }
+              }}>
+                {mode === 'roundrobin' ? '轮询' : mode === 'weight' ? '权重' : '源地址哈希'}
+              </Button>
+            ))}
+            <Button variant="ghost" size="sm" onClick={async () => {
+              try { await triggerFailoverCheck(); showToast('success', '故障检测已触发') }
+              catch { showToast('error', '检测失败') }
+            }}>
+              故障检测
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

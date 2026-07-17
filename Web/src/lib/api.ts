@@ -295,3 +295,43 @@ export interface DnsBlacklistItem { id: number; domain: string; category: string
 export interface DnsBlockCategory { category: string; count: number; totalHits?: number; }
 export interface DnsBlockDetailedStats { totalHits: number; totalRules: number; categories: Array<{ category: string; ruleCount: number; hitCount: number }>; topDomains: Array<{ domain: string; category: string; hits: number }>; }
 export interface FirewallRule { id: number; kind: number; protocol: string; extPort: number; intIP: string; intPort: number; enable: boolean; }
+
+// ── IPv6 ──
+export interface IPv6Info { enabled: boolean; wanAddresses: string[]; lanPrefix: string; dhcpv6Enabled: boolean; raEnabled: boolean; }
+export function getIPv6Info() { return get<IPv6Info>('/ipv6') }
+export function toggleIPv6(enable: boolean) { return post('/ipv6/toggle', { enable }) }
+
+// ── VLAN ──
+export interface VlanInfo { id: number; vlanId: number; parentInterface: string; ip: string; netmask: string; enable: boolean; }
+export function getVlans() { return get<VlanInfo[]>('/vlan') }
+export function addVlan(v: { vlanId: number; parentInterface: string; ip: string; netmask: string }) { return post('/vlan', v) }
+export function deleteVlan(id: number) { return del(`/vlan/${id}`) }
+
+// ── 静态路由 ──
+export interface StaticRoute { id: number; network: string; gateway: string; interface: string; metric: number; enable: boolean; }
+export function getStaticRoutes() { return get<StaticRoute[]>('/routes') }
+export function addStaticRoute(r: { network: string; gateway: string; interface: string; metric: number }) { return post('/routes', r) }
+export function deleteStaticRoute(id: number) { return del(`/routes/${id}`) }
+
+// ── WireGuard ──
+export interface WireGuardPeer { publicKey: string; allowedIPs: string; endpoint: string; latestHandshake: string; transferRx: number; transferTx: number; }
+export interface WireGuardStatus { enabled: boolean; interface: string; listenPort: number; publicKey: string; peers: WireGuardPeer[]; }
+export function getWireGuardStatus() { return get<WireGuardStatus>('/wireguard') }
+export function toggleWireGuard(enable: boolean) { return post('/wireguard/toggle', { enable }) }
+
+// ── OpenVPN ──
+export interface OpenVpnStatus { enabled: boolean; clients: number; port: number; protocol: string; }
+export function getOpenVpnStatus() { return get<OpenVpnStatus>('/openvpn') }
+export function toggleOpenVpn(enable: boolean) { return post('/openvpn/toggle', { enable }) }
+export function exportOvnConfig() { window.open(`${BASE}/openvpn/export`, '_blank') }
+
+// ── QoS ──
+export interface QosRule { id: number; name: string; interface: string; direction: string; srcIP: string; dstIP: string; protocol: string; srcPort: number; dstPort: number; bandwidthUp: number; bandwidthDown: number; ceilUp: number; ceilDown: number; queueType: string; priority: number; enable: boolean; remark: string; }
+export function getQosRules() { return get<QosRule[]>('/qos/rules') }
+export function addQosRule(r: Partial<QosRule>) { return post('/qos/rules', r) }
+export function updateQosRule(id: number, r: Partial<QosRule>) { return put(`/qos/rules/${id}`, r) }
+export function deleteQosRule(id: number) { return del(`/qos/rules/${id}`) }
+
+// ── 负载均衡 ──
+export function setLoadBalanceMode(mode: string) { return post(`/wan/balance?mode=${mode}`) }
+export function triggerFailoverCheck() { return post('/wan/failover/check') }

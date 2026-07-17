@@ -17,6 +17,12 @@ import { MembersPage } from './pages/MembersPage'
 import { StatsPage } from './pages/StatsPage'
 import { LogPage } from './pages/LogPage'
 import { DiagnosticPage } from './pages/DiagnosticPage'
+import { IPv6Page } from './pages/IPv6Page'
+import { VlanPage } from './pages/VlanPage'
+import { StaticRoutePage } from './pages/StaticRoutePage'
+import { WireGuardPage } from './pages/WireGuardPage'
+import { OpenVpnPage } from './pages/OpenVpnPage'
+import { QosPage } from './pages/QosPage'
 
 // ── Auth Context ──
 
@@ -75,8 +81,14 @@ export default function App() {
             <Route path="/wan/network" element={<NetworkPage />} />
             <Route path="/wan/pppoe" element={<PppoePage />} />
             <Route path="/wan/dhcp" element={<DhcpPage />} />
+            <Route path="/wan/ipv6" element={<IPv6Page />} />
             <Route path="/firewall" element={<FirewallPage />} />
             <Route path="/firewall/dns" element={<DnsPage />} />
+            <Route path="/network/vlan" element={<VlanPage />} />
+            <Route path="/network/routes" element={<StaticRoutePage />} />
+            <Route path="/network/wireguard" element={<WireGuardPage />} />
+            <Route path="/network/openvpn" element={<OpenVpnPage />} />
+            <Route path="/network/qos" element={<QosPage />} />
             <Route path="/members" element={<MembersPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/settings" element={<SettingsPage />} />

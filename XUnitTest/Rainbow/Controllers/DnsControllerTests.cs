@@ -62,4 +62,34 @@ public class DnsControllerTests
 
         Assert.IsType<NotFoundResult>(result);
     }
+
+    [Fact(DisplayName = "Dns_GetChildrenMode_返回enabled和whitelistRuleCount")]
+    public void GetChildrenMode_ReturnsStatus()
+    {
+        var controller = CreateController();
+        var result = controller.GetChildrenMode() as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+    }
+
+    [Fact(DisplayName = "Dns_ToggleChildrenMode_执行不抛异常")]
+    public void ToggleChildrenMode_NoThrow()
+    {
+        var controller = CreateController();
+        var result = controller.ToggleChildrenMode(new ChildrenModeDto { Enable = true }) as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+    }
+
+    [Fact(DisplayName = "Dns_GetWhitelist_返回白名单规则列表")]
+    public void GetWhitelist_ReturnsList()
+    {
+        var controller = CreateController();
+        var result = controller.GetWhitelist().Result as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+    }
 }

@@ -51,7 +51,7 @@ public class WanController : ControllerBase
     {
         var entity = WanInterface.FindById(id);
         if (entity == null) return NotFound();
-        entity.Name = wan.Name; entity.Kind = wan.Kind; entity.IP = wan.IP; entity.Gateway = wan.Gateway; entity.Weight = wan.Weight; entity.Enable = wan.Enable;
+        entity.Name = wan.Name; entity.Kind = wan.Kind; entity.IP = wan.IP; entity.Ip6 = wan.Ip6; entity.Netmask = wan.Netmask; entity.Gateway = wan.Gateway; entity.Weight = wan.Weight; entity.RouteTable = wan.RouteTable; entity.IsDefault = wan.IsDefault; entity.Enable = wan.Enable;
         entity.Update();
         return Ok(new { success = true });
     }

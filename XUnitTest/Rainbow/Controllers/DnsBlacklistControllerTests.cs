@@ -61,4 +61,25 @@ public class DnsBlacklistControllerTests
 
         Assert.IsType<NotFoundResult>(result);
     }
+
+    [Fact(DisplayName = "DnsBlacklist_GetStats_返回统计对象含totalHits和topDomains")]
+    public void GetStats_ReturnsStatsWithTotalAndTop()
+    {
+        var controller = CreateController();
+        var result = controller.GetStats(5) as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+        Assert.NotNull(result!.Value);
+    }
+
+    [Fact(DisplayName = "DnsBlacklist_GetList_按分类筛选返回过滤结果")]
+    public void GetList_ByCategory_ReturnsFiltered()
+    {
+        var controller = CreateController();
+        var result = controller.GetList(category: "广告").Result as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+    }
 }

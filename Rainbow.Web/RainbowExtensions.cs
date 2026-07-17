@@ -61,6 +61,9 @@ public static class RainbowExtensions
         app.MapFallbackToFile("/settings/{**path}", "index.html");
         app.MapFallbackToFile("/members/{**path}", "index.html");
         app.MapFallbackToFile("/stats/{**path}", "index.html");
+        app.MapFallbackToFile("/logs/{**path}", "index.html");
+        app.MapFallbackToFile("/diagnostics/{**path}", "index.html");
+        app.MapFallbackToFile("/network/{**path}", "index.html");
         // 根路径单独映射（不设 catch-all，避免覆盖 /Sso/* /Admin/* 等 MVC 路由）
         app.MapFallbackToFile("/", "index.html");
 

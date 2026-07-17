@@ -36,6 +36,7 @@ const navItems: NavItem[] = [
       { to: '/wan/network', label: '网口概览' },
       { to: '/wan/pppoe', label: 'PPPoE' },
       { to: '/wan/dhcp', label: 'DHCP' },
+      { to: '/wan/ipv6', label: 'IPv6' },
     ],
   },
   {
@@ -48,6 +49,18 @@ const navItems: NavItem[] = [
     ],
   },
   { to: '/members', label: '用户管理', icon: 'group' },
+  {
+    to: '/network/vlan',
+    label: '高级路由',
+    icon: 'route',
+    children: [
+      { to: '/network/vlan', label: 'VLAN' },
+      { to: '/network/routes', label: '静态路由' },
+      { to: '/network/wireguard', label: 'WireGuard' },
+      { to: '/network/openvpn', label: 'OpenVPN' },
+      { to: '/network/qos', label: 'QoS' },
+    ],
+  },
   { to: '/stats', label: '数据统计', icon: 'bar_chart' },
   { to: '/logs', label: '操作日志', icon: 'history' },
   { to: '/diagnostics', label: '网络诊断', icon: 'network_check' },

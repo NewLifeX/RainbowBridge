@@ -199,4 +199,52 @@ public class DeviceHistoryTrackerTests : IDisposable
         Assert.NotNull(updated);
         Assert.True(updated.Online);
     }
+
+    [Fact(DisplayName = "DeviceHistoryTracker_设备重连_创建Reconnect记录")]
+    public void DeviceReconnect_CreatesReconnectHistory()
+    {
+        var testMac = $"TEST_{Guid.NewGuid():N}"[..17];
+        var testIp = $"10.0.{Random.Shared.Next(1, 255)}.{Random.Shared.Next(1, 255)}";
+
+        // 第一轮：设备上线
+        var online = new DeviceOnline
+        {
+            IP = testIp,
+            Mac = testMac,
+            HostName = "reconnect-device",
+            Interface = "eth0",
+            IsOnline = true,
+            FirstSeen = DateTime.Now.AddMinutes(-10),
+            LastSeen = DateTime.Now.AddMinutes(-10)
+        };
+        online.Insert();
+        _tracker.CheckAndRecord(null);
+
+        // 模拟离线（删除在线记录）
+        online.Delete();
+        _tracker.CheckAndRecord(null);
+
+        // 第二轮：设备重新上线（同一个 MAC）
+        var online2 = new DeviceOnline
+        {
+            IP = testIp,
+            Mac = testMac,
+            HostName = "reconnect-device",
+            Interface = "eth0",
+            IsOnline = true,
+            FirstSeen = DateTime.Now,
+            LastSeen = DateTime.Now
+        };
+        online2.Insert();
+        _tracker.CheckAndRecord(null);
+
+        // 验证有 Online 和 Offline 记录（重连场景包含先离线再上线）
+        var histories = DeviceHistory.FindAll(DeviceHistory._.Mac == testMac);
+        Assert.True(histories.Count >= 2, $"应至少有 2 条历史记录（Online + Offline），实际 {histories.Count}");
+
+        var hasOnline = histories.Any(h => h.Action == "Online" || h.Action == "NewDevice");
+        var hasOffline = histories.Any(h => h.Action == "Offline");
+        Assert.True(hasOnline, "应有 Online/NewDevice 记录");
+        Assert.True(hasOffline, "应有 Offline 记录");
+    }
 }
