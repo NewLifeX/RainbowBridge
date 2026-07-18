@@ -21,12 +21,17 @@ public class WanController : ControllerBase
         _monitor = monitor;
     }
 
-    /// <summary>获取所有 WAN 接口列表（含实时速率）。自动扫描系统物理网卡并同步到数据库</summary>
+    /// <summary>获取所有 WAN 接口列表（含实时速率）。只读返回；仅当库中无记录时惰性扫描一次</summary>
     /// <returns>WAN 接口列表</returns>
     [HttpGet]
     public async Task<ActionResult> GetWanInterfaces()
     {
-        var list = await _wanManager.ScanAndSyncAsync();
+        // 只读返回，避免每次轮询 GET 都触发全量扫描+写库（前端仪表盘 5 秒轮询）。
+        // 首次库中无记录时才惰性扫描一次；后续显式调用 POST /api/wan/scan 刷新。
+        var list = WanInterface.FindAllWithCache();
+        if (list.Count == 0)
+            list = await _wanManager.ScanAndSyncAsync();
+
         var netStats = await _monitor.GetNetworkStatsAsync();
         var result = list.Select(wan =>
         {
@@ -34,6 +39,15 @@ public class WanController : ControllerBase
             return new { wan.Id, wan.Name, wan.Kind, ip = wan.IP, gateway = wan.Gateway, wan.Weight, wan.RouteTable, wan.IsDefault, wan.Enable, rxSpeed = stats?.RxSpeed ?? 0L, txSpeed = stats?.TxSpeed ?? 0L };
         });
         return Ok(result);
+    }
+
+    /// <summary>手动扫描物理网卡并同步到数据库（自动发现新网口、更新 IP、通过路由表识别默认 WAN）</summary>
+    /// <returns>扫描结果，含同步后的网口数量</returns>
+    [HttpPost("scan")]
+    public async Task<ActionResult> Scan()
+    {
+        var list = await _wanManager.ScanAndSyncAsync();
+        return Ok(new { success = true, count = list.Count });
     }
 
     /// <summary>新增 WAN 接口</summary>
