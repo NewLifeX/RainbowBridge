@@ -2,6 +2,7 @@
 using NewLife;
 using Rainbow.Entity;
 using Rainbow.Entity.Models;
+using Rainbow.Services;
 using XCode;
 
 namespace Rainbow.Web.Controllers;
@@ -11,6 +12,12 @@ namespace Rainbow.Web.Controllers;
 [Route("api/devices")]
 public class DeviceController : ControllerBase
 {
+    private readonly DeviceBlockService _blockService;
+
+    /// <summary>构造设备管理控制器</summary>
+    /// <param name="blockService">设备阻断服务（防火墙联动 + 状态同步）</param>
+    public DeviceController(DeviceBlockService blockService) => _blockService = blockService;
+
     /// <summary>获取所有设备列表</summary>
     /// <returns>设备列表</returns>
     [HttpGet]
@@ -84,30 +91,32 @@ public class DeviceController : ControllerBase
         return Ok(new { success = true });
     }
 
-    /// <summary>拉黑设备（禁止上网）</summary>
+    /// <summary>拉黑设备（禁止上网）。联动防火墙 MAC 级 DROP 并更新设备状态</summary>
     /// <param name="mac">设备 MAC 地址</param>
     /// <returns>操作结果</returns>
     [HttpPost("{mac}/block")]
-    public ActionResult BlockDevice(String mac)
+    public async Task<ActionResult> BlockDevice(String mac)
     {
+        if (!DeviceBlockService.IsValidMac(mac)) return BadRequest(new { error = "非法 MAC 地址" });
         var device = Device.FindByMac(mac);
         if (device == null) return NotFound(new { error = "设备不存在" });
-        device.Enable = false;
-        device.Update();
-        return Ok(new { success = true, message = "设备已拉黑" });
+
+        var ok = await _blockService.BlockAsync(mac);
+        return Ok(new { success = true, firewallApplied = ok, message = ok ? "设备已拉黑并阻断网络" : "设备已标记，防火墙阻断未生效（非 Linux 或权限不足）" });
     }
 
-    /// <summary>解封设备（恢复上网）</summary>
+    /// <summary>解封设备（恢复上网）。联动防火墙移除 DROP 并更新设备状态</summary>
     /// <param name="mac">设备 MAC 地址</param>
     /// <returns>操作结果</returns>
     [HttpPost("{mac}/unblock")]
-    public ActionResult UnblockDevice(String mac)
+    public async Task<ActionResult> UnblockDevice(String mac)
     {
+        if (!DeviceBlockService.IsValidMac(mac)) return BadRequest(new { error = "非法 MAC 地址" });
         var device = Device.FindByMac(mac);
         if (device == null) return NotFound(new { error = "设备不存在" });
-        device.Enable = true;
-        device.Update();
-        return Ok(new { success = true, message = "设备已解封" });
+
+        var ok = await _blockService.UnblockAsync(mac);
+        return Ok(new { success = true, firewallApplied = ok, message = ok ? "设备已解封并恢复网络" : "设备已标记，防火墙恢复未生效（非 Linux 或权限不足）" });
     }
 
     /// <summary>获取设备关联策略（所属人关联设备/分组/在线状态）</summary>

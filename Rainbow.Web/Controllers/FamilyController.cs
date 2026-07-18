@@ -1,93 +1,109 @@
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
+using NewLife.Threading;
 using Rainbow.Services;
-using TimerX = NewLife.Threading.TimerX;
 
 namespace Rainbow.Web.Controllers;
 
-/// <summary>家庭管控 API。定时断网、上网时长、设备策略</summary>
+/// <summary>家庭管控 API。定时断网、立即断网/恢复、临时奖励，均联动真实防火墙</summary>
 [ApiController]
 [Route("api/family")]
 public class FamilyController : ControllerBase
 {
-    private readonly ShellExecutor _shell;
-    private static readonly Dictionary<String, TimerX?> _timers = new();
+    private readonly DeviceBlockService _blockService;
+    private readonly FamilyScheduleService _scheduleService;
 
-    public FamilyController(ShellExecutor shell) => _shell = shell;
+    /// <summary>构造家庭管控控制器</summary>
+    /// <param name="blockService">设备阻断服务</param>
+    /// <param name="scheduleService">家庭定时断网调度服务</param>
+    public FamilyController(DeviceBlockService blockService, FamilyScheduleService scheduleService)
+    {
+        _blockService = blockService;
+        _scheduleService = scheduleService;
+    }
 
-    /// <summary>设置定时断网（每日多时间段）</summary>
+    /// <summary>设置定时断网（每日时间段，格式 HH:mm-HH:mm，支持跨零点）</summary>
+    /// <param name="dto">定时断网参数</param>
+    /// <returns>操作结果</returns>
     [HttpPost("schedule")]
     public ActionResult SetSchedule([FromBody] FamilyScheduleDto dto)
     {
-        if (dto.DeviceMac.IsNullOrEmpty())
-            return BadRequest(new { error = "设备 MAC 为必填" });
+        if (dto.DeviceMac.IsNullOrEmpty() || !DeviceBlockService.IsValidMac(dto.DeviceMac))
+            return BadRequest(new { error = "设备 MAC 非法" });
 
-        // 存储到内存配置（后续可持久化到数据库）
-        var key = $"schedule_{dto.DeviceMac}";
-        _timers[key] = null; // 占位，实际 TimerX 调度在 Linux 环境启用
+        var parts = (dto.Schedule ?? "").Split('-');
+        if (parts.Length != 2)
+            return BadRequest(new { error = "时间段格式应为 HH:mm-HH:mm" });
 
+        _scheduleService.SetSchedule(dto.DeviceMac, parts[0].Trim(), parts[1].Trim());
         return Ok(new { success = true, message = "定时断网已设置", deviceMac = dto.DeviceMac, schedule = dto.Schedule });
     }
 
     /// <summary>获取定时断网配置</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>配置信息</returns>
     [HttpGet("schedule/{mac}")]
     public ActionResult GetSchedule(String mac)
     {
-        var key = $"schedule_{mac}";
-        return Ok(new { deviceMac = mac, hasSchedule = _timers.ContainsKey(key) });
+        var sch = _scheduleService.GetSchedule(mac);
+        return Ok(new { deviceMac = mac, hasSchedule = sch != null, start = sch?.Start, end = sch?.End });
+    }
+
+    /// <summary>移除定时断网配置</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>操作结果</returns>
+    [HttpDelete("schedule/{mac}")]
+    public ActionResult RemoveSchedule(String mac)
+    {
+        _scheduleService.RemoveSchedule(mac);
+        return Ok(new { success = true });
     }
 
     /// <summary>立即断网（指定 MAC）</summary>
+    /// <param name="dto">断网参数</param>
+    /// <returns>操作结果</returns>
     [HttpPost("block")]
     public async Task<ActionResult> BlockDevice([FromBody] FamilyBlockDto dto)
     {
-        if (dto.DeviceMac.IsNullOrEmpty())
-            return BadRequest(new { error = "设备 MAC 为必填" });
+        if (dto.DeviceMac.IsNullOrEmpty() || !DeviceBlockService.IsValidMac(dto.DeviceMac))
+            return BadRequest(new { error = "设备 MAC 非法" });
 
-        // 使用 iptables 阻止 MAC 地址
-        var result = await _shell.ExecuteAsync("iptables",
-            $"-A FORWARD -m mac --mac-source {dto.DeviceMac} -j DROP", true);
-
-        return Ok(new { success = result.Success, message = result.Success ? "已断网" : result.Stderr });
+        var ok = await _blockService.BlockAsync(dto.DeviceMac);
+        return Ok(new { success = ok, message = ok ? "已断网" : "断网未生效（非 Linux 或权限不足）" });
     }
 
     /// <summary>恢复网络（指定 MAC）</summary>
+    /// <param name="dto">恢复参数</param>
+    /// <returns>操作结果</returns>
     [HttpPost("unblock")]
     public async Task<ActionResult> UnblockDevice([FromBody] FamilyBlockDto dto)
     {
-        if (dto.DeviceMac.IsNullOrEmpty())
-            return BadRequest(new { error = "设备 MAC 为必填" });
+        if (dto.DeviceMac.IsNullOrEmpty() || !DeviceBlockService.IsValidMac(dto.DeviceMac))
+            return BadRequest(new { error = "设备 MAC 非法" });
 
-        var result = await _shell.ExecuteAsync("iptables",
-            $"-D FORWARD -m mac --mac-source {dto.DeviceMac} -j DROP", true);
-
-        return Ok(new { success = result.Success, message = result.Success ? "已恢复" : result.Stderr });
+        var ok = await _blockService.UnblockAsync(dto.DeviceMac);
+        return Ok(new { success = ok, message = ok ? "已恢复" : "恢复未生效（非 Linux 或权限不足）" });
     }
 
-    /// <summary>临时奖励（30 分钟倒计时后自动恢复断网）</summary>
+    /// <summary>临时奖励（先恢复网络，N 分钟后自动断网）</summary>
+    /// <param name="dto">奖励参数</param>
+    /// <returns>操作结果</returns>
     [HttpPost("reward")]
-    public ActionResult Reward([FromBody] FamilyRewardDto dto)
+    public async Task<ActionResult> Reward([FromBody] FamilyRewardDto dto)
     {
-        if (dto.DeviceMac.IsNullOrEmpty())
-            return BadRequest(new { error = "设备 MAC 为必填" });
+        if (dto.DeviceMac.IsNullOrEmpty() || !DeviceBlockService.IsValidMac(dto.DeviceMac))
+            return BadRequest(new { error = "设备 MAC 非法" });
 
         var minutes = dto.Minutes > 0 ? dto.Minutes : 30;
-        var key = $"reward_{dto.DeviceMac}";
 
-        // 取消已有定时器
-        if (_timers.TryGetValue(key, out var existing) && existing != null)
-            existing.Dispose();
+        // 立即恢复网络
+        await _blockService.UnblockAsync(dto.DeviceMac);
 
-        // 设置倒计时定时器（30 分钟后自动恢复断网）
-        _timers[key] = new TimerX(s =>
-        {
-            // 定时器触发：恢复网络
-            _shell.ExecuteAsync("iptables",
-                $"-D FORWARD -m mac --mac-source {dto.DeviceMac} -j DROP", true);
-            _timers.Remove(key);
-        }, null, minutes * 60_000, 0);
+        // N 分钟后自动断网（一次性定时器，period=0）
+        var mac = dto.DeviceMac;
+        _ = new TimerX(_ => _blockService.BlockAsync(mac).GetAwaiter().GetResult(), null, minutes * 60_000, 0);
 
-        return Ok(new { success = true, message = $"已设置 {minutes} 分钟奖励时间", deviceMac = dto.DeviceMac });
+        return Ok(new { success = true, message = $"已开通 {minutes} 分钟奖励时间", deviceMac = dto.DeviceMac });
     }
 }
 
