@@ -31,7 +31,9 @@ public partial class Program
 
         // 注册 Rainbow 服务层
         services.AddSingleton<ShellAuditLogger>();
-        services.AddSingleton<SudoWhitelist>(_ => new SudoWhitelist(""));
+        // Sudo 白名单：软路由所需系统命令（此前为空串，导致所有 needSudo 命令被拒绝）
+        services.AddSingleton<SudoWhitelist>(_ => new SudoWhitelist(
+            "iptables,ip6tables,iptables-save,iptables-restore,ip,tc,nft,dnsmasq,systemctl,pon,poff,wg,wg-quick,sysctl,route,arp,arping"));
         services.AddSingleton<ShellExecutor>();
         services.AddSingleton<IShellExecutor>(sp => sp.GetRequiredService<ShellExecutor>());
         services.AddSingleton<ConfigBackup>();
@@ -45,12 +47,16 @@ public partial class Program
         {
             if (OperatingSystem.IsWindows())
                 return new WindowsNetworkInterfaceManager();
+            if (OperatingSystem.IsLinux())
+                return new LinuxNetworkInterfaceManager();
             return new StubNetworkInterfaceManager();
         });
         services.AddSingleton<INetworkRouteManager>(sp =>
         {
             if (OperatingSystem.IsWindows())
                 return new WindowsRouteManager();
+            if (OperatingSystem.IsLinux())
+                return new LinuxRouteManager();
             return new StubNetworkRouteManager();
         });
 
@@ -59,6 +65,8 @@ public partial class Program
         {
             if (OperatingSystem.IsWindows())
                 return new WindowsNetworkStatProvider();
+            if (OperatingSystem.IsLinux())
+                return new LinuxNetworkStatProvider();
             return new StubNetworkStatProvider();
         });
 
@@ -104,6 +112,8 @@ public partial class Program
         services.AddSingleton<MemberQuotaService>();
         services.AddSingleton<UpgradeService>();
         services.AddSingleton<QosManager>();
+        services.AddSingleton<DeviceBlockService>();
+        services.AddSingleton<FamilyScheduleService>();
 
         // 拦截提示页服务（端口 9080）
         services.AddHostedService<BlockPageService>();
@@ -159,8 +169,14 @@ public partial class Program
         if (Environment.GetEnvironmentVariable("__ASPNETCORE_BROWSER_TOOLS") is null)
             app.UseResponseCompression();
 
-        // 使用魔方（认证/授权/菜单/权限中间件）
-        // 放在路由注册之前，UseCube 内部会调用 UseRouting / UseAuthentication / UseAuthorization
+        // 路由与授权中间件必须在 UseCube 之前显式注册：
+        // UseCube 内部的 UseRouter 检测到 EndpointRouteBuilder 已存在时会跳过 UseRouting/UseEndpoints，
+        // 从而保证 UseAuthorization 落在 UseRouting 与 UseEndpoints 之间；
+        // 否则授权中间件位于 UseEndpoints 之后，EndpointMiddleware 抛 InvalidOperationException 或授权失效。
+        app.UseRouting();
+        app.UseAuthorization();
+
+        // 使用魔方（菜单/权限中间件 + 区域路由）
         app.UseCube(app.Environment);
 
         // 默认约定路由（支持 SsoController 等非属性路由的控制器，如 Sso/Login）
@@ -168,9 +184,6 @@ public partial class Program
 
         // API 控制器路由（含 Cube 属性路由的区域控制器）
         app.MapControllers();
-
-        // 授权中间件（在路由匹配之后、终结点执行之前）
-        app.UseAuthorization();
 
         // Scalar 交互式 API 文档（开发环境）
         if (app.Environment.IsDevelopment())

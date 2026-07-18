@@ -113,23 +113,25 @@ public class ShellExecutor : IShellExecutor
     /// <summary>根据当前平台确定 Shell 和参数。Linux/macOS 用 /bin/bash；Windows 用 cmd.exe /c</summary>
     private static (String shell, String args) GetPlatformShell(String command, String arguments, Boolean needSudo)
     {
+        // arguments 已由字符串重载的调用方或数组重载的 BuildArguments 完成转义，
+        // 此处不得再次 EscapeArg，否则会把整个多参数串错误地包成单个带引号参数，导致命令解析失败。
         if (OperatingSystem.IsLinux())
         {
             if (needSudo)
-                return ("/usr/bin/sudo", $"/bin/bash -c \"{command} {EscapeArg(arguments)}\"");
-            return ("/bin/bash", $"-c \"{command} {EscapeArg(arguments)}\"");
+                return ("/usr/bin/sudo", $"/bin/bash -c \"{command} {arguments}\"");
+            return ("/bin/bash", $"-c \"{command} {arguments}\"");
         }
 
         if (OperatingSystem.IsMacOS())
         {
             // macOS 也用 bash，支持 sudo
             if (needSudo)
-                return ("/usr/bin/sudo", $"/bin/bash -c \"{command} {EscapeArg(arguments)}\"");
-            return ("/bin/bash", $"-c \"{command} {EscapeArg(arguments)}\"");
+                return ("/usr/bin/sudo", $"/bin/bash -c \"{command} {arguments}\"");
+            return ("/bin/bash", $"-c \"{command} {arguments}\"");
         }
 
         // Windows 及未知平台：用 cmd.exe /c
-        return ("cmd.exe", $"/c \"{command} {EscapeArg(arguments)}\"");
+        return ("cmd.exe", $"/c \"{command} {arguments}\"");
     }
 
     private static String BuildArguments(String[] args) => String.Join(" ", args.Select(EscapeArg));
