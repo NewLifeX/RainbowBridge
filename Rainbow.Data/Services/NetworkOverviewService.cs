@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -173,6 +174,30 @@ public class NetworkOverviewService
             overview.Interfaces.Add(detail);
         }
 
+        // Linux：从 /etc/resolv.conf 补全全局 DNS 解析器，并回填到 WAN 口（Windows 已由 ipconfig 逐网口填充）
+        if (OperatingSystem.IsLinux())
+        {
+            var resolvers = new List<String>();
+            try
+            {
+                if (File.Exists("/etc/resolv.conf"))
+                {
+                    foreach (var raw in File.ReadAllLines("/etc/resolv.conf"))
+                    {
+                        var line = raw.Trim();
+                        if (!line.StartsWith("nameserver", StringComparison.OrdinalIgnoreCase)) continue;
+                        var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                        if (parts.Length >= 2 && !resolvers.Contains(parts[1])) resolvers.Add(parts[1]);
+                    }
+                }
+            }
+            catch { }
+
+            overview.DnsResolvers = resolvers;
+            var wan = overview.Interfaces.FirstOrDefault(i => i.Role == InterfaceRole.Wan);
+            if (wan != null && wan.DnsServers.Count == 0) wan.DnsServers = resolvers;
+        }
+
         return overview;
     }
 
@@ -180,6 +205,9 @@ public class NetworkOverviewService
     private static async Task<Dictionary<String, IpConfigInfo>> ParseIpConfigAsync()
     {
         var result = new Dictionary<String, IpConfigInfo>(StringComparer.OrdinalIgnoreCase);
+
+        // ipconfig /all 仅 Windows 可用；其他平台直接返回空，DNS 详情由上层从 resolv.conf 补全
+        if (!OperatingSystem.IsWindows()) return result;
 
         try
         {
