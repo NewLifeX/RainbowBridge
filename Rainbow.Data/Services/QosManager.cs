@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using NewLife;
 using NewLife.Log;
 using NewLife.Threading;
@@ -51,9 +52,19 @@ public class QosManager
     {
         try
         {
-            var args = iface.IsNullOrEmpty() ? "qdisc del dev root" : $"qdisc del dev {iface} root";
-            var result = await _shell.ExecuteAsync("tc", args, true);
-            return result.Success;
+            if (!iface.IsNullOrEmpty())
+            {
+                var r = await _shell.ExecuteAsync("tc", $"qdisc del dev {iface} root", true);
+                return r.Success;
+            }
+
+            // 空 iface：tc 无全局清除命令，需逐个物理网口删除根 qdisc（无 qdisc 的网口返回非 0 属正常，不影响整体）
+            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                await _shell.ExecuteAsync("tc", $"qdisc del dev {ni.Name} root", true);
+            }
+            return true;
         }
         catch (Exception ex)
         {
@@ -81,27 +92,18 @@ public class QosManager
         {
             var classId = rule.Id + 10; // class 1:10, 1:11, ...
             var upKbps = rule.BandwidthUp > 0 ? rule.BandwidthUp : 1000000;
-            var downKbps = rule.BandwidthDown > 0 ? rule.BandwidthDown : 1000000;
             var ceilUpKbps = rule.CeilUp > 0 ? rule.CeilUp : upKbps;
-            var ceilDownKbps = rule.CeilDown > 0 ? rule.CeilDown : downKbps;
 
-            // 上行 class
-            await _shell.ExecuteAsync("tc", $"class add dev {iface} parent 1: classid 1:{classId} htb rate {upKbps}kbps ceil {ceilUpKbps}kbps", true);
-
-            // 下行 class
-            await _shell.ExecuteAsync("tc", $"class add dev {iface} parent 1: classid 1:{classId + 100} htb rate {downKbps}kbps ceil {ceilDownKbps}kbps", true);
+            // 出向（上行）限速 class。单位用 kbit（千比特/秒），与前端 Kbps 语义一致。
+            // 注意：tc 在网口 egress 方向只能整形出向流量；下行（入向）限速需引入 ifb 虚拟设备 + mirred 重定向，
+            // 当前版本暂仅实现上行整形，下行带宽字段保留待 ifb 方案落地（详见架构设计 QoS 说明）。
+            await _shell.ExecuteAsync("tc", $"class add dev {iface} parent 1: classid 1:{classId} htb rate {upKbps}kbit ceil {ceilUpKbps}kbit", true);
 
             // 应用 fq_codel 或 CAKE 队列到 class
             if (rule.QueueType == 0) // fq_codel
-            {
                 await _shell.ExecuteAsync("tc", $"qdisc add dev {iface} parent 1:{classId} fq_codel", true);
-                await _shell.ExecuteAsync("tc", $"qdisc add dev {iface} parent 1:{classId + 100} fq_codel", true);
-            }
             else // CAKE
-            {
-                await _shell.ExecuteAsync("tc", $"qdisc add dev {iface} parent 1:{classId} cake bandwidth {upKbps}kbps", true);
-                await _shell.ExecuteAsync("tc", $"qdisc add dev {iface} parent 1:{classId + 100} cake bandwidth {downKbps}kbps", true);
-            }
+                await _shell.ExecuteAsync("tc", $"qdisc add dev {iface} parent 1:{classId} cake bandwidth {upKbps}kbit", true);
 
             // 创建 filter 匹配规则并导向对应 class
             var filterCmd = BuildFilterCommand(iface, classId, rule);
