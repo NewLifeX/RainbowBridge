@@ -9,8 +9,9 @@ public class FamilyControllerTests
 {
     private static FamilyController CreateController()
     {
-        var shell = new ShellExecutor();
-        return new FamilyController(shell);
+        var blockService = new DeviceBlockService(new FakeFirewallAdapter());
+        var scheduleService = new FamilyScheduleService(blockService);
+        return new FamilyController(blockService, scheduleService);
     }
 
     [Fact(DisplayName = "Family_SetSchedule_空MAC返回BadRequest")]
@@ -65,11 +66,11 @@ public class FamilyControllerTests
     }
 
     [Fact(DisplayName = "Family_Reward_空MAC返回BadRequest")]
-    public void Reward_EmptyMac_ReturnsBadRequest()
+    public async Task Reward_EmptyMac_ReturnsBadRequest()
     {
         var controller = CreateController();
         var dto = new FamilyRewardDto { DeviceMac = "" };
-        var result = controller.Reward(dto);
+        var result = await controller.Reward(dto);
 
         Assert.IsType<BadRequestObjectResult>(result);
     }

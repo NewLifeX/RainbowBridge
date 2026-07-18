@@ -9,7 +9,7 @@ public class WindowsAdapterTests
 {
     // ── WindowsAdapter 系统信息采集 ──
 
-    [Fact(DisplayName = "CROSS-5a: WindowsAdapter_GetCpuUsage_返回数值")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5a: WindowsAdapter_GetCpuUsage_返回数值")]
     public void WindowsAdapter_GetCpuUsage()
     {
         var adapter = new WindowsAdapter();
@@ -17,7 +17,7 @@ public class WindowsAdapterTests
         Assert.InRange(cpu, 0, 100);
     }
 
-    [Fact(DisplayName = "CROSS-5b: WindowsAdapter_GetMemoryUsed_返回正值")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5b: WindowsAdapter_GetMemoryUsed_返回正值")]
     public void WindowsAdapter_GetMemoryUsed()
     {
         var adapter = new WindowsAdapter();
@@ -25,7 +25,7 @@ public class WindowsAdapterTests
         Assert.True(mem > 0);
     }
 
-    [Fact(DisplayName = "CROSS-5b: WindowsAdapter_GetMemoryTotal_返回正值")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5b: WindowsAdapter_GetMemoryTotal_返回正值")]
     public void WindowsAdapter_GetMemoryTotal()
     {
         var adapter = new WindowsAdapter();
@@ -34,7 +34,7 @@ public class WindowsAdapterTests
         Assert.True(total > adapter.GetMemoryUsed());
     }
 
-    [Fact(DisplayName = "CROSS-5c: WindowsAdapter_GetDiskUsage_返回数值")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5c: WindowsAdapter_GetDiskUsage_返回数值")]
     public void WindowsAdapter_GetDiskUsage()
     {
         var adapter = new WindowsAdapter();
@@ -42,7 +42,7 @@ public class WindowsAdapterTests
         Assert.InRange(disk, 0, 100);
     }
 
-    [Fact(DisplayName = "CROSS-5d: WindowsAdapter_GetConnectionCount_返回非负数")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5d: WindowsAdapter_GetConnectionCount_返回非负数")]
     public void WindowsAdapter_GetConnectionCount()
     {
         var adapter = new WindowsAdapter();
@@ -50,7 +50,7 @@ public class WindowsAdapterTests
         Assert.True(count >= 0);
     }
 
-    [Fact(DisplayName = "CROSS-5e: WindowsAdapter_GetCapabilities_返回能力表")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5e: WindowsAdapter_GetCapabilities_返回能力表")]
     public void WindowsAdapter_GetCapabilities()
     {
         var adapter = new WindowsAdapter();
@@ -61,7 +61,7 @@ public class WindowsAdapterTests
         Assert.True(caps.ContainsKey("iptables"));
     }
 
-    [Fact(DisplayName = "CROSS-5a: WindowsAdapter_GetSystemInfo_返回完整信息")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5a: WindowsAdapter_GetSystemInfo_返回完整信息")]
     public void WindowsAdapter_GetSystemInfo()
     {
         var adapter = new WindowsAdapter();
@@ -74,7 +74,7 @@ public class WindowsAdapterTests
 
     // ── WindowsNetworkInterfaceManager 网口采集 ──
 
-    [Fact(DisplayName = "CROSS-5f: WindowsNetworkInterfaceManager_GetInterfacesAsync_返回网口列表")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5f: WindowsNetworkInterfaceManager_GetInterfacesAsync_返回网口列表")]
     public async Task WindowsNetworkInterfaceManager_GetInterfacesAsync()
     {
         var mgr = new WindowsNetworkInterfaceManager();
@@ -84,7 +84,7 @@ public class WindowsAdapterTests
         Assert.Contains(list, i => !String.IsNullOrEmpty(i.Name));
     }
 
-    [Fact(DisplayName = "CROSS-5g: WindowsNetworkInterfaceManager_网口含状态和速率")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5g: WindowsNetworkInterfaceManager_网口含状态和速率")]
     public async Task WindowsNetworkInterfaceManager_InterfaceHasStatus()
     {
         var mgr = new WindowsNetworkInterfaceManager();
@@ -99,7 +99,7 @@ public class WindowsAdapterTests
 
     // ── WindowsRouteManager 路由表 ──
 
-    [Fact(DisplayName = "CROSS-5m: WindowsRouteManager_GetRoutesAsync_返回路由表")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5m: WindowsRouteManager_GetRoutesAsync_返回路由表")]
     public async Task WindowsRouteManager_GetRoutesAsync()
     {
         var mgr = new WindowsRouteManager();
@@ -108,7 +108,7 @@ public class WindowsAdapterTests
         Assert.NotEmpty(routes);
     }
 
-    [Fact(DisplayName = "CROSS-5n: WindowsRouteManager_默认路由存在")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5n: WindowsRouteManager_默认路由存在")]
     public async Task WindowsRouteManager_DefaultRouteExists()
     {
         var mgr = new WindowsRouteManager();
@@ -120,7 +120,7 @@ public class WindowsAdapterTests
 
     // ── WindowsDnsConfig DNS 配置 ──
 
-    [Fact(DisplayName = "CROSS-5q: WindowsDnsConfig_获取当前DNS")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5q: WindowsDnsConfig_获取当前DNS")]
     public async Task WindowsDnsConfig_GetDnsServers()
     {
         var config = new WindowsDnsConfig();
@@ -131,7 +131,7 @@ public class WindowsAdapterTests
 
     // ── WindowsArpScanner ARP 表 ──
 
-    [Fact(DisplayName = "CROSS-5t: WindowsArpScanner_GetArpTableAsync_返回ARP表")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5t: WindowsArpScanner_GetArpTableAsync_返回ARP表")]
     public async Task WindowsArpScanner_GetArpTableAsync()
     {
         var scanner = new WindowsArpScanner();
@@ -141,7 +141,7 @@ public class WindowsAdapterTests
         Assert.NotEmpty(entries);
     }
 
-    [Fact(DisplayName = "CROSS-5t: WindowsArpScanner_ARP条目含IP和MAC")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5t: WindowsArpScanner_ARP条目含IP和MAC")]
     public async Task WindowsArpScanner_ArpEntryHasIpAndMac()
     {
         var scanner = new WindowsArpScanner();
@@ -156,14 +156,14 @@ public class WindowsAdapterTests
 
     // ── WindowsFirewallAdapter 防火墙 ──
 
-    [Fact(DisplayName = "CROSS-5i: WindowsFirewallAdapter_Name_返回windows-fw")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5i: WindowsFirewallAdapter_Name_返回windows-fw")]
     public void WindowsFirewallAdapter_Name()
     {
         var adapter = new WindowsFirewallAdapter();
         Assert.Equal("windows-fw", adapter.Name);
     }
 
-    [Fact(DisplayName = "CROSS-5i: WindowsFirewallAdapter_ListRulesAsync_返回规则列表")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5i: WindowsFirewallAdapter_ListRulesAsync_返回规则列表")]
     public async Task WindowsFirewallAdapter_ListRulesAsync()
     {
         var adapter = new WindowsFirewallAdapter();
@@ -174,14 +174,14 @@ public class WindowsAdapterTests
 
     // ── WindowsDhcpDnsAdapter DHCP/DNS ──
 
-    [Fact(DisplayName = "CROSS-5p: WindowsDhcpDnsAdapter_Name_返回windows-dhcp")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5p: WindowsDhcpDnsAdapter_Name_返回windows-dhcp")]
     public void WindowsDhcpDnsAdapter_Name()
     {
         var adapter = new WindowsDhcpDnsAdapter();
         Assert.Equal("windows-dhcp", adapter.Name);
     }
 
-    [Fact(DisplayName = "CROSS-5p: WindowsDhcpDnsAdapter_GetStatusAsync_不抛异常")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5p: WindowsDhcpDnsAdapter_GetStatusAsync_不抛异常")]
     public async Task WindowsDhcpDnsAdapter_GetStatusAsync()
     {
         var adapter = new WindowsDhcpDnsAdapter();
@@ -191,7 +191,7 @@ public class WindowsAdapterTests
 
     // ── WindowsNetworkStatProvider 流量统计 ──
 
-    [Fact(DisplayName = "CROSS-5r: WindowsNetworkStatProvider_GetInterfaceStatsAsync_返回统计")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5r: WindowsNetworkStatProvider_GetInterfaceStatsAsync_返回统计")]
     public async Task WindowsNetworkStatProvider_GetInterfaceStatsAsync()
     {
         var provider = new WindowsNetworkStatProvider();
@@ -217,7 +217,7 @@ public class WindowsAdapterTests
 
     // ── WindowsPppManager PPPoE ──
 
-    [Fact(DisplayName = "CROSS-5v: WindowsPppManager_构造_创建成功")]
+    [WindowsOnlyFact(DisplayName = "CROSS-5v: WindowsPppManager_构造_创建成功")]
     public void WindowsPppManager_Constructor()
     {
         var mgr = new WindowsPppManager();
