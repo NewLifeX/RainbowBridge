@@ -93,6 +93,16 @@ public class WindowsFirewallAdapter : IFirewallAdapter
         }
     }
 
+    /// <summary>按 MAC 阻断（Windows 防火墙不支持 MAC 级过滤，返回 false）</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>始终 false（平台不支持）</returns>
+    public Task<Boolean> BlockMacAsync(String mac) => Task.FromResult(false);
+
+    /// <summary>解除 MAC 阻断（Windows 防火墙不支持 MAC 级过滤，返回 false）</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>始终 false（平台不支持）</returns>
+    public Task<Boolean> UnblockMacAsync(String mac) => Task.FromResult(false);
+
     private static async Task<Boolean> RunNetshAsync(String arguments)
     {
         var psi = new ProcessStartInfo("netsh", arguments)

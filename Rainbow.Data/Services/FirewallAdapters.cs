@@ -20,6 +20,16 @@ public interface IFirewallAdapter
 
     /// <summary>保存规则（持久化）</summary>
     Task<Boolean> SaveAsync();
+
+    /// <summary>按 MAC 地址阻断设备转发流量</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>是否成功</returns>
+    Task<Boolean> BlockMacAsync(String mac);
+
+    /// <summary>解除指定 MAC 地址的转发阻断</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>是否成功</returns>
+    Task<Boolean> UnblockMacAsync(String mac);
 }
 
 /// <summary>iptables 适配器（Debian 默认）。通过 iptables 命令管理防火墙规则</summary>
@@ -68,6 +78,24 @@ public class IptablesAdapter : IFirewallAdapter
     public async Task<Boolean> SaveAsync()
     {
         var result = await _shell.ExecuteAsync("iptables-save", "", true);
+        return result.Success;
+    }
+
+    /// <summary>按 MAC 阻断转发流量（iptables FORWARD 链 DROP）</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>是否成功</returns>
+    public async Task<Boolean> BlockMacAsync(String mac)
+    {
+        var result = await _shell.ExecuteAsync("iptables", ["-A", "FORWARD", "-m", "mac", "--mac-source", mac, "-j", "DROP"], true);
+        return result.Success;
+    }
+
+    /// <summary>解除 MAC 转发阻断（删除对应 DROP 规则）</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>是否成功</returns>
+    public async Task<Boolean> UnblockMacAsync(String mac)
+    {
+        var result = await _shell.ExecuteAsync("iptables", ["-D", "FORWARD", "-m", "mac", "--mac-source", mac, "-j", "DROP"], true);
         return result.Success;
     }
 }
@@ -119,5 +147,35 @@ public class NftablesAdapter : IFirewallAdapter
     {
         var result = await _shell.ExecuteAsync("nft", "list ruleset");
         return result.Success;
+    }
+
+    /// <summary>按 MAC 阻断转发流量。使用命名集合 @blocked_macs，首次调用自动创建表/集合/规则</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>是否成功</returns>
+    public async Task<Boolean> BlockMacAsync(String mac)
+    {
+        await EnsureBlockSetAsync();
+        var result = await _shell.ExecuteAsync("nft",
+            ["add", "element", "inet", "rainbow", "blocked_macs", "{", mac, "}"], true);
+        return result.Success;
+    }
+
+    /// <summary>解除 MAC 转发阻断（从命名集合移除元素）</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>是否成功</returns>
+    public async Task<Boolean> UnblockMacAsync(String mac)
+    {
+        var result = await _shell.ExecuteAsync("nft",
+            ["delete", "element", "inet", "rainbow", "blocked_macs", "{", mac, "}"], true);
+        return result.Success;
+    }
+
+    /// <summary>确保 rainbow 表、blocked_macs 集合与转发丢弃规则存在（幂等，失败忽略）</summary>
+    private async Task EnsureBlockSetAsync()
+    {
+        await _shell.ExecuteAsync("nft", ["add", "table", "inet", "rainbow"], true);
+        await _shell.ExecuteAsync("nft", ["add", "set", "inet", "rainbow", "blocked_macs", "{", "type", "ether_addr", ";", "}"], true);
+        await _shell.ExecuteAsync("nft", ["add", "chain", "inet", "rainbow", "fwd", "{", "type", "filter", "hook", "forward", "priority", "0", ";", "}"], true);
+        await _shell.ExecuteAsync("nft", ["add", "rule", "inet", "rainbow", "fwd", "ether", "saddr", "@blocked_macs", "drop"], true);
     }
 }

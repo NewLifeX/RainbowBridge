@@ -59,6 +59,16 @@ public class MacFirewallAdapter : IFirewallAdapter
         catch { return false; }
     }
 
+    /// <summary>按 MAC 阻断（macOS pf 不支持 MAC 级过滤，返回 false）</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>始终 false（平台不支持）</returns>
+    public Task<Boolean> BlockMacAsync(String mac) => Task.FromResult(false);
+
+    /// <summary>解除 MAC 阻断（macOS pf 不支持 MAC 级过滤，返回 false）</summary>
+    /// <param name="mac">设备 MAC 地址</param>
+    /// <returns>始终 false（平台不支持）</returns>
+    public Task<Boolean> UnblockMacAsync(String mac) => Task.FromResult(false);
+
     /// <summary>添加端口映射（rdr 规则）</summary>
     public async Task<Boolean> AddPortForwardAsync(String fromIp, Int32 fromPort, String toIp, Int32 toPort, String protocol = "tcp")
     {
