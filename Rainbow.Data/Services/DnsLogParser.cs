@@ -131,11 +131,11 @@ public class DnsLogParser
     }
 
     /// <summary>dnsmasq 查询格式：query[A] domain.com from IP</summary>
-    private static readonly Regex s_queryRegex = new(
+    public static readonly Regex s_queryRegex = new(
         @"query\[(?:A|AAAA|MX|TXT|CNAME|NS|SOA|SRV|PTR)\] (\S+) from",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    private static List<String> ExtractQueriedDomains(List<String> lines)
+    public static List<String> ExtractQueriedDomains(List<String> lines)
     {
         var domains = new List<String>(lines.Count);
         foreach (var line in lines)
@@ -221,7 +221,7 @@ public class DnsLogParser
     }
 
     /// <summary>通配匹配。支持 *.example.com / .example.com / example.com 三种格式</summary>
-    private static Boolean IsWildcardMatch(String pattern, String domain)
+    public static Boolean IsWildcardMatch(String pattern, String domain)
     {
         if (String.IsNullOrEmpty(pattern) || String.IsNullOrEmpty(domain)) return false;
 

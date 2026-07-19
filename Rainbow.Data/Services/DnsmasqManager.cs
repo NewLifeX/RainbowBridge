@@ -110,7 +110,38 @@ public class DnsmasqManager
                             });
                         }
                         break;
-                    // 上游 DNS 和白名单不在这里处理
+                    case RuleKinds.上游:
+                        // 上游 DNS：Domain 字段存放 DNS 服务器地址/IP，TargetIp 存放协议标识（可选）
+                        var addr = rule.Domain;
+                        if (!addr.IsNullOrEmpty())
+                        {
+                            var protocol = Rainbow.Entity.Models.DnsUpstreamProtocol.Plain;
+
+                            // 根据地址前缀识别协议
+                            if (addr.StartsWith("https://") || addr.StartsWith("doh://"))
+                            {
+                                protocol = Rainbow.Entity.Models.DnsUpstreamProtocol.DOH;
+                                addr = addr.Replace("doh://", "https://");
+                            }
+                            else if (addr.StartsWith("tls://") || addr.StartsWith("dot://"))
+                            {
+                                protocol = Rainbow.Entity.Models.DnsUpstreamProtocol.DOT;
+                                addr = addr.Replace("dot://", "tls://");
+                            }
+                            // 如果 TargetIp 明确指定了协议，覆盖自动检测
+                            else if (rule.TargetIp == "doh" || rule.TargetIp == "DOH")
+                                protocol = Rainbow.Entity.Models.DnsUpstreamProtocol.DOH;
+                            else if (rule.TargetIp == "dot" || rule.TargetIp == "DOT")
+                                protocol = Rainbow.Entity.Models.DnsUpstreamProtocol.DOT;
+
+                            config.UpstreamDns.Add(addr);
+                            config.UpstreamDnsConfigs.Add(new DnsUpstreamConfig
+                            {
+                                Address = addr,
+                                Protocol = protocol,
+                            });
+                        }
+                        break;
                 }
             }
         }

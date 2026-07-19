@@ -1,5 +1,18 @@
 namespace Rainbow.Services;
 
+/// <summary>上游 DNS 配置项。含地址和协议类型</summary>
+public class DnsUpstreamConfig
+{
+    /// <summary>DNS 服务器地址。明文：IP 或 主机:端口；DOH：https:// URL；DOT：tls:// 主机</summary>
+    public String Address { get; set; } = "";
+
+    /// <summary>协议类型。Plain / DOH / DOT</summary>
+    public Rainbow.Entity.Models.DnsUpstreamProtocol Protocol { get; set; }
+
+    /// <summary>是否合法</summary>
+    public Boolean IsValid => !String.IsNullOrEmpty(Address);
+}
+
 /// <summary>DHCP/DNS 结构化配置对象</summary>
 public class DhcpDnsConfig
 {
@@ -9,8 +22,11 @@ public class DhcpDnsConfig
     /// <summary>静态绑定列表</summary>
     public List<DhcpBindingConfig> Bindings { get; set; } = [];
 
-    /// <summary>DNS 上游服务器列表</summary>
+    /// <summary>DNS 上游服务器列表（兼容旧版字符串格式）</summary>
     public List<String> UpstreamDns { get; set; } = [];
+
+    /// <summary>DNS 上游服务器详细配置（含协议类型）</summary>
+    public List<DnsUpstreamConfig> UpstreamDnsConfigs { get; set; } = [];
 
     /// <summary>DNS 劫持规则列表（domain → ip）</summary>
     public List<DnsHijackRule> HijackRules { get; set; } = [];

@@ -9,7 +9,7 @@ namespace XUnitTest.Rainbow.Controllers;
 public class DeviceControllerTests
 {
     private static DeviceController CreateController() =>
-        new(new DeviceBlockService(new FakeFirewallAdapter()));
+        new(new DeviceBlockService(new FakeFirewallAdapter()), new OuiLookupService());
     [Fact(DisplayName = "Device_GetDevices_返回设备列表")]
     public void GetDevices_ReturnsList()
     {

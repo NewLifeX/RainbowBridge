@@ -15,6 +15,14 @@ public class DeviceHistoryTracker
 {
     private TimerX? _timer;
     private readonly ConcurrentDictionary<String, DeviceSnapshot> _lastSnapshots = new();
+    private readonly OuiLookupService _ouiLookup;
+
+    /// <summary>构造设备历史追踪器</summary>
+    /// <param name="ouiLookup">OUI 厂商查找服务（可选，不传入则不识别厂商）</param>
+    public DeviceHistoryTracker(OuiLookupService? ouiLookup = null)
+    {
+        _ouiLookup = ouiLookup ?? new OuiLookupService();
+    }
 
     /// <summary>启动追踪，默认每 30 秒检查一次</summary>
     public void Start()
@@ -272,6 +280,11 @@ public class DeviceHistoryTracker
                     Kind = DeviceKinds.其它,
                     Enable = true
                 };
+
+                // 根据 MAC 前缀自动识别厂商
+                if (!online.Mac.IsNullOrEmpty())
+                    _ouiLookup.TrySetVendor(online.Mac, device);
+
                 device.Insert();
             }
 

@@ -42,6 +42,9 @@ public partial class Program
         var osAdapter = AdapterFactory.Create();
         services.AddSingleton<IOSAdapter>(osAdapter);
 
+        // OUI 厂商识别服务
+        services.AddSingleton<OuiLookupService>();
+
         // 网络管理接口（按平台注册具体实现）
         services.AddSingleton<INetworkInterfaceManager>(sp =>
         {
@@ -114,6 +117,9 @@ public partial class Program
         services.AddSingleton<QosManager>();
         services.AddSingleton<DeviceBlockService>();
         services.AddSingleton<FamilyScheduleService>();
+
+        // DNS-over-HTTPS 转发器（当上游配置 DOH 时启用）
+        services.AddSingleton<DnsOverHttpsForwarder>();
 
         // 拦截提示页服务（端口 9080）
         services.AddHostedService<BlockPageService>();

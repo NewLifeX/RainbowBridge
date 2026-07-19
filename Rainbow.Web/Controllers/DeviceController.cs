@@ -13,10 +13,16 @@ namespace Rainbow.Web.Controllers;
 public class DeviceController : ControllerBase
 {
     private readonly DeviceBlockService _blockService;
+    private readonly OuiLookupService _ouiLookup;
 
     /// <summary>构造设备管理控制器</summary>
     /// <param name="blockService">设备阻断服务（防火墙联动 + 状态同步）</param>
-    public DeviceController(DeviceBlockService blockService) => _blockService = blockService;
+    /// <param name="ouiLookup">OUI 厂商识别服务</param>
+    public DeviceController(DeviceBlockService blockService, OuiLookupService ouiLookup)
+    {
+        _blockService = blockService;
+        _ouiLookup = ouiLookup;
+    }
 
     /// <summary>获取所有设备列表</summary>
     /// <returns>设备列表</returns>
@@ -24,6 +30,12 @@ public class DeviceController : ControllerBase
     public ActionResult<IList<Device>> GetDevices()
     {
         var list = Device.FindAllWithCache();
+        // 懒填充厂商信息
+        foreach (var device in list)
+        {
+            if (device.Vendor.IsNullOrEmpty() && !device.Mac.IsNullOrEmpty())
+                _ouiLookup.TrySetVendor(device.Mac, device);
+        }
         return Ok(list);
     }
 
@@ -35,6 +47,9 @@ public class DeviceController : ControllerBase
     {
         var device = Device.FindById(id);
         if (device == null) return NotFound(new { error = "设备不存在" });
+        // 懒填充厂商信息
+        if (device.Vendor.IsNullOrEmpty() && !device.Mac.IsNullOrEmpty())
+            _ouiLookup.TrySetVendor(device.Mac, device);
         return Ok(device);
     }
 

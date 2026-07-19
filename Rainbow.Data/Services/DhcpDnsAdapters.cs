@@ -224,11 +224,42 @@ public class DnsmasqAdapter : IDhcpDnsAdapter
             sb.AppendLine();
 
             // DNS 上游服务器
-            if (config.UpstreamDns.Count > 0)
+            if (config.UpstreamDns.Count > 0 || config.UpstreamDnsConfigs.Count > 0)
             {
                 sb.AppendLine("# DNS 上游");
+
+                // 先输出含协议信息的详细配置
+                foreach (var dns in config.UpstreamDnsConfigs)
+                {
+                    if (!dns.IsValid) continue;
+
+                    switch (dns.Protocol)
+                    {
+                        case Rainbow.Entity.Models.DnsUpstreamProtocol.DOH:
+                            sb.AppendLine($"# DOH: {dns.Address} 需运行 .NET DOH 转发器或外部代理 (如 cloudflared)");
+                            // 从 DOH URL 提取主机名作为 dnsmasq server 目标
+                            var dohHost = ExtractHostFromUrl(dns.Address);
+                            if (!String.IsNullOrEmpty(dohHost))
+                                sb.AppendLine($"server=/{dohHost}/127.0.0.1#5300");
+                            sb.AppendLine($"server={dohHost}");
+                            break;
+
+                        case Rainbow.Entity.Models.DnsUpstreamProtocol.DOT:
+                            sb.AppendLine($"# DOT: {dns.Address} 需运行 stubby 或 dnscrypt-proxy 代理");
+                            sb.AppendLine($"server={dns.Address.Replace("tls://", "")}#853");
+                            break;
+
+                        default:
+                            sb.AppendLine($"server={dns.Address}");
+                            break;
+                    }
+                }
+
+                // 再输出旧版字符串格式
                 foreach (var dns in config.UpstreamDns)
                 {
+                    // 跳过已通过 UpstreamDnsConfigs 输出的条目
+                    if (config.UpstreamDnsConfigs.Any(c => c.Address == dns)) continue;
                     if (!String.IsNullOrEmpty(dns))
                         sb.AppendLine($"server={dns}");
                 }
@@ -409,6 +440,25 @@ public class DnsmasqAdapter : IDhcpDnsAdapter
         }
 
         return stats;
+    }
+
+    /// <summary>从 DOH URL 中提取主机名</summary>
+    /// <param name="url">DOH URL，如 https://cloudflare-dns.com/dns-query</param>
+    /// <returns>主机名，提取失败返回 null</returns>
+    private static String? ExtractHostFromUrl(String url)
+    {
+        if (String.IsNullOrEmpty(url)) return null;
+
+        try
+        {
+            var uri = new Uri(url);
+            return uri.Host;
+        }
+        catch
+        {
+            // 如果不是合法 URI，可能直接是 IP 或主机名
+            return url;
+        }
     }
 }
 
