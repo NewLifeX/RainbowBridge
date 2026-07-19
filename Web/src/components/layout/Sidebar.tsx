@@ -20,51 +20,58 @@ interface NavItem {
 const navItems: NavItem[] = [
   { to: '/', label: '仪表盘', icon: 'dashboard' },
   {
-    to: '/devices',
-    label: '终端管理',
-    icon: 'devices',
-    children: [
-      { to: '/devices', label: '设备列表' },
-    ],
-  },
-  {
     to: '/wan',
-    label: '网络接入',
+    label: '网络',
     icon: 'lan',
     children: [
       { to: '/wan', label: '多WAN' },
       { to: '/wan/network', label: '网口概览' },
-      { to: '/wan/pppoe', label: 'PPPoE' },
-      { to: '/wan/dhcp', label: 'DHCP' },
+      { to: '/wan/pppoe', label: 'PPPoE 拨号' },
+      { to: '/wan/dhcp', label: 'DHCP 服务' },
       { to: '/wan/ipv6', label: 'IPv6' },
     ],
   },
   {
     to: '/firewall',
-    label: '安全策略',
+    label: '安全',
     icon: 'shield',
     children: [
       { to: '/firewall', label: '防火墙' },
       { to: '/firewall/dns', label: 'DNS 管控' },
     ],
   },
-  { to: '/members', label: '用户管理', icon: 'group' },
+  {
+    to: '/devices',
+    label: '终端',
+    icon: 'devices',
+    children: [
+      { to: '/devices', label: '设备列表' },
+      { to: '/members', label: '家庭成员' },
+    ],
+  },
   {
     to: '/network/vlan',
-    label: '高级路由',
+    label: '高级',
     icon: 'route',
     children: [
       { to: '/network/vlan', label: 'VLAN' },
       { to: '/network/routes', label: '静态路由' },
       { to: '/network/wireguard', label: 'WireGuard' },
       { to: '/network/openvpn', label: 'OpenVPN' },
-      { to: '/network/qos', label: 'QoS' },
+      { to: '/network/qos', label: 'QoS 限速' },
     ],
   },
-  { to: '/stats', label: '数据统计', icon: 'bar_chart' },
-  { to: '/logs', label: '操作日志', icon: 'history' },
-  { to: '/diagnostics', label: '网络诊断', icon: 'network_check' },
-  { to: '/settings', label: '系统设置', icon: 'settings' },
+  { to: '/stats', label: '统计', icon: 'bar_chart' },
+  {
+    to: '/logs',
+    label: '系统',
+    icon: 'settings',
+    children: [
+      { to: '/logs', label: '操作日志' },
+      { to: '/diagnostics', label: '网络诊断' },
+      { to: '/settings', label: '系统设置' },
+    ],
+  },
 ]
 
 interface SidebarProps {
