@@ -253,4 +253,117 @@ public class DnsmasqManager
     /// <summary>获取 DNS 统计信息</summary>
     /// <returns>DNS 统计</returns>
     public async Task<DnsStats> GetStatsAsync() => await _adapter.GetStatsAsync();
+
+    /// <summary>扫描系统 dnsmasq 配置并同步到数据库。读取当前 dnsmasq 配置文件，解析 dhcp-range 和 dhcp-host，智能合并到 DhcpPool/DhcpBinding 表</summary>
+    /// <returns>扫描结果（新增/更新/跳过计数）</returns>
+    public async Task<DhcpScanResult> ScanAndSyncAsync()
+    {
+        var result = new DhcpScanResult();
+
+        try
+        {
+            // 1. 读取当前系统 dnsmasq 配置
+            var configText = await _adapter.ReadConfigAsync();
+            if (String.IsNullOrEmpty(configText))
+            {
+                XTrace.WriteLine("[DnsmasqManager] 扫描跳过：无法读取 dnsmasq 配置");
+                return result;
+            }
+
+            // 2. 解析地址池
+            var pools = DnsmasqConfigParser.ParsePools(configText);
+            foreach (var pool in pools)
+            {
+                var existing = DhcpPool.Find(DhcpPool._.Interface == pool.Interface & DhcpPool._.RangeStart == pool.RangeStart);
+                if (existing == null)
+                {
+                    existing = new DhcpPool
+                    {
+                        Name = $"dhcp_{pool.Interface}",
+                        Interface = pool.Interface,
+                        RangeStart = pool.RangeStart,
+                        RangeEnd = pool.RangeEnd,
+                        Netmask = pool.Netmask,
+                        LeaseTime = pool.LeaseTime,
+                        Enable = true,
+                    };
+                    existing.Gateway = InferGateway(pool.RangeStart, pool.Netmask);
+                    existing.Insert();
+                    result.PoolsAdded++;
+                }
+                else
+                {
+                    existing.RangeEnd = pool.RangeEnd;
+                    existing.Netmask = pool.Netmask;
+                    existing.LeaseTime = pool.LeaseTime;
+                    existing.Enable = true;
+                    existing.Update();
+                    result.PoolsUpdated++;
+                }
+            }
+
+            // 3. 解析静态绑定
+            var bindings = DnsmasqConfigParser.ParseBindings(configText);
+            foreach (var binding in bindings)
+            {
+                var existing = DhcpBinding.FindByMac(binding.Mac);
+                if (existing == null)
+                {
+                    existing = new DhcpBinding
+                    {
+                        Mac = binding.Mac,
+                        IP = binding.Ip,
+                        HostName = binding.Hostname,
+                        AuthStatus = binding.IsAuthorized ? 0 : 1,
+                        Enable = true,
+                    };
+                    existing.Insert();
+                    result.BindingsAdded++;
+                }
+                else
+                {
+                    existing.IP = binding.Ip;
+                    if (binding.Hostname != null) existing.HostName = binding.Hostname;
+                    existing.Enable = true;
+                    existing.Update();
+                    result.BindingsUpdated++;
+                }
+            }
+
+            XTrace.WriteLine("[DnsmasqManager] 扫描完成: 池新增={0},更新={1}; 绑定新增={2},更新={3}",
+                result.PoolsAdded, result.PoolsUpdated, result.BindingsAdded, result.BindingsUpdated);
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+
+        return result;
+    }
+
+    /// <summary>从起始 IP 和掩码推断网关地址（将起始 IP 的最后一段改为 1）</summary>
+    private static String InferGateway(String rangeStart, String netmask)
+    {
+        if (String.IsNullOrEmpty(rangeStart)) return "192.168.1.1";
+        var parts = rangeStart.Split('.');
+        if (parts.Length == 4)
+        {
+            parts[3] = "1";
+            return String.Join(".", parts);
+        }
+        return "192.168.1.1";
+    }
+}
+
+/// <summary>DHCP 系统扫描结果</summary>
+public class DhcpScanResult
+{
+    /// <summary>新增地址池数</summary>
+    public Int32 PoolsAdded { get; set; }
+    /// <summary>更新地址池数</summary>
+    public Int32 PoolsUpdated { get; set; }
+    /// <summary>新增绑定数</summary>
+    public Int32 BindingsAdded { get; set; }
+    /// <summary>更新绑定数</summary>
+    public Int32 BindingsUpdated { get; set; }
 }

@@ -78,6 +78,22 @@ public class DhcpController : ControllerBase
         return Ok(new { success = true });
     }
 
+    /// <summary>扫描系统 dnsmasq 配置并导入数据库。从系统读取当前 dnsmasq 配置文件，解析 DHCP 配置后智能合并到数据表</summary>
+    /// <returns>扫描结果</returns>
+    [HttpPost("scan")]
+    public async Task<ActionResult> ScanDnsmasq()
+    {
+        var result = await _dnsmasqManager.ScanAndSyncAsync();
+        return Ok(new
+        {
+            success = true,
+            poolsAdded = result.PoolsAdded,
+            poolsUpdated = result.PoolsUpdated,
+            bindingsAdded = result.BindingsAdded,
+            bindingsUpdated = result.BindingsUpdated,
+        });
+    }
+
     /// <summary>为指定接口创建默认 DHCP 地址池，自动推断网段</summary>
     /// <param name="dto">接口和网关信息</param>
     /// <returns>操作结果</returns>
