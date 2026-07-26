@@ -7,6 +7,8 @@ interface ModalProps {
   open: boolean
   onClose: () => void
   children: ReactNode
+  /** 弹窗标题（渲染为顶部标题栏） */
+  title?: string
   className?: string
   maxWidth?: string
   'data-testid'?: string
@@ -18,6 +20,7 @@ export function Modal({
   open,
   onClose,
   children,
+  title,
   className,
   maxWidth = 'max-w-4xl',
   'data-testid': testId,
@@ -89,12 +92,25 @@ export function Modal({
           className,
         )}
       >
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 z-20 w-7 h-7 flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] transition-colors rounded-full bg-[var(--color-surface-2)] hover:bg-[var(--color-surface-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/55 max-md:hidden"
-        >
-          <Icon name="close" size="sm" />
-        </button>
+        {title && (
+          <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--color-border-subtle)] shrink-0">
+            <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">{title}</h2>
+            <button
+              onClick={onClose}
+              className="w-7 h-7 flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] transition-colors rounded-full bg-[var(--color-surface-2)] hover:bg-[var(--color-surface-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/55"
+            >
+              <Icon name="close" size="sm" />
+            </button>
+          </div>
+        )}
+        {!title && (
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 z-20 w-7 h-7 flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] transition-colors rounded-full bg-[var(--color-surface-2)] hover:bg-[var(--color-surface-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/55 max-md:hidden"
+          >
+            <Icon name="close" size="sm" />
+          </button>
+        )}
         {children}
       </div>
     </div>,

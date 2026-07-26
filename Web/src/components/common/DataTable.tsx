@@ -13,6 +13,8 @@ export interface DataColumn<T> {
   render?: (row: T, index: number) => ReactNode
   /** 表头宽度 */
   className?: string
+  /** 列宽度（CSS 值，如 '160px'） */
+  width?: string | number
 }
 
 // ── 排序 ──
@@ -29,8 +31,8 @@ interface SortState {
 interface DataTableProps<T> {
   data: T[]
   columns: DataColumn<T>[]
-  /** 行唯一键提取 */
-  rowKey: (row: T, index: number) => string | number
+  /** 行唯一键提取（默认使用索引） */
+  rowKey?: (row: T, index: number) => string | number
   /** 搜索占位符 */
   searchPlaceholder?: string
   /** 搜索字段（对哪些列做文本匹配） */
@@ -57,7 +59,7 @@ interface DataTableProps<T> {
 export function DataTable<T>({
   data,
   columns,
-  rowKey,
+  rowKey = (_, i) => i,
   searchPlaceholder = '搜索…',
   searchFields,
   pageSize = 20,
@@ -192,7 +194,7 @@ export function DataTable<T>({
             </td>
           )}
           {columns.map((col) => (
-            <td key={col.key} className={cn('py-2.5 px-3 text-[var(--color-text-primary)]', col.className)}>
+            <td key={col.key} className={cn('py-2.5 px-3 text-[var(--color-text-primary)]', col.className)} style={col.width ? { width: typeof col.width === 'number' ? `${col.width}px` : col.width } : undefined}>
               {col.render ? col.render(row, idx) : String((row as Record<string, unknown>)[col.key] ?? '-')}
             </td>
           ))}
@@ -261,6 +263,7 @@ export function DataTable<T>({
                     col.sortable && 'cursor-pointer select-none hover:text-[var(--color-text-primary)] transition-colors',
                     col.className,
                   )}
+                  style={col.width ? { width: typeof col.width === 'number' ? `${col.width}px` : col.width } : undefined}
                   onClick={() => col.sortable && handleSort(col.key)}
                 >
                   <span className="inline-flex items-center gap-1">

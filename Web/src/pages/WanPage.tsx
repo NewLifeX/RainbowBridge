@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback } from 'react'
 import { Button, Badge } from '@/components/atoms'
 import { DataTable, type DataColumn } from '@/components/common/DataTable'
 import { Modal } from '@/components/common/Modal'
-import { EmptyState } from '@/components/common'
 import { showToast } from '@/stores/toastStore'
 import {
   getWanInterfaces,

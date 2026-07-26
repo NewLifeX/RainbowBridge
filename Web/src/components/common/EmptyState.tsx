@@ -25,6 +25,11 @@ const PRESETS = {
     title: '环境未就绪',
     description: '此功能需要在 Debian 环境运行',
   },
+  'no-data': {
+    icon: 'database_off',
+    title: '暂无数据',
+    description: '当前没有可显示的内容',
+  },
 } as const
 
 type PresetKey = keyof typeof PRESETS

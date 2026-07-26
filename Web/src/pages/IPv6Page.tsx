@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Badge, Toggle } from '@/components/atoms'
+import { Button, Badge } from '@/components/atoms'
 import { EmptyState } from '@/components/common'
 import { showToast } from '@/stores/toastStore'
 import { getIPv6Info, toggleIPv6, type IPv6Info } from '@/lib/api'

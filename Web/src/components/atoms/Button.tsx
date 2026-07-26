@@ -9,6 +9,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ButtonSize
   icon?: ReactNode
   children?: ReactNode
+  /** 加载中状态，显示旋转动画并禁用按钮 */
+  loading?: boolean
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
@@ -42,6 +44,7 @@ export function Button({
   children,
   className,
   disabled,
+  loading = false,
   ...props
 }: ButtonProps) {
   return (
@@ -56,9 +59,15 @@ export function Button({
         icon && children && 'space-x-1.5',
         className,
       )}
-      disabled={disabled}
+      disabled={disabled || loading}
       {...props}
     >
+      {loading && (
+        <svg className="animate-spin -ml-1 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+        </svg>
+      )}
       {icon}
       {children && <span>{children}</span>}
     </button>

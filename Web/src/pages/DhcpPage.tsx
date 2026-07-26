@@ -1,5 +1,5 @@
-import { useEffect, useState, useRef, useCallback } from 'react'
-import { Button, Badge } from '@/components/atoms'
+import { useEffect, useState, useRef } from 'react'
+import { Button } from '@/components/atoms'
 import { Modal } from '@/components/common/Modal'
 import { DataTable, type DataColumn } from '@/components/common/DataTable'
 import { showToast } from '@/stores/toastStore'
@@ -11,7 +11,6 @@ export function DhcpPage() {
   const [loading, setLoading] = useState(true)
   const [showAdd, setShowAdd] = useState(false)
   const [form, setForm] = useState({ mac: '', ip: '', hostName: '' })
-  const [tab, setTab] = useState<'pools' | 'bindings'>('bindings')
   const [importing, setImporting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -26,7 +25,6 @@ export function DhcpPage() {
   useEffect(() => { fetchData() }, [])
 
   const AUTH_LABELS: Record<number, string> = { 0: '已授权', 1: '待审核', 2: '已拉黑', 3: '访客' }
-  const AUTH_VARIANTS: Record<number, string> = { 0: 'success', 1: 'warning', 2: 'danger', 3: 'default' }
 
   const handleAuthChange = async (id: number, authStatus: number) => {
     try { await updateDhcpBinding(id, { authStatus }); showToast('success', `状态已更新为 ${AUTH_LABELS[authStatus]}`); await fetchData() }
