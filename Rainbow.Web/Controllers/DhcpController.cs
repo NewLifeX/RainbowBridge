@@ -17,6 +17,26 @@ public class DhcpController : ControllerBase
     /// <param name="dnsmasqManager">Dnsmasq 配置管理器</param>
     public DhcpController(DnsmasqManager dnsmasqManager) => _dnsmasqManager = dnsmasqManager;
 
+    /// <summary>获取 DHCP 概览，返回所有启用地址池列表。供前端 getDhcpPools() 调用</summary>
+    /// <returns>地址池列表（字段已映射为前端友好名）</returns>
+    [HttpGet]
+    public ActionResult GetPoolList()
+    {
+        var pools = DhcpPool.FindAllWithCache();
+        var result = pools.Select(p => new
+        {
+            id = p.Id,
+            interfaceName = p.Interface,
+            startIp = p.RangeStart,
+            endIp = p.RangeEnd,
+            netmask = p.Netmask,
+            gateway = p.Gateway,
+            dns = p.DnsServers,
+            enable = p.Enable
+        });
+        return Ok(result);
+    }
+
     /// <summary>获取所有地址池，可按接口筛选</summary>
     /// <param name="iface">接口名（可选）</param>
     /// <returns>地址池列表</returns>
