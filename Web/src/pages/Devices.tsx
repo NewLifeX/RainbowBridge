@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -39,8 +39,7 @@ export function Devices() {
   const [loading, setLoading] = useState(true)
   const [activeDevice, setActiveDevice] = useState<Device | null>(null)
 
-  // 设备实时流量速度（MAC → { rxBytes, txBytes } 累计值）
-  const [trafficMap, setTrafficMap] = useState<Map<string, { rxBytes: number; txBytes: number; connCount: number }>>(new Map())
+  // 设备实时流量速度（MAC → { rxBytes, txBytes } 累计值），用于前后帧差值计算速率
   const prevTrafficRef = useRef<Map<string, { rxBytes: number; txBytes: number; time: number }>>(new Map())
   // 计算后的速率（MAC → { rxSpeed, txSpeed }）
   const [speedMap, setSpeedMap] = useState<Map<string, { rxSpeed: number; txSpeed: number; connCount: number }>>(new Map())
@@ -64,13 +63,10 @@ export function Devices() {
     try {
       const raw = await getDeviceTraffic()
       const now = Date.now()
-      const newMap = new Map<string, { rxBytes: number; txBytes: number; connCount: number }>()
       const newSpeed = new Map<string, { rxSpeed: number; txSpeed: number; connCount: number }>()
       const prev = prevTrafficRef.current
 
       for (const [mac, data] of Object.entries(raw)) {
-        newMap.set(mac, { rxBytes: data.rxBytes, txBytes: data.txBytes, connCount: data.connCount })
-
         const last = prev.get(mac)
         const elapsed = last ? (now - last.time) / 1000 : 1
         const rxSpeed = last ? Math.max(0, (data.rxBytes - last.rxBytes) / elapsed) : 0
@@ -79,7 +75,6 @@ export function Devices() {
         newSpeed.set(mac, { rxSpeed, txSpeed, connCount: data.connCount })
       }
 
-      setTrafficMap(newMap)
       setSpeedMap(newSpeed)
       prevTrafficRef.current = new Map(
         Object.entries(raw).map(([mac, data]) => [mac, { rxBytes: data.rxBytes, txBytes: data.txBytes, time: now }])
