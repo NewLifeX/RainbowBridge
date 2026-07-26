@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Rainbow</AssemblyName>
+    <RootNamespace>Rainbow.Web</RootNamespace>
     <AssemblyTitle>彩虹桥API后端</AssemblyTitle>
     <Description>Rainbow 家庭软路由 Web 管理平台 API，React 前后端分离，XCode 数据层驱动</Description>
     <Company>新生命开发团队</Company>
@@ -18,7 +20,6 @@
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <RootNamespace>Rainbow.Web</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
