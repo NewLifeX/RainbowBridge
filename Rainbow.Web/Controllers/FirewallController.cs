@@ -50,6 +50,28 @@ public class FirewallController : ControllerBase
     /// <returns>调度列表</returns>
     [HttpGet("schedules")]
     public ActionResult GetSchedules() => Ok(_firewall.GetSchedules().Select(kv => new { ruleId = kv.Key, startTime = kv.Value.StartTime, endTime = kv.Value.EndTime, weekDays = kv.Value.WeekDays }));
+
+    /// <summary>扫描系统当前防火墙规则并入库。异步操作，将 iptables/nftables 当前规则解析后存入 FirewallRule 表</summary>
+    /// <returns>扫描结果</returns>
+    [HttpPost("scan")]
+    public async Task<ActionResult<FirewallScanResult>> ScanAsync()
+    {
+        var result = await _firewall.ScanAndSaveAsync();
+        if (!result.Success)
+            return BadRequest(result);
+        return Ok(result);
+    }
+
+    /// <summary>获取最近一次扫描的结果状态</summary>
+    /// <returns>扫描状态（从未扫描过返回 404）</returns>
+    [HttpGet("scan/status")]
+    public ActionResult<FirewallScanResult> GetScanStatus()
+    {
+        var result = _firewall.GetLastScanResult();
+        if (result == null)
+            return NotFound(new { message = "尚未执行过扫描" });
+        return Ok(result);
+    }
 }
 
 /// <summary>时间段调度 DTO。StartTime/EndTime 格式 HH:mm，WeekDays 位标记(周日=1...周六=64)</summary>

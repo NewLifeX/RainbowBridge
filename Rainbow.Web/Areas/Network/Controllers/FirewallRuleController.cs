@@ -58,10 +58,11 @@ public class FirewallRuleController : EntityController<FirewallRule>
         var extPort = p["extPort"].ToInt(-1);
         var intPort = p["intPort"].ToInt(-1);
         var enable = p["enable"]?.ToBoolean();
+        var chain = p["chain"];
 
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();
 
-        return FirewallRule.Search(kind, extPort, intPort, enable, start, end, p["Q"], p);
+        return FirewallRule.Search(kind, extPort, intPort, enable, chain, start, end, p["Q"], p);
     }
 }

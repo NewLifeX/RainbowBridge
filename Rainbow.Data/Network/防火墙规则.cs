@@ -18,6 +18,7 @@ namespace Rainbow.Entity;
 [DataObject]
 [Description("防火墙规则。iptables DNAT/SNAT/Filter")]
 [BindIndex("IX_FirewallRule_Kind_Enable", false, "Kind,Enable")]
+[BindIndex("IX_FirewallRule_Chain_Enable", false, "Chain,Enable")]
 [BindIndex("IX_FirewallRule_ExtPort_IntPort", false, "ExtPort,IntPort")]
 [BindIndex("IX_FirewallRule_UpdateTime", false, "UpdateTime")]
 [BindTable("FirewallRule", Description = "防火墙规则。iptables DNAT/SNAT/Filter", ConnName = "Rainbow", DbType = DatabaseType.None)]
@@ -95,6 +96,38 @@ public partial class FirewallRule
     [DataObjectField(false, false, false, 0)]
     [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
+    private String? _Chain;
+    /// <summary>链名。如 INPUT/OUTPUT/FORWARD</summary>
+    [DisplayName("链名")]
+    [Description("链名。如 INPUT/OUTPUT/FORWARD")]
+    [DataObjectField(false, false, true, 20)]
+    [BindColumn("Chain", "链名。如 INPUT/OUTPUT/FORWARD", "")]
+    public String? Chain { get => _Chain; set { if (OnPropertyChanging("Chain", value)) { _Chain = value; OnPropertyChanged("Chain"); } } }
+
+    private String? _Action;
+    /// <summary>动作。如 ACCEPT/DROP/REJECT</summary>
+    [DisplayName("动作")]
+    [Description("动作。如 ACCEPT/DROP/REJECT")]
+    [DataObjectField(false, false, true, 10)]
+    [BindColumn("Action", "动作。如 ACCEPT/DROP/REJECT", "")]
+    public String? Action { get => _Action; set { if (OnPropertyChanging("Action", value)) { _Action = value; OnPropertyChanged("Action"); } } }
+
+    private String? _Source;
+    /// <summary>来源IP。来源 IP/网段</summary>
+    [DisplayName("来源IP")]
+    [Description("来源IP。来源 IP/网段")]
+    [DataObjectField(false, false, true, 45)]
+    [BindColumn("Source", "来源IP。来源 IP/网段", "")]
+    public String? Source { get => _Source; set { if (OnPropertyChanging("Source", value)) { _Source = value; OnPropertyChanged("Source"); } } }
+
+    private String? _Description;
+    /// <summary>规则描述。便于人类理解的规则说明</summary>
+    [DisplayName("规则描述")]
+    [Description("规则描述。便于人类理解的规则说明")]
+    [DataObjectField(false, false, true, 200)]
+    [BindColumn("Description", "规则描述。便于人类理解的规则说明", "")]
+    public String? Description { get => _Description; set { if (OnPropertyChanging("Description", value)) { _Description = value; OnPropertyChanged("Description"); } } }
 
     private Int32 _CreateUserId;
     /// <summary>创建用户</summary>
@@ -177,6 +210,10 @@ public partial class FirewallRule
             "Interface" => _Interface,
             "Sort" => _Sort,
             "Enable" => _Enable,
+            "Chain" => _Chain,
+            "Action" => _Action,
+            "Source" => _Source,
+            "Description" => _Description,
             "CreateUserId" => _CreateUserId,
             "CreateIp" => _CreateIp,
             "CreateTime" => _CreateTime,
@@ -199,6 +236,10 @@ public partial class FirewallRule
                 case "Interface": _Interface = Convert.ToString(value); break;
                 case "Sort": _Sort = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
+                case "Chain": _Chain = Convert.ToString(value); break;
+                case "Action": _Action = Convert.ToString(value); break;
+                case "Source": _Source = Convert.ToString(value); break;
+                case "Description": _Description = Convert.ToString(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateIp": _CreateIp = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -254,12 +295,13 @@ public partial class FirewallRule
     /// <param name="extPort">外部端口</param>
     /// <param name="intPort">内网端口</param>
     /// <param name="enable">启用</param>
+    /// <param name="chain">链名。如 INPUT/OUTPUT/FORWARD</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<FirewallRule> Search(Rainbow.Entity.Models.FirewallKinds kind, Int32 extPort, Int32 intPort, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<FirewallRule> Search(Rainbow.Entity.Models.FirewallKinds kind, Int32 extPort, Int32 intPort, Boolean? enable, String? chain, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
@@ -267,6 +309,7 @@ public partial class FirewallRule
         if (extPort >= 0) exp &= _.ExtPort == extPort;
         if (intPort >= 0) exp &= _.IntPort == intPort;
         if (enable != null) exp &= _.Enable == enable;
+        if (!chain.IsNullOrEmpty()) exp &= _.Chain == chain;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -304,6 +347,18 @@ public partial class FirewallRule
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
+
+        /// <summary>链名。如 INPUT/OUTPUT/FORWARD</summary>
+        public static readonly Field Chain = FindByName("Chain");
+
+        /// <summary>动作。如 ACCEPT/DROP/REJECT</summary>
+        public static readonly Field Action = FindByName("Action");
+
+        /// <summary>来源IP。来源 IP/网段</summary>
+        public static readonly Field Source = FindByName("Source");
+
+        /// <summary>规则描述。便于人类理解的规则说明</summary>
+        public static readonly Field Description = FindByName("Description");
 
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -358,6 +413,18 @@ public partial class FirewallRule
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
+
+        /// <summary>链名。如 INPUT/OUTPUT/FORWARD</summary>
+        public const String Chain = "Chain";
+
+        /// <summary>动作。如 ACCEPT/DROP/REJECT</summary>
+        public const String Action = "Action";
+
+        /// <summary>来源IP。来源 IP/网段</summary>
+        public const String Source = "Source";
+
+        /// <summary>规则描述。便于人类理解的规则说明</summary>
+        public const String Description = "Description";
 
         /// <summary>创建用户</summary>
         public const String CreateUserId = "CreateUserId";

@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Rainbow.Services;
+using FirewallRule = global::Rainbow.Entity.FirewallRule;
 
 namespace XUnitTest.Rainbow;
 
@@ -28,6 +31,9 @@ public class FakeFirewallAdapter : IFirewallAdapter
 
     /// <summary>保存规则（返回 Result）</summary>
     public Task<Boolean> SaveAsync() => Task.FromResult(Result);
+
+    /// <summary>扫描系统防火墙规则（返回空列表）</summary>
+    public Task<IList<FirewallRule>> ScanRulesAsync() => Task.FromResult<IList<FirewallRule>>([]);
 
     /// <summary>按 MAC 阻断（记录 MAC 并返回 Result）</summary>
     public Task<Boolean> BlockMacAsync(String mac)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Rainbow.Entity;
 
 namespace Rainbow.Services;
 
@@ -30,6 +31,10 @@ public interface IFirewallAdapter
     /// <param name="mac">设备 MAC 地址</param>
     /// <returns>是否成功</returns>
     Task<Boolean> UnblockMacAsync(String mac);
+
+    /// <summary>扫描系统防火墙规则并解析为结构化实体列表</summary>
+    /// <returns>防火墙规则实体列表</returns>
+    Task<IList<FirewallRule>> ScanRulesAsync();
 }
 
 /// <summary>iptables 适配器（Debian 默认）。通过 iptables 命令管理防火墙规则</summary>
@@ -97,6 +102,15 @@ public class IptablesAdapter : IFirewallAdapter
     {
         var result = await _shell.ExecuteAsync("iptables", ["-D", "FORWARD", "-m", "mac", "--mac-source", mac, "-j", "DROP"], true);
         return result.Success;
+    }
+
+    /// <summary>扫描系统 iptables 规则并解析为结构化实体列表</summary>
+    /// <returns>防火墙规则实体列表</returns>
+    public async Task<IList<FirewallRule>> ScanRulesAsync()
+    {
+        // 使用 -n（数字格式）避免 DNS 解析，-v 含更多信息
+        var raw = await ListRulesAsync();
+        return IptablesRuleParser.Parse(raw);
     }
 }
 
@@ -177,5 +191,13 @@ public class NftablesAdapter : IFirewallAdapter
         await _shell.ExecuteAsync("nft", ["add", "set", "inet", "rainbow", "blocked_macs", "{", "type", "ether_addr", ";", "}"], true);
         await _shell.ExecuteAsync("nft", ["add", "chain", "inet", "rainbow", "fwd", "{", "type", "filter", "hook", "forward", "priority", "0", ";", "}"], true);
         await _shell.ExecuteAsync("nft", ["add", "rule", "inet", "rainbow", "fwd", "ether", "saddr", "@blocked_macs", "drop"], true);
+    }
+
+    /// <summary>扫描系统 nftables 规则并解析为结构化实体列表</summary>
+    /// <returns>防火墙规则实体列表</returns>
+    public async Task<IList<FirewallRule>> ScanRulesAsync()
+    {
+        var raw = await ListRulesAsync();
+        return NftablesRuleParser.Parse(raw);
     }
 }

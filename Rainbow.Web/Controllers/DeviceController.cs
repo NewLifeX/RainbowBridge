@@ -15,14 +15,20 @@ public class DeviceController : ControllerBase
 {
     private readonly DeviceBlockService _blockService;
     private readonly OuiLookupService _ouiLookup;
+    private readonly DeviceRefreshService _refreshService;
+    private readonly INetworkInterfaceManager _interfaceManager;
 
     /// <summary>构造设备管理控制器</summary>
     /// <param name="blockService">设备阻断服务（防火墙联动 + 状态同步）</param>
     /// <param name="ouiLookup">OUI 厂商识别服务</param>
-    public DeviceController(DeviceBlockService blockService, OuiLookupService ouiLookup)
+    /// <param name="refreshService">设备刷新服务（本机注册 + ARP 采集）</param>
+    /// <param name="interfaceManager">网口管理接口</param>
+    public DeviceController(DeviceBlockService blockService, OuiLookupService ouiLookup, DeviceRefreshService refreshService, INetworkInterfaceManager interfaceManager)
     {
         _blockService = blockService;
         _ouiLookup = ouiLookup;
+        _refreshService = refreshService;
+        _interfaceManager = interfaceManager;
     }
 
     /// <summary>获取所有设备列表</summary>
@@ -175,6 +181,67 @@ public class DeviceController : ControllerBase
         var count = 0;
         foreach (var d in devices) { d.Enable = true; d.Update(); count++; }
         return Ok(new { success = true, unblockedCount = count });
+    }
+
+    /// <summary>获取/刷新本机 Rainbow 服务器设备信息</summary>
+    /// <remarks>
+    /// 触发 DeviceRefreshService.RefreshLocalAsync() 采集本机网口信息，
+    /// 注册到 Device 表后返回本机 Device 记录。
+    /// 终端管理页面加载时调用此接口可确保本机出现在设备列表中。
+    /// </remarks>
+    /// <returns>本机 Device 记录</returns>
+    [HttpGet("self")]
+    public async Task<ActionResult<Device>> GetSelfDevice()
+    {
+        await _refreshService.RefreshLocalAsync();
+        var device = _refreshService.GetSelfDevice();
+        if (device == null)
+            return Ok(new { message = "本机信息已采集，但尚未注册为设备（可能无有效网口）" });
+        return Ok(device);
+    }
+
+    /// <summary>触发全量终端刷新（ARP 表采集 + 本机信息注册），返回完整设备列表</summary>
+    /// <remarks>
+    /// 前端页面加载时调用此接口，触发 ARP 表采集写入 DeviceOnline 表，
+    /// DeviceHistoryTracker 随后自动创建/更新 Device 记录。
+    /// 建议配合 ~1000ms 异步等待以改善用户体验。
+    /// </remarks>
+    /// <returns>设备列表</returns>
+    [HttpPost("refresh")]
+    public async Task<ActionResult<IList<Device>>> RefreshDevices()
+    {
+        // 先触发 ARP 采集写入 DeviceOnline
+        await _refreshService.RefreshArpAsync();
+
+        // 再触发本机信息注册
+        await _refreshService.RefreshLocalAsync();
+
+        // 等待 DeviceHistoryTracker 处理新数据（最多 3 秒）
+        // 通过检查 DeviceOnline 中的新记录是否已同步到 Device 表
+        var retries = 0;
+        while (retries < 6)
+        {
+            // 查找 DeviceOnline 表中尚未关联 Device 的记录
+            var unlinked = DeviceOnline.FindAll(DeviceOnline._.DeviceId == 0);
+            if (unlinked.Count == 0) break;
+
+            // 手动触发一次 DeviceHistoryTracker 处理
+            // 新插入的 DeviceOnline 记录需要等待下一次 TimerX 触发（最长 30 秒）
+            // 这里等待 500ms 后重试
+            await Task.Delay(500);
+            retries++;
+        }
+
+        var list = Device.FindAllWithCache();
+
+        // 懒填充厂商信息
+        foreach (var device in list)
+        {
+            if (device.Vendor.IsNullOrEmpty() && !device.Mac.IsNullOrEmpty())
+                _ouiLookup.TrySetVendor(device.Mac, device);
+        }
+
+        return Ok(list);
     }
 
     /// <summary>获取所有在线设备的实时累计流量。按 MAC 返回 rxBytes/txBytes/connCount</summary>

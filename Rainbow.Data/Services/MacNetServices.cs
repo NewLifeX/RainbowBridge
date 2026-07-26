@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using NewLife;
+using Rainbow.Entity;
 
 namespace Rainbow.Services;
 
@@ -106,6 +107,10 @@ public class MacFirewallAdapter : IFirewallAdapter
         }
         catch { return false; }
     }
+
+    /// <summary>扫描系统防火墙规则（macOS pf 暂不支持结构化扫描返回空列表）</summary>
+    /// <returns>空列表（平台暂不支持）</returns>
+    public Task<IList<Rainbow.Entity.FirewallRule>> ScanRulesAsync() => Task.FromResult<IList<Rainbow.Entity.FirewallRule>>([]);
 
     private static async Task<(String? stdout, Boolean success)> RunProcessAsync(String fileName, String arguments)
     {

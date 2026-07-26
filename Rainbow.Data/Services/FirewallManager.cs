@@ -24,6 +24,8 @@ public class FirewallManager
     private TimerX _scheduleTimer;
     private readonly ConcurrentDictionary<Int32, (String StartTime, String EndTime, Int32 WeekDays)> _schedules = new();
     private Int32 _scheduling;
+    private Int32 _scanning;
+    private FirewallScanResult? _lastScanResult;
 
     /// <summary>构造防火墙/NAT 管理器</summary>
     /// <param name="shell">Shell 执行器（可选）</param>
@@ -80,6 +82,74 @@ public class FirewallManager
     /// <summary>获取所有时段调度配置</summary>
     /// <returns>规则编号→时段配置的只读字典</returns>
     public IReadOnlyDictionary<Int32, (String StartTime, String EndTime, Int32 WeekDays)> GetSchedules() => _schedules;
+
+    /// <summary>扫描系统防火墙规则并批量入库（带并发锁）。按 (Chain, Protocol, Source, ExtPort, IntIp, IntPort) 联合去重</summary>
+    /// <returns>扫描结果</returns>
+    public async Task<FirewallScanResult> ScanAndSaveAsync()
+    {
+        if (Interlocked.CompareExchange(ref _scanning, 1, 0) != 0)
+            return FirewallScanResult.Fail("正在扫描中，请稍后再试");
+
+        try
+        {
+            if (_adapter == null)
+                return FirewallScanResult.Fail("无可用防火墙适配器");
+
+            var rules = await _adapter.ScanRulesAsync();
+            var totalFound = rules.Count;
+
+            var inserted = 0;
+            var updated = 0;
+
+            foreach (var rule in rules)
+            {
+                // 按特征字段查找已存在的规则：(Chain, Protocol, Source, ExtPort, IntIp, IntPort)
+                var existing = FirewallRule.FindAll()
+                    .FirstOrDefault(e =>
+                        e.Chain == rule.Chain &&
+                        e.Protocol == rule.Protocol &&
+                        e.Source == rule.Source &&
+                        e.ExtPort == rule.ExtPort &&
+                        e.IntIp == rule.IntIp &&
+                        e.IntPort == rule.IntPort);
+
+                if (existing != null)
+                {
+                    // 更新已有规则（保留用户设置的 Enable、Sort、Remark 等）
+                    existing.Action = rule.Action;
+                    existing.Description = rule.Description;
+                    existing.Kind = rule.Kind;
+                    existing.Update();
+                    updated++;
+                }
+                else
+                {
+                    rule.Insert();
+                    inserted++;
+                }
+            }
+
+            var dbTotal = FirewallRule.FindAll().Count;
+            _lastScanResult = FirewallScanResult.Ok(totalFound, inserted, updated, dbTotal);
+            Log.Info("防火墙扫描完成：发现 {0} 条，新增 {1} 条，更新 {2} 条，共 {3} 条",
+                totalFound, inserted, updated, dbTotal);
+            return _lastScanResult;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("防火墙扫描异常：{0}", ex.Message);
+            _lastScanResult = FirewallScanResult.Fail(ex.Message);
+            return _lastScanResult;
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _scanning, 0);
+        }
+    }
+
+    /// <summary>获取最近一次扫描结果</summary>
+    /// <returns>扫描结果，从未扫描过返回 null</returns>
+    public FirewallScanResult? GetLastScanResult() => _lastScanResult;
 
     /// <summary>持久化防火墙规则到系统</summary>
     /// <returns>执行结果</returns>

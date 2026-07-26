@@ -261,6 +261,10 @@
         <Column Name="Interface" DataType="String" Length="20" Description="绑定接口。如eth0" />
         <Column Name="Sort" DataType="Int32" Description="排序。越小越优先" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
+        <Column Name="Chain" DataType="String" Length="20" Description="链名。如 INPUT/OUTPUT/FORWARD" />
+        <Column Name="Action" DataType="String" Length="10" Description="动作。如 ACCEPT/DROP/REJECT" />
+        <Column Name="Source" DataType="String" Length="45" Description="来源IP。来源 IP/网段" />
+        <Column Name="Description" DataType="String" Length="200" Description="规则描述。便于人类理解的规则说明" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
         <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
@@ -271,6 +275,7 @@
       </Columns>
       <Indexes>
         <Index Columns="Kind,Enable" />
+        <Index Columns="Chain,Enable" />
         <Index Columns="ExtPort,IntPort" />
         <Index Columns="UpdateTime" />
       </Indexes>
