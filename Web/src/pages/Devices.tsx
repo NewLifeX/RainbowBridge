@@ -17,17 +17,33 @@ import { GroupPanel } from '@/components/common/GroupPanel'
 import {
   getDevices,
   getDeviceGroups,
+  getDeviceTraffic,
   updateDeviceDetail,
   type Device,
   type DeviceGroup,
 } from '@/lib/api'
 import { showToast } from '@/stores/toastStore'
 
+// 格式化速率（bytes/s → 可读字符串）
+function fmtSpeed(bytesPerSec: number): string {
+  if (bytesPerSec >= 1e9) return `${(bytesPerSec / 1e9).toFixed(1)} GB/s`
+  if (bytesPerSec >= 1e6) return `${(bytesPerSec / 1e6).toFixed(1)} MB/s`
+  if (bytesPerSec >= 1e3) return `${(bytesPerSec / 1e3).toFixed(1)} KB/s`
+  if (bytesPerSec >= 1) return `${bytesPerSec.toFixed(0)} B/s`
+  return '-'
+}
+
 export function Devices() {
   const [devices, setDevices] = useState<Device[]>([])
   const [groups, setGroups] = useState<DeviceGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [activeDevice, setActiveDevice] = useState<Device | null>(null)
+
+  // 设备实时流量速度（MAC → { rxBytes, txBytes } 累计值）
+  const [trafficMap, setTrafficMap] = useState<Map<string, { rxBytes: number; txBytes: number; connCount: number }>>(new Map())
+  const prevTrafficRef = useRef<Map<string, { rxBytes: number; txBytes: number; time: number }>>(new Map())
+  // 计算后的速率（MAC → { rxSpeed, txSpeed }）
+  const [speedMap, setSpeedMap] = useState<Map<string, { rxSpeed: number; txSpeed: number; connCount: number }>>(new Map())
 
   // 指针传感器：5px 移动阈值防止误触
   const sensors = useSensors(
@@ -43,11 +59,41 @@ export function Devices() {
     setLoading(false)
   }, [])
 
+  // 轮询设备流量
+  const fetchTraffic = useCallback(async () => {
+    try {
+      const raw = await getDeviceTraffic()
+      const now = Date.now()
+      const newMap = new Map<string, { rxBytes: number; txBytes: number; connCount: number }>()
+      const newSpeed = new Map<string, { rxSpeed: number; txSpeed: number; connCount: number }>()
+      const prev = prevTrafficRef.current
+
+      for (const [mac, data] of Object.entries(raw)) {
+        newMap.set(mac, { rxBytes: data.rxBytes, txBytes: data.txBytes, connCount: data.connCount })
+
+        const last = prev.get(mac)
+        const elapsed = last ? (now - last.time) / 1000 : 1
+        const rxSpeed = last ? Math.max(0, (data.rxBytes - last.rxBytes) / elapsed) : 0
+        const txSpeed = last ? Math.max(0, (data.txBytes - last.txBytes) / elapsed) : 0
+
+        newSpeed.set(mac, { rxSpeed, txSpeed, connCount: data.connCount })
+      }
+
+      setTrafficMap(newMap)
+      setSpeedMap(newSpeed)
+      prevTrafficRef.current = new Map(
+        Object.entries(raw).map(([mac, data]) => [mac, { rxBytes: data.rxBytes, txBytes: data.txBytes, time: now }])
+      )
+    } catch { /* 静默 */ }
+  }, [])
+
   useEffect(() => {
     fetchData()
-    const t = setInterval(fetchData, 10000)
-    return () => clearInterval(t)
-  }, [fetchData])
+    const t1 = setInterval(fetchData, 10000)
+    const t2 = setInterval(fetchTraffic, 3000)
+    fetchTraffic()
+    return () => { clearInterval(t1); clearInterval(t2) }
+  }, [fetchData, fetchTraffic])
 
   // 分组名称映射
   const groupNameMap = useMemo(() => {
@@ -157,7 +203,37 @@ export function Devices() {
         </div>
       ),
     },
-  ], [groupNameMap, fetchData])
+    {
+      key: 'rxSpeed',
+      label: '↓ 速率',
+      sortable: false,
+      className: 'font-mono text-xs text-right',
+      render: (d) => {
+        const s = speedMap.get(d.mac)
+        return d.online && s ? <span className="text-[var(--color-info)]">{fmtSpeed(s.rxSpeed)}</span> : <span className="text-[var(--color-text-tertiary)]">-</span>
+      },
+    },
+    {
+      key: 'txSpeed',
+      label: '↑ 速率',
+      sortable: false,
+      className: 'font-mono text-xs text-right',
+      render: (d) => {
+        const s = speedMap.get(d.mac)
+        return d.online && s ? <span className="text-[var(--color-warning)]">{fmtSpeed(s.txSpeed)}</span> : <span className="text-[var(--color-text-tertiary)]">-</span>
+      },
+    },
+    {
+      key: 'connCount',
+      label: '连接数',
+      sortable: true,
+      className: 'font-mono text-xs text-right',
+      render: (d) => {
+        const s = speedMap.get(d.mac)
+        return d.online && s ? <span>{s.connCount}</span> : <span className="text-[var(--color-text-tertiary)]">-</span>
+      },
+    },
+  ], [groupNameMap, fetchData, speedMap])
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Runtime.InteropServices;
+using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using Rainbow.Entity;
 using Rainbow.Entity.Models;
@@ -174,6 +175,68 @@ public class DeviceController : ControllerBase
         var count = 0;
         foreach (var d in devices) { d.Enable = true; d.Update(); count++; }
         return Ok(new { success = true, unblockedCount = count });
+    }
+
+    /// <summary>获取所有在线设备的实时累计流量。按 MAC 返回 rxBytes/txBytes/connCount</summary>
+    /// <remarks>
+    /// 实时解析 /proc/net/nf_conntrack，按 IP 聚合累计收发字节。
+    /// 前端每 N 秒轮询，自行计算差值得到速率。
+    /// 仅 Linux 有效，非 Linux 返回空字典。
+    /// </remarks>
+    /// <returns>MAC→流量快照字典</returns>
+    [HttpGet("traffic")]
+    public ActionResult GetDeviceTraffic()
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            return Ok(new Dictionary<String, Object>());
+
+        var trafficByIp = StatCollector.CollectDeviceTrafficFromConntrack();
+        var connCounts = CollectConnCounts();
+
+        var all = Device.FindAllWithCache();
+        var result = new Dictionary<String, Object>(all.Count);
+        foreach (var device in all)
+        {
+            if (device.Mac.IsNullOrEmpty()) continue;
+
+            var ip = device.IP ?? "";
+            (Int64 rxBytes, Int64 txBytes) = (0, 0);
+            if (!ip.IsNullOrEmpty() && trafficByIp.TryGetValue(ip, out var tv))
+                (rxBytes, txBytes) = tv;
+
+            var conns = !ip.IsNullOrEmpty() && connCounts.TryGetValue(ip, out var cc) ? cc : 0;
+
+            result[device.Mac] = new { rxBytes, txBytes, connCount = conns, ip };
+        }
+        return Ok(result);
+    }
+
+    /// <summary>从 conntrack 采集每 IP 连接数（轻量版，避免重复读文件）</summary>
+    /// <returns>IP→连接数</returns>
+    private static Dictionary<String, Int32> CollectConnCounts()
+    {
+        var result = new Dictionary<String, Int32>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var path = "/proc/net/nf_conntrack";
+            if (!System.IO.File.Exists(path)) return result;
+            var lines = System.IO.File.ReadAllLines(path);
+            foreach (var line in lines)
+            {
+                var idx = line.IndexOf("src=", StringComparison.Ordinal);
+                if (idx < 0) continue;
+                var part = line[(idx + 4)..];
+                var sp = part.IndexOf(' ');
+                var ip = sp > 0 ? part[..sp] : part;
+                if (!ip.IsNullOrEmpty())
+                {
+                    result.TryGetValue(ip, out var c);
+                    result[ip] = c + 1;
+                }
+            }
+        }
+        catch { }
+        return result;
     }
 }
 

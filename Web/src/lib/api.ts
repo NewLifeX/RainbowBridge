@@ -88,6 +88,7 @@ export function getOnlineDevices() { return get<Device[]>('/devices/online'); }
 export function updateName(mac: string, name: string) { return put(`/devices/${mac}/name`, { name }); }
 export function blockDevice(mac: string) { return post(`/devices/${mac}/block`); }
 export function unblockDevice(mac: string) { return post(`/devices/${mac}/unblock`); }
+export function getDeviceTraffic() { return get<Record<string, { rxBytes: number; txBytes: number; connCount: number; ip: string }>>('/devices/traffic'); }
 export function updateDeviceDetail(id: number, detail: { memberId?: number; kind?: number; groupId?: number; staticIp?: boolean; remark?: string }) { return put(`/devices/${id}/detail`, detail); }
 
 // ── 设备分组 ──

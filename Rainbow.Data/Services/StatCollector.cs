@@ -19,6 +19,8 @@ public class StatCollector
     private TimerX? _timer;
     private readonly INetworkStatProvider? _statProvider;
     private readonly ConcurrentDictionary<String, (Int64 rx, Int64 tx, DateTime time)> _lastNetStats = new();
+    /// <summary>设备 IP → 上一次 conntrack 累计字节数，用于计算分钟差值</summary>
+    private static readonly ConcurrentDictionary<String, (Int64 rxBytes, Int64 txBytes, DateTime time)> _lastDeviceBytes = new();
 
     /// <summary>构造统计采集器</summary>
     /// <param name="statProvider">网口流量统计提供者（可选，Windows 上由 DI 注入）</param>
@@ -222,13 +224,14 @@ public class StatCollector
         // 仅在 Linux 上采集设备级统计
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return;
 
-        var statTime = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day,
-            DateTime.Now.Hour, DateTime.Now.Minute, 0);
+        var now = DateTime.Now;
+        var statTime = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
         var onlineDevices = Device.FindAll(Device._.Online == true);
         if (onlineDevices == null || onlineDevices.Count == 0) return;
 
-        // 采集连接数（从 /proc/net/nf_conntrack）
+        // 采集连接数 + 字节数（从 /proc/net/nf_conntrack）
         var connCounts = CollectConnectionCounts();
+        var trafficByIp = CollectDeviceTrafficFromConntrack();
 
         // 为每个在线设备写入分钟统计
         foreach (var device in onlineDevices)
@@ -247,6 +250,17 @@ public class StatCollector
                 // 从连接计数字典获取连接数
                 if (connCounts.TryGetValue(device.IP, out var count))
                     stat.ConnCount = count;
+
+                // 从 conntrack 累计字节计算分钟差值（相当于该分钟平均速率）
+                if (trafficByIp.TryGetValue(device.IP, out var curTraffic))
+                {
+                    if (_lastDeviceBytes.TryGetValue(device.IP, out var last) && last.time > DateTime.MinValue)
+                    {
+                        stat.RxBytes = Math.Max(0, curTraffic.rxBytes - last.rxBytes);
+                        stat.TxBytes = Math.Max(0, curTraffic.txBytes - last.txBytes);
+                    }
+                    _lastDeviceBytes[device.IP] = (curTraffic.rxBytes, curTraffic.txBytes, now);
+                }
 
                 stat.Insert();
             }
@@ -292,6 +306,66 @@ public class StatCollector
         }
 
         return result;
+    }
+
+    /// <summary>从 /proc/net/nf_conntrack 采集每 IP 累计收发字节数</summary>
+    /// <remarks>
+    /// 解析 conntrack 表，对每条流按 src→dst 方向累加字节：
+    /// - 设备 IP 作为 src → 发送字节 (Tx)
+    /// - 设备 IP 作为 dst → 接收字节 (Rx)
+    /// 返回值为该瞬间的累计值，由调用方计算分钟差值得到速率。
+    /// </remarks>
+    /// <returns>IP → (rxBytes, txBytes) 字典</returns>
+    public static Dictionary<String, (Int64 rxBytes, Int64 txBytes)> CollectDeviceTrafficFromConntrack()
+    {
+        var result = new Dictionary<String, (Int64 rxBytes, Int64 txBytes)>(StringComparer.OrdinalIgnoreCase);
+        var path = "/proc/net/nf_conntrack";
+        if (!File.Exists(path)) return result;
+
+        try
+        {
+            foreach (var line in File.ReadLines(path))
+            {
+                String? curSrc = null, curDst = null;
+                var tokens = line.Split(' ');
+                foreach (var token in tokens)
+                {
+                    if (token.StartsWith("src="))
+                        curSrc = token[4..];
+                    else if (token.StartsWith("dst="))
+                        curDst = token[4..];
+                    else if (token.StartsWith("bytes=") && curSrc != null && curDst != null)
+                    {
+                        if (Int64.TryParse(token[6..], out var bytes))
+                        {
+                            // src IP → 发送字节 (Tx)，dst IP → 接收字节 (Rx)
+                            if (!result.TryGetValue(curSrc, out var sv))
+                                sv = (0, 0);
+                            result[curSrc] = (sv.rxBytes, sv.txBytes + bytes);
+
+                            if (!result.TryGetValue(curDst, out var dv))
+                                dv = (0, 0);
+                            result[curDst] = (dv.rxBytes + bytes, dv.txBytes);
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+
+        return result;
+    }
+
+    /// <summary>获取指定 IP 的实时流量数据（供 API 调用）。比 CollectDeviceTrafficFromConntrack 更轻量</summary>
+    /// <param name="ip">目标 IP 地址</param>
+    /// <returns>(rxBytes 累计接收, txBytes 累计发送)，IP 不存在或无 conntrack 时返回 (0,0)</returns>
+    internal static (Int64 rxBytes, Int64 txBytes) GetDeviceTrafficByIp(String ip)
+    {
+        var traffic = CollectDeviceTrafficFromConntrack();
+        return traffic.TryGetValue(ip, out var v) ? v : (0, 0);
     }
 
     #endregion
