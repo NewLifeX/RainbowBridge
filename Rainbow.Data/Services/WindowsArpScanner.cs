@@ -79,6 +79,9 @@ public class ArpEntry
     /// <summary>MAC 地址</summary>
     public String Mac { get; set; } = "";
 
+    /// <summary>网络接口名（如 eth0, wlan0）</summary>
+    public String Interface { get; set; } = "";
+
     /// <summary>是否为静态绑定</summary>
     public Boolean IsStatic { get; set; }
 }

@@ -115,6 +115,7 @@ public partial class Program
         services.AddSingleton<MemberQuotaService>();
         services.AddSingleton<UpgradeService>();
         services.AddSingleton<QosManager>();
+        services.AddSingleton<DeviceRefreshService>();
         services.AddSingleton<DeviceBlockService>();
         services.AddSingleton<FamilyScheduleService>();
 

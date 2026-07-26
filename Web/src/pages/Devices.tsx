@@ -18,6 +18,7 @@ import {
   getDevices,
   getDeviceGroups,
   getDeviceTraffic,
+  refreshDevices,
   updateDeviceDetail,
   type Device,
   type DeviceGroup,
@@ -37,6 +38,7 @@ export function Devices() {
   const [devices, setDevices] = useState<Device[]>([])
   const [groups, setGroups] = useState<DeviceGroup[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [activeDevice, setActiveDevice] = useState<Device | null>(null)
 
   // 设备实时流量速度（MAC → { rxBytes, txBytes } 累计值），用于前后帧差值计算速率
@@ -49,12 +51,44 @@ export function Devices() {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
   )
 
+  /** 从 API 加载设备和分组数据 */
   const fetchData = useCallback(async () => {
     try {
       const [devs, grps] = await Promise.all([getDevices(), getDeviceGroups()])
       setDevices(devs)
       setGroups(grps)
     } catch { /* 静默 */ }
+  }, [])
+
+  /**
+   * 全量刷新：触发 ARP 采集 + 本机注册，等待 ~1000ms 获取最新数据。
+   * - 1000ms 内完成 → 直接展示最新数据
+   * - 超时 → 展示已有缓存数据，后台静默继续刷新
+   */
+  const fetchDataWithRefresh = useCallback(async () => {
+    setLoading(true)
+
+    // 先加载已有数据（快速展示）
+    try {
+      const [devs, grps] = await Promise.all([getDevices(), getDeviceGroups()])
+      setDevices(devs)
+      setGroups(grps)
+    } catch { /* 静默 */ }
+
+    // 触发后台 ARP 采集 + 本机注册，最多等 1200ms
+    setRefreshing(true)
+    try {
+      const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200))
+      const refreshed = await Promise.race([refreshDevices(), timeout])
+
+      if (refreshed) {
+        // 刷新在超时前完成 → 直接展示最新数据
+        setDevices(refreshed)
+      }
+      // 超时：已有数据已在前面设置，后台继续刷新
+    } catch { /* 静默 */ }
+
+    setRefreshing(false)
     setLoading(false)
   }, [])
 
@@ -83,12 +117,14 @@ export function Devices() {
   }, [])
 
   useEffect(() => {
-    fetchData()
+    // 首次加载：触发全量刷新（ARP 采集 + 本机注册 + ~1000ms 等待）
+    fetchDataWithRefresh()
+    // 定时轮训：仅读取已有数据（不触发采集）
     const t1 = setInterval(fetchData, 10000)
     const t2 = setInterval(fetchTraffic, 3000)
     fetchTraffic()
     return () => { clearInterval(t1); clearInterval(t2) }
-  }, [fetchData, fetchTraffic])
+  }, [fetchDataWithRefresh, fetchData, fetchTraffic])
 
   // 分组名称映射
   const groupNameMap = useMemo(() => {
@@ -246,7 +282,12 @@ export function Devices() {
               <span className="text-xs text-[var(--color-text-tertiary)]">
                 拖拽设备前的 <Icon name="drag_indicator" size="xs" className="inline align-middle" /> 图标到左侧分组即可移动
               </span>
-              <Button variant="soft" size="sm" onClick={fetchData}>
+              {refreshing && (
+                <span className="text-xs text-[var(--color-text-tertiary)] animate-pulse mr-2">
+                  正在刷新终端数据…
+                </span>
+              )}
+              <Button variant="soft" size="sm" onClick={fetchDataWithRefresh}>
                 刷新
               </Button>
             </div>

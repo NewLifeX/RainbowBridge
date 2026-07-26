@@ -6,10 +6,24 @@ using Xunit;
 
 namespace XUnitTest.Rainbow.Controllers;
 
+class StubOsAdapter : IOSAdapter
+{
+    public String Platform => "test";
+    public SystemInfo GetSystemInfo() => new();
+    public Dictionary<String, Boolean> GetCapabilities() => [];
+    public Double GetCpuUsage() => 0;
+    public Double GetMemoryUsage() => 0;
+    public Double GetDiskUsage() => 0;
+    public Int64 GetUptimeSeconds() => 0;
+    public Int32 GetConnectionCount() => 0;
+}
+
 public class DeviceControllerTests
 {
     private static DeviceController CreateController() =>
-        new(new DeviceBlockService(new FakeFirewallAdapter()), new OuiLookupService());
+        new(new DeviceBlockService(new FakeFirewallAdapter()), new OuiLookupService(),
+            new DeviceRefreshService(new StubNetworkInterfaceManager(), new StubOsAdapter()),
+            new StubNetworkInterfaceManager());
     [Fact(DisplayName = "Device_GetDevices_返回设备列表")]
     public void GetDevices_ReturnsList()
     {
