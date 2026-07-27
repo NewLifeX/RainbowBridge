@@ -39,8 +39,8 @@ export function NetworkPage() {
         </div>
       </div>
 
-      {/* 网口卡片列表 */}
-      <div className="grid grid-cols-1 gap-4 mt-6">
+      {/* 网口卡片列表 - 自适应列数 */}
+      <div className="grid gap-4 mt-6" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 420px), 1fr))' }}>
         {sorted.map((iface) => (
           <InterfaceCard key={iface.name} iface={iface} />
         ))}
@@ -104,6 +104,10 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
   const maxSpeed = iface.speedMbps > 0 ? iface.speedMbps * 125_000 : 0
   const rxPercent = maxSpeed > 0 ? Math.min((iface.rxSpeed / maxSpeed) * 100, 100) : 0
   const txPercent = maxSpeed > 0 ? Math.min((iface.txSpeed / maxSpeed) * 100, 100) : 0
+
+  // 立方根映射：将 0~100% 真实利用率映射到视觉显示比例，使低利用率（如 0.001%）也有可见宽度
+  const rxDisplay = rxPercent > 0 ? Math.cbrt(rxPercent / 100) * 100 : 0
+  const txDisplay = txPercent > 0 ? Math.cbrt(txPercent / 100) * 100 : 0
 
   return (
     <div className="glass-panel rounded-2xl overflow-hidden">
@@ -175,6 +179,7 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
             total={iface.rxBytes}
             speed={iface.rxSpeed}
             percent={rxPercent}
+            displayPercent={rxDisplay}
             barClass="rx"
             color="var(--color-info)"
           />
@@ -183,6 +188,7 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
             total={iface.txBytes}
             speed={iface.txSpeed}
             percent={txPercent}
+            displayPercent={txDisplay}
             barClass="tx"
             color="var(--color-warning)"
           />
@@ -233,11 +239,12 @@ function InfoItem({ icon, label, value, mono }: {
 
 // ── 流量行（带进度条） ──
 
-function TrafficRow({ label, total, speed, percent, barClass, color }: {
+function TrafficRow({ label, total, speed, percent, displayPercent, barClass, color }: {
   label: string
   total: number
   speed: number
   percent: number
+  displayPercent: number
   barClass: string
   color: string
 }) {
@@ -262,7 +269,7 @@ function TrafficRow({ label, total, speed, percent, barClass, color }: {
       <div className="traffic-bar-track">
         <div
           className={`traffic-bar-fill ${barClass}`}
-          style={{ width: `${Math.max(percent, 0.5)}%` }}
+          style={{ width: `${Math.max(displayPercent, 0.5)}%` }}
         />
       </div>
     </div>

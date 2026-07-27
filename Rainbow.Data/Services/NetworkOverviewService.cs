@@ -174,9 +174,13 @@ public class NetworkOverviewService
             overview.Interfaces.Add(detail);
         }
 
-        // Linux：从 /etc/resolv.conf 补全全局 DNS 解析器，并回填到 WAN 口（Windows 已由 ipconfig 逐网口填充）
+        // Linux：DHCP 检测 + DNS 解析器
         if (OperatingSystem.IsLinux())
         {
+            // 组合策略检测 DHCP（路由推断 > systemd-networkd lease > dhclient lease）
+            await DetectLinuxDhcpAsync(overview.Interfaces, routes);
+
+            // 从 /etc/resolv.conf 补全全局 DNS 解析器
             var resolvers = new List<String>();
             try
             {
@@ -199,6 +203,182 @@ public class NetworkOverviewService
         }
 
         return overview;
+    }
+
+    /// <summary>Linux DHCP 组合检测。路由 proto dhcp → systemd-networkd lease → dhclient lease</summary>
+    /// <param name="interfaces">网口详情列表</param>
+    /// <param name="routes">路由表</param>
+    private static async Task DetectLinuxDhcpAsync(List<InterfaceDetail> interfaces, List<RouteInfo> routes)
+    {
+        if (!OperatingSystem.IsLinux()) return;
+
+        // 策略 1：路由推断 — 检查是否有 proto dhcp 的路由条目
+        var dhcpRoutes = routes.Where(r => r.Source == "dhcp").ToList();
+        if (dhcpRoutes.Count > 0)
+        {
+            foreach (var iface in interfaces)
+            {
+                if (iface.DhcpEnabled) continue;
+                if (dhcpRoutes.Any(r =>
+                    !r.InterfaceName.IsNullOrEmpty() &&
+                    String.Equals(r.InterfaceName, iface.Name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    iface.DhcpEnabled = true;
+                }
+            }
+            // 路由推断已覆盖，不再尝试后续策略
+            return;
+        }
+
+        // 策略 2：systemd-networkd lease 文件（/run/systemd/netif/leases/*）
+        try
+        {
+            var leasesDir = "/run/systemd/netif/leases";
+            if (Directory.Exists(leasesDir))
+            {
+                foreach (var leaseFile in Directory.GetFiles(leasesDir, "*", SearchOption.TopDirectoryOnly))
+                {
+                    try
+                    {
+                        var text = await File.ReadAllTextAsync(leaseFile);
+                        // systemd-networkd lease 文件是 JSON 格式
+                        var json = System.Text.Json.JsonDocument.Parse(text);
+                        var root = json.RootElement;
+
+                        // 提取接口名（文件名即 ifindex，需匹配）
+                        if (!root.TryGetProperty("ifindex", out var ifindexEl)) continue;
+                        // systemd 的 ifindex 匹配不直观，通过 DNS/DHCP server 信息辅助匹配
+                        // 更可靠的方式：匹配 DHCP server 地址与网关
+                        if (root.TryGetProperty("dhcp4", out var dhcp4) && dhcp4.TryGetProperty("serverAddress", out var srv))
+                        {
+                            var serverAddr = srv.GetString();
+                            if (!serverAddr.IsNullOrEmpty())
+                            {
+                                foreach (var iface in interfaces)
+                                {
+                                    if (iface.DhcpEnabled || iface.DhcpServer != null) continue;
+                                    // 通过 DHCP 服务器 IP 匹配（同一子网的接口）
+                                    if (iface.Gateway == serverAddr || (iface.IPv4Addresses.Count > 0 &&
+                                        IsSameSubnet(iface.IPv4Addresses[0], serverAddr)))
+                                    {
+                                        iface.DhcpEnabled = true;
+                                        iface.DhcpServer = serverAddr;
+                                        // 尝试提取租约时间
+                                        if (dhcp4.TryGetProperty("leaseTime", out var lease) && lease.TryGetInt32(out var leaseSec))
+                                        {
+                                            iface.DhcpLeaseObtained = DateTime.UtcNow.AddSeconds(-leaseSec / 2).ToString("yyyy-MM-dd HH:mm:ss");
+                                            iface.DhcpLeaseExpires = DateTime.UtcNow.AddSeconds(leaseSec / 2).ToString("yyyy-MM-dd HH:mm:ss");
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch { }
+
+        // 策略 3：dhclient lease 文件（/var/lib/dhcp/dhclient*.leases）
+        if (interfaces.Any(i => !i.DhcpEnabled))
+        {
+            try
+            {
+                var dhclientDir = "/var/lib/dhcp";
+                if (Directory.Exists(dhclientDir))
+                {
+                    foreach (var leaseFile in Directory.GetFiles(dhclientDir, "dhclient*.leases", SearchOption.TopDirectoryOnly))
+                    {
+                        try
+                        {
+                            var text = await File.ReadAllTextAsync(leaseFile);
+                            ParseDhclientLeases(text, interfaces);
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+        }
+    }
+
+    /// <summary>判断两个 IP 是否在同一子网（/24 简化判断）</summary>
+    private static Boolean IsSameSubnet(String ip1, String ip2)
+    {
+        var p1 = ip1.Split('.');
+        var p2 = ip2.Split('.');
+        if (p1.Length != 4 || p2.Length != 4) return false;
+        return p1[0] == p2[0] && p1[1] == p2[1] && p1[2] == p2[2];
+    }
+
+    /// <summary>解析 dhclient lease 文本，匹配网口并回填 DHCP 信息</summary>
+    /// <param name="text">dhclient lease 文件内容</param>
+    /// <param name="interfaces">网口详情列表</param>
+    private static void ParseDhclientLeases(String text, List<InterfaceDetail> interfaces)
+    {
+        // dhclient.leases 格式：
+        // lease {
+        //   interface "eth0";
+        //   fixed-address 192.168.1.105;
+        //   option subnet-mask 255.255.255.0;
+        //   option dhcp-lease-time 86400;
+        //   option dhcp-server-identifier 192.168.1.1;
+        //   renew 6 2024/01/01 12:00:00;
+        //   rebind 6 2024/01/01 18:00:00;
+        //   expire 6 2024/01/02 12:00:00;
+        // }
+        var leaseBlocks = text.Split("lease {", StringSplitOptions.RemoveEmptyEntries);
+        foreach (var block in leaseBlocks)
+        {
+            if (!block.Contains('}')) continue;
+
+            var content = block[..block.IndexOf('}')];
+            var lines = content.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+            String? ifaceName = null;
+            String? fixedAddr = null;
+            String? dhcpServer = null;
+            String? expireTime = null;
+
+            foreach (var raw in lines)
+            {
+                var line = raw.Trim().TrimEnd(';');
+                if (line.StartsWith("interface "))
+                    ifaceName = ExtractQuotedValue(line);
+                else if (line.StartsWith("fixed-address "))
+                    fixedAddr = line["fixed-address ".Length..].Trim();
+                else if (line.StartsWith("option dhcp-server-identifier "))
+                    dhcpServer = line["option dhcp-server-identifier ".Length..].Trim();
+                else if (line.StartsWith("expire "))
+                    expireTime = line["expire ".Length..].Trim();
+            }
+
+            if (ifaceName.IsNullOrEmpty()) continue;
+
+            foreach (var iface in interfaces)
+            {
+                if (iface.DhcpEnabled || !String.Equals(iface.Name, ifaceName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                iface.DhcpEnabled = true;
+                if (!dhcpServer.IsNullOrEmpty() && iface.DhcpServer == null)
+                    iface.DhcpServer = dhcpServer;
+                if (!expireTime.IsNullOrEmpty() && iface.DhcpLeaseExpires == null)
+                    iface.DhcpLeaseExpires = expireTime;
+                break;
+            }
+        }
+    }
+
+    /// <summary>提取引号内的值（如 interface "eth0" → eth0）</summary>
+    private static String? ExtractQuotedValue(String line)
+    {
+        var firstQuote = line.IndexOf('"');
+        if (firstQuote < 0) return null;
+        var secondQuote = line.IndexOf('"', firstQuote + 1);
+        if (secondQuote < 0) return null;
+        return line.Substring(firstQuote + 1, secondQuote - firstQuote - 1);
     }
 
     /// <summary>解析 ipconfig /all 获取 DHCP/DNS 详细配置</summary>
