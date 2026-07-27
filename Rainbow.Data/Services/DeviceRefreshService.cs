@@ -19,6 +19,11 @@ public class DeviceRefreshService
     private readonly LinuxArpCollector? _linuxArp;
     private readonly WindowsArpScanner? _windowsArp;
 
+    /// <summary>默认冷却时间。查询触发扫描时，在此时间内不重复扫描</summary>
+    static readonly TimeSpan _defaultCooldown = TimeSpan.FromSeconds(30);
+    private DateTime _lastRefreshTime = DateTime.MinValue;
+    private readonly Object _refreshLock = new();
+
     /// <summary>构造设备刷新服务</summary>
     /// <param name="interfaceManager">网口管理接口</param>
     /// <param name="adapter">操作系统适配器</param>
@@ -41,6 +46,28 @@ public class DeviceRefreshService
     {
         await RefreshLocalAsync();
         await RefreshArpAsync();
+    }
+
+    /// <summary>尝试触发全量刷新（受冷却时间限制）。如果距上次全量刷新未超过冷却时间则跳过</summary>
+    /// <remarks>
+    /// 普通查询（GET /api/devices）调用此方法，避免高频轮询反复触发 ARP 采集。
+    /// 用户主动点击刷新（POST /api/devices/refresh）应继续调用 <see cref="RefreshAsync"/> 绕过冷却。
+    /// </remarks>
+    /// <param name="cooldown">冷却时间。默认 30 秒</param>
+    /// <returns>是否实际执行了刷新</returns>
+    public async Task<Boolean> TryRefreshAsync(TimeSpan? cooldown = null)
+    {
+        var cd = cooldown ?? _defaultCooldown;
+        lock (_refreshLock)
+        {
+            if (DateTime.UtcNow - _lastRefreshTime < cd)
+                return false;
+            _lastRefreshTime = DateTime.UtcNow;
+        }
+
+        await RefreshArpAsync();
+        await RefreshLocalAsync();
+        return true;
     }
 
     /// <summary>采集本机网络信息并注册到 Device 表</summary>

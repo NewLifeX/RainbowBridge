@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
+using NewLife.Log;
 using NewLife.Web;
 using Rainbow.Entity;
 using Rainbow.Entity.Models;
@@ -52,6 +53,14 @@ public class DeviceController : ControllerBase
 
         // 构建筛选条件
         var exp = BuildDeviceFilter(groupId, online, search);
+
+        // 触发后台异步扫描（受 30 秒冷却限制，不阻塞响应）
+        // DeviceRefreshService 为 Singleton，Task.Run 捕获的闭包安全
+        _ = Task.Run(async () =>
+        {
+            try { await _refreshService.TryRefreshAsync(); }
+            catch (Exception ex) { XTrace.WriteLine("DeviceController.GetDevices 后台扫描异常: {0}", ex); }
+        });
 
         // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
         if (pager.Sort.EqualIgnoreCase("IP"))
