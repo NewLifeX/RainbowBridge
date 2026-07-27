@@ -10,7 +10,7 @@ public class DeviceGroupController : ControllerBase
 {
     /// <summary>获取所有分组列表（树形结构）</summary>
     /// <returns>分组列表</returns>
-    [HttpGet] public ActionResult<IList<DeviceGroup>> GetGroups() => Ok(DeviceGroup.FindAllWithCache());
+    [HttpGet] public ActionResult<IList<DeviceGroup>> GetGroups() => Ok(DeviceGroup.FindAll());
 
     /// <summary>新增分组</summary>
     /// <param name="group">分组信息</param>

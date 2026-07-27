@@ -83,7 +83,7 @@ export function getSystemInfo() { return get<SystemInfo>('/system/info'); }
 export function getTraffic() { return get<TrafficItem[]>('/system/traffic'); }
 
 // ── 设备 ──
-export function getDevices() { return get<Device[]>('/devices'); }
+export function getDevices(sort?: string, desc?: boolean) { return get<Device[]>(`/devices${sort ? `?sort=${sort}${desc ? '&desc=true' : ''}` : ''}`); }
 export function getOnlineDevices() { return get<Device[]>('/devices/online'); }
 export function updateName(mac: string, name: string) { return put(`/devices/${mac}/name`, { name }); }
 export function blockDevice(mac: string) { return post(`/devices/${mac}/block`); }
@@ -95,7 +95,7 @@ export function updateDeviceDetail(id: number, detail: { memberId?: number; kind
 /** 获取/刷新本机 Rainbow 服务器设备信息 */
 export function getSelfDevice() { return get<Device>('/devices/self'); }
 /** 触发全量终端刷新（ARP 采集 + 本机注册），返回完整设备列表 */
-export function refreshDevices() { return post<Device[]>('/devices/refresh'); }
+export function refreshDevices(sort?: string, desc?: boolean) { return post<Device[]>(`/devices/refresh${sort ? `?sort=${sort}${desc ? '&desc=true' : ''}` : ''}`); }
 
 // ── 设备分组 ──
 export function getDeviceGroups() { return get<DeviceGroup[]>('/device-groups'); }

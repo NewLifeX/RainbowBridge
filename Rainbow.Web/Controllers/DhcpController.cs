@@ -24,7 +24,7 @@ public class DhcpController : ControllerBase
     [HttpGet]
     public ActionResult GetPoolList()
     {
-        var pools = DhcpPool.FindAllWithCache();
+        var pools = DhcpPool.FindAll();
         var result = pools.Select(p => new
         {
             id = p.Id,
@@ -50,7 +50,7 @@ public class DhcpController : ControllerBase
             return Ok(DhcpPool.FindAll(
                 DhcpPool._.Interface == iface & DhcpPool._.Enable == true));
         }
-        return Ok(DhcpPool.FindAllWithCache());
+        return Ok(DhcpPool.FindAll());
     }
 
     /// <summary>保存地址池（新增或更新），变更后同步至 dnsmasq</summary>

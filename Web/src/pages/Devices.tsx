@@ -12,7 +12,7 @@ import {
 } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { Button, Badge } from '@/components/atoms'
-import { DataTable, type DataColumn } from '@/components/common/DataTable'
+import { DataTable, type DataColumn, type SortState } from '@/components/common/DataTable'
 import { Icon } from '@/components/common/Icon'
 import { GroupPanel } from '@/components/common/GroupPanel'
 import {
@@ -58,6 +58,9 @@ export function Devices() {
   // 分组选择：null=全部设备，0=未分组，>0=具体分组ID
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null)
 
+  // 服务器端排序状态
+  const [sort, setSort] = useState<SortState>({ key: '', dir: null })
+
   const handleGroupSelect = useCallback((groupId: number | null) => {
     setSelectedGroupId(groupId)
   }, [])
@@ -70,11 +73,11 @@ export function Devices() {
   /** 从 API 加载设备和分组数据 */
   const fetchData = useCallback(async () => {
     try {
-      const [devs, grps] = await Promise.all([getDevices(), getDeviceGroups()])
+      const [devs, grps] = await Promise.all([getDevices(sort.key || undefined, sort.dir === 'desc'), getDeviceGroups()])
       setDevices(devs)
       setGroups(grps)
     } catch { /* 静默 */ }
-  }, [])
+  }, [sort])
 
   /**
    * 全量刷新：触发 ARP 采集 + 本机注册，等待 ~1000ms 获取最新数据。
@@ -132,15 +135,24 @@ export function Devices() {
     } catch { /* 静默 */ }
   }, [])
 
+  // 轮询引用，确保定时器始终调用最新的 fetchData
+  const fetchDataRef = useRef(fetchData)
+  fetchDataRef.current = fetchData
+
   useEffect(() => {
     // 首次加载：触发全量刷新（ARP 采集 + 本机注册 + ~1000ms 等待）
     fetchDataWithRefresh()
     // 定时轮训：仅读取已有数据（不触发采集）
-    const t1 = setInterval(fetchData, 10000)
+    const t1 = setInterval(() => fetchDataRef.current(), 10000)
     const t2 = setInterval(fetchTraffic, 3000)
     fetchTraffic()
     return () => { clearInterval(t1); clearInterval(t2) }
-  }, [fetchDataWithRefresh, fetchData, fetchTraffic])
+  }, [fetchDataWithRefresh, fetchTraffic])
+
+  // 排序变化时重新拉取数据（不触发 ARP 刷新）
+  useEffect(() => {
+    if (sort.key) fetchData()
+  }, [sort, fetchData])
 
   // 分组名称映射
   const groupNameMap = useMemo(() => {
@@ -202,7 +214,7 @@ export function Devices() {
 
     if (deviceId == null || groupId == null) return
 
-    // 未分组用 0 表示，API 不传 groupId 即取消分组
+    // 未分组用 0 表示
     try {
       await updateDeviceDetail(deviceId, { groupId: groupId > 0 ? groupId : 0 })
       showToast('success', `已移至 ${groupName ?? '未分组'}`)
@@ -429,6 +441,8 @@ export function Devices() {
             searchPlaceholder="搜索 MAC / IP / 主机名 / 别名…"
             loading={loading}
             emptyText="暂无设备数据（需在 Debian 环境运行）"
+            sort={sort}
+            onSortChange={setSort}
           />
         </main>
       </div>

@@ -36,7 +36,7 @@ public class DnsBlacklistController : ControllerBase
     [HttpGet("categories")]
     public ActionResult GetCategories()
     {
-        var all = DnsBlacklist.FindAllWithCache();
+        var all = DnsBlacklist.FindAll();
         return Ok(all.GroupBy(b => b.Category).Select(g => new { category = g.Key, count = g.Count(), totalHits = g.Sum(b => (Int64)b.Hits) }));
     }
 
@@ -44,7 +44,7 @@ public class DnsBlacklistController : ControllerBase
     [HttpGet("stats")]
     public ActionResult GetStats([FromQuery] Int32 top = 10)
     {
-        var all = DnsBlacklist.FindAllWithCache().Where(b => b.Enable).ToList();
+        var all = DnsBlacklist.FindAll().Where(b => b.Enable).ToList();
         var totalHits = all.Sum(b => (Int64)b.Hits);
         var totalRules = all.Count;
 

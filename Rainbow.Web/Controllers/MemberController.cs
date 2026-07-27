@@ -16,7 +16,7 @@ public class MemberController : ControllerBase
     [HttpGet]
     public ActionResult<IList<Member>> GetMembers()
     {
-        var list = Member.FindAllWithCache();
+        var list = Member.FindAll();
         return Ok(list);
     }
 
@@ -24,7 +24,7 @@ public class MemberController : ControllerBase
     [HttpGet("compare")]
     public ActionResult GetMemberCompare([FromQuery] Int32 days = 30)
     {
-        var members = Member.FindAllWithCache();
+        var members = Member.FindAll();
         var startDay = DateTime.Today.AddDays(-days);
 
         var result = new List<Object>();

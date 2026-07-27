@@ -17,7 +17,7 @@ public class FirewallController : ControllerBase
 
     /// <summary>获取所有防火墙规则</summary>
     /// <returns>规则列表</returns>
-    [HttpGet("rules")] public ActionResult<IList<FirewallRule>> GetRules() => Ok(FirewallRule.FindAllWithCache());
+    [HttpGet("rules")] public ActionResult<IList<FirewallRule>> GetRules() => Ok(FirewallRule.FindAll());
 
     /// <summary>新增防火墙规则</summary>
     /// <param name="rule">规则信息</param>

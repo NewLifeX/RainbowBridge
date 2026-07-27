@@ -37,3 +37,4 @@ Config
 # Playwright 测试专属 Chrome 持久档案（保存 SSO session 供自动续登，切勿入库）
 /Web/e2e/.playwright-chrome-profile/
 /Web/e2e/.auth/user.json
+.vite

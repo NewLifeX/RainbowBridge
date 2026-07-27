@@ -20,7 +20,7 @@ public class QosController : ControllerBase
     [HttpGet("rules")]
     public ActionResult<IList<QosRule>> GetRules()
     {
-        var list = QosRule.FindAllWithCache();
+        var list = QosRule.FindAll();
         return Ok(list.OrderBy(r => r.Priority));
     }
 

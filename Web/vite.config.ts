@@ -15,13 +15,13 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': { target: 'http://localhost:8080', changeOrigin: false },
-      '/admin': { target: 'http://localhost:8080', changeOrigin: false },
-      '/Admin': { target: 'http://localhost:8080', changeOrigin: false },
-      '/Sso': { target: 'http://localhost:8080', changeOrigin: false },
-      '/sso': { target: 'http://localhost:8080', changeOrigin: false },
-      '/Sso/': { target: 'http://localhost:8080', changeOrigin: false },
-      '/Content': { target: 'http://localhost:8080', changeOrigin: false },
+      '/api': { target: 'http://10.0.0.1:3380', changeOrigin: false },
+      '/admin': { target: 'http://10.0.0.1:3380', changeOrigin: false },
+      '/Admin': { target: 'http://10.0.0.1:3380', changeOrigin: false },
+      '/Sso': { target: 'http://10.0.0.1:3380', changeOrigin: false },
+      '/sso': { target: 'http://10.0.0.1:3380', changeOrigin: false },
+      '/Sso/': { target: 'http://10.0.0.1:3380', changeOrigin: false },
+      '/Content': { target: 'http://10.0.0.1:3380', changeOrigin: false },
     },
   },
   test: {

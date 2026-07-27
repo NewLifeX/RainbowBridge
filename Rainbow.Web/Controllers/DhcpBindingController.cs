@@ -18,7 +18,7 @@ public class DhcpBindingController : ControllerBase
 
     /// <summary>获取所有静态绑定</summary>
     /// <returns>绑定列表</returns>
-    [HttpGet] public ActionResult<IList<DhcpBinding>> GetBindings() => Ok(DhcpBinding.FindAllWithCache());
+    [HttpGet] public ActionResult<IList<DhcpBinding>> GetBindings() => Ok(DhcpBinding.FindAll());
 
     /// <summary>新增静态绑定</summary>
     /// <param name="binding">绑定信息</param>
@@ -101,7 +101,7 @@ public class DhcpBindingController : ControllerBase
     [HttpGet("export")]
     public IActionResult Export()
     {
-        var list = DhcpBinding.FindAllWithCache();
+        var list = DhcpBinding.FindAll();
         var sb = new StringBuilder();
         sb.AppendLine("Mac,IP,HostName,AuthStatus,DeviceId,Enable");
         foreach (var item in list)

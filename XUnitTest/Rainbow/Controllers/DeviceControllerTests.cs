@@ -33,7 +33,7 @@ public class DeviceControllerTests
     public void GetDevices_ReturnsList()
     {
         var controller = CreateController();
-        var result = controller.GetDevices() as OkObjectResult;
+        var result = controller.GetDevices(null, false) as OkObjectResult;
 
         Assert.NotNull(result);
         Assert.Equal(200, result.StatusCode);
@@ -145,7 +145,7 @@ public class DeviceControllerTests
     public async Task RefreshDevices_ReturnsDeviceList()
     {
         var controller = CreateController();
-        var result = await controller.RefreshDevices() as OkObjectResult;
+        var result = await controller.RefreshDevices(null, false) as OkObjectResult;
 
         Assert.NotNull(result);
         Assert.Equal(200, result.StatusCode);

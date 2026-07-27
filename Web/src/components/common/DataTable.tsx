@@ -21,7 +21,7 @@ export interface DataColumn<T> {
 
 type SortDir = 'asc' | 'desc' | null
 
-interface SortState {
+export interface SortState {
   key: string
   dir: SortDir
 }
@@ -53,6 +53,10 @@ interface DataTableProps<T> {
   selected?: Set<string | number>
   /** 选中状态变化 */
   onSelectionChange?: (selected: Set<string | number>) => void
+  /** 外部控制排序（服务器端排序模式）。传入后客户端不再排序 */
+  sort?: SortState
+  /** 排序变化回调 */
+  onSortChange?: (sort: SortState) => void
 }
 
 /** 通用数据表格 —— 组合模式：查询栏 → 工具栏 → 表格 → 分页器。支持批量选择 */
@@ -70,11 +74,15 @@ export function DataTable<T>({
   selectable = false,
   selected: selectedProp,
   onSelectionChange,
+  sort: externalSort,
+  onSortChange,
 }: DataTableProps<T>) {
   // 搜索
   const [search, setSearch] = useState('')
-  // 排序
-  const [sort, setSort] = useState<SortState>({ key: '', dir: null })
+  // 排序：支持内部/外部两种模式
+  const [internalSort, setInternalSort] = useState<SortState>({ key: '', dir: null })
+  const sort = externalSort ?? internalSort
+  const setSort = onSortChange ?? setInternalSort
   // 分页
   const [page, setPage] = useState(1)
 
@@ -115,8 +123,9 @@ export function DataTable<T>({
     )
   }, [data, search, searchFields])
 
-  // 排序
+  // 排序：外部控制模式下跳过客户端排序（数据已由服务器排序）
   const sorted = useMemo(() => {
+    if (externalSort) return filtered
     if (!sort.dir || !sort.key) return filtered
     return [...filtered].sort((a, b) => {
       const va = (a as Record<string, unknown>)[sort.key]
@@ -127,7 +136,7 @@ export function DataTable<T>({
       const cmp = va < vb ? -1 : va > vb ? 1 : 0
       return sort.dir === 'asc' ? cmp : -cmp
     })
-  }, [filtered, sort])
+  }, [externalSort, filtered, sort])
 
   // 分页
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
@@ -136,11 +145,12 @@ export function DataTable<T>({
 
   // 排序点击
   const handleSort = (key: string) => {
-    setSort((prev) => {
-      if (prev.key !== key) return { key, dir: 'asc' }
-      if (prev.dir === 'asc') return { key, dir: 'desc' }
-      return { key: '', dir: null }
-    })
+    const next = sort.key !== key
+      ? { key, dir: 'asc' as const }
+      : sort.dir === 'asc'
+        ? { key, dir: 'desc' as const }
+        : { key: '', dir: null }
+    setSort(next)
     setPage(1)
   }
 

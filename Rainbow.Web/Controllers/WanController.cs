@@ -29,7 +29,7 @@ public class WanController : ControllerBase
     {
         // 只读返回，避免每次轮询 GET 都触发全量扫描+写库（前端仪表盘 5 秒轮询）。
         // 首次库中无记录时才惰性扫描一次；后续显式调用 POST /api/wan/scan 刷新。
-        var list = WanInterface.FindAllWithCache();
+        var list = WanInterface.FindAll();
         if (list.Count == 0)
             list = await _wanManager.ScanAndSyncAsync();
 

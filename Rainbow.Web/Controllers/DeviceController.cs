@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
+using NewLife.Web;
 using Rainbow.Entity;
 using Rainbow.Entity.Models;
 using Rainbow.Services;
@@ -32,11 +33,18 @@ public class DeviceController : ControllerBase
     }
 
     /// <summary>获取所有设备列表（合并 DeviceOnline 实时快照）</summary>
+    /// <param name="sort">排序字段</param>
+    /// <param name="desc">是否降序</param>
     /// <returns>设备列表</returns>
     [HttpGet]
-    public ActionResult GetDevices()
+    public ActionResult GetDevices(String sort, Boolean desc)
     {
-        var list = Device.FindAllWithCache();
+        // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
+        if (sort.EqualIgnoreCase("IP"))
+            sort = "IP2Int,IP";
+        var page = new Pager { Sort = sort, Desc = desc };
+        var list = Device.FindAll(null, page);
+
         // 懒填充厂商信息
         foreach (var device in list)
         {
@@ -203,6 +211,8 @@ public class DeviceController : ControllerBase
     }
 
     /// <summary>触发全量终端刷新（ARP 表采集 + 本机信息注册），返回完整设备列表（合并 DeviceOnline）</summary>
+    /// <param name="sort">排序字段</param>
+    /// <param name="desc">是否降序</param>
     /// <remarks>
     /// 前端页面加载时调用此接口，触发 ARP 表采集写入 DeviceOnline 表，
     /// DeviceHistoryTracker 随后自动创建/更新 Device 记录。
@@ -210,7 +220,7 @@ public class DeviceController : ControllerBase
     /// </remarks>
     /// <returns>设备列表</returns>
     [HttpPost("refresh")]
-    public async Task<ActionResult> RefreshDevices()
+    public async Task<ActionResult> RefreshDevices(String sort, Boolean desc)
     {
         // 先触发 ARP 采集写入 DeviceOnline
         await _refreshService.RefreshArpAsync();
@@ -234,7 +244,12 @@ public class DeviceController : ControllerBase
             retries++;
         }
 
-        var list = Device.FindAllWithCache();
+        IList<Device> list;
+        // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
+        if (sort.EqualIgnoreCase("IP"))
+            sort = "IP2Int,IP";
+        var page = new Pager { Sort = sort, Desc = desc };
+        list = Device.FindAll(null, page);
 
         // 懒填充厂商信息
         foreach (var device in list)
@@ -266,6 +281,7 @@ public class DeviceController : ControllerBase
                 d.Name,
                 d.Mac,
                 d.IP,
+                d.IP2Int,
                 d.HostName,
                 d.Kind,
                 d.Vendor,
@@ -310,7 +326,7 @@ public class DeviceController : ControllerBase
         var trafficByIp = StatCollector.CollectDeviceTrafficFromConntrack();
         var connCounts = CollectConnCounts();
 
-        var all = Device.FindAllWithCache();
+        var all = Device.FindAll();
         var result = new Dictionary<String, Object>(all.Count);
         foreach (var device in all)
         {

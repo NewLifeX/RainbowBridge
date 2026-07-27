@@ -22,7 +22,7 @@ public class DnsController : ControllerBase
 
     /// <summary>获取所有 DNS 规则</summary>
     /// <returns>规则列表</returns>
-    [HttpGet("rules")] public ActionResult<IList<DnsRule>> GetRules() => Ok(DnsRule.FindAllWithCache());
+    [HttpGet("rules")] public ActionResult<IList<DnsRule>> GetRules() => Ok(DnsRule.FindAll());
 
     /// <summary>新增 DNS 规则（劫持/屏蔽/白名单/上游）</summary>
     /// <param name="rule">规则信息</param>
