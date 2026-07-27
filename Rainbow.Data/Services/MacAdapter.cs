@@ -32,6 +32,8 @@ public class MacAdapter : IOSAdapter
         ["vlan"] = false,
         ["dpi"] = false,
         ["ids"] = false,
+        ["avahi"] = false,
+        ["nmblookup"] = false,
     };
 
     /// <summary>CPU 使用率（通过 top 命令采样）</summary>

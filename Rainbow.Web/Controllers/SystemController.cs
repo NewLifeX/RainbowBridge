@@ -12,12 +12,14 @@ public class SystemController : ControllerBase
 {
     private readonly MonitorCollector _monitor;
     private readonly IOSAdapter _adapter;
+    private readonly ShellExecutor _shell;
 
     /// <summary>实例化</summary>
-    public SystemController(MonitorCollector monitor, IOSAdapter adapter)
+    public SystemController(MonitorCollector monitor, IOSAdapter adapter, ShellExecutor shell)
     {
         _monitor = monitor;
         _adapter = adapter;
+        _shell = shell ?? throw new ArgumentNullException(nameof(shell));
     }
 
     /// <summary>获取系统实时统计（CPU/内存/磁盘/连接数/流量速率）</summary>
@@ -169,4 +171,47 @@ public class SystemController : ControllerBase
             return Ok(new { output = $"诊断失败: {ex.Message}" });
         }
     }
+
+    /// <summary>安装可选系统组件。异步执行，不阻塞返回</summary>
+    /// <param name="name">组件名称</param>
+    /// <returns>操作结果</returns>
+    [HttpPost("install-component")]
+    public async Task<ActionResult> InstallComponent([FromQuery] String name)
+    {
+        if (name.IsNullOrEmpty())
+            return BadRequest(new { error = "组件名称不能为空" });
+
+        var key = name.ToLower();
+        if (!_componentInstallCommands.ContainsKey(key))
+            return BadRequest(new { error = $"未知组件: {name}。支持的组件: {String.Join(", ", _componentInstallCommands.Keys)}" });
+
+        var (command, args) = _componentInstallCommands[key];
+
+        // 异步执行安装，不等待完成
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _shell.ExecuteAsync(command, args, true);
+            }
+            catch (Exception ex)
+            {
+                NewLife.Log.XTrace.WriteLine("安装组件 {0} 失败: {1}", name, ex);
+            }
+        });
+
+        return Ok(new { success = true, message = $"安装 {name} 已触发，请稍候刷新页面查看状态" });
+    }
+
+    private static readonly Dictionary<String, (String command, String args)> _componentInstallCommands = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["pppoe"] = ("apt-get", "install -y ppp"),
+        ["dnsmasq"] = ("apt-get", "install -y dnsmasq"),
+        ["iptables"] = ("apt-get", "install -y iptables"),
+        ["iproute2"] = ("apt-get", "install -y iproute2"),
+        ["wireguard"] = ("apt-get", "install -y wireguard-tools"),
+        ["vlan"] = ("apt-get", "install -y vlan"),
+        ["avahi"] = ("apt-get", "install -y avahi-daemon avahi-utils"),
+        ["nmblookup"] = ("apt-get", "install -y samba-common-bin"),
+    };
 }

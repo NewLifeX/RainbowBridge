@@ -1,17 +1,62 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import * as echarts from 'echarts'
 import { Badge } from '@/components/atoms'
 import { getSystemInfo, getDnsBlockStats, getMemberCompare, type SystemInfo, type DnsBlockCategory, type MemberCompareItem } from '@/lib/api'
+import { showToast } from '@/stores/toastStore'
 import { Skeleton } from '@/components/common'
 import { formatBytes, formatDuration } from '@/lib/utils'
+
+// 组件元信息：标签、描述、是否可一键安装
+const componentMeta: Record<string, { label: string; desc: string; installable: boolean }> = {
+  avahi:     { label: 'mDNS / Avahi', desc: '通过 mDNS 协议发现局域网设备主机名（Apple / Linux / IoT 设备）', installable: true },
+  nmblookup: { label: 'NetBIOS',      desc: '通过 NetBIOS 协议发现 Windows 设备主机名',                    installable: true },
+  pppoe:     { label: 'PPPoE 拨号',   desc: '宽带拨号上网支持',                                            installable: true },
+  dhcp:      { label: 'DHCP 服务',    desc: 'DHCP 地址分配（由 dnsmasq 提供）',                            installable: false },
+  dnsmasq:   { label: 'Dnsmasq',      desc: 'DNS 解析 + DHCP 服务',                                        installable: true },
+  iptables:  { label: 'Iptables',     desc: '防火墙 / NAT / 流量过滤',                                     installable: true },
+  iproute2:  { label: 'Iproute2',     desc: '路由 / QoS / 高级网络配置',                                   installable: true },
+  wireguard: { label: 'WireGuard',    desc: 'VPN 服务',                                                    installable: true },
+  vlan:      { label: 'VLAN',         desc: '虚拟局域网划分',                                              installable: true },
+  dpi:       { label: 'DPI',          desc: '深度包检测（预留）',                                          installable: false },
+  ids:       { label: 'IDS',          desc: '入侵检测（预留）',                                            installable: false },
+}
+
+const BASE = '/api'
 
 export function StatsPage() {
   const [info, setInfo] = useState<SystemInfo | null>(null)
   const [blockStats, setBlockStats] = useState<DnsBlockCategory[]>([])
   const [memberCompare, setMemberCompare] = useState<MemberCompareItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [installing, setInstalling] = useState<string | null>(null)
   const chartRef = useRef<HTMLDivElement>(null)
   const chartInstance = useRef<echarts.ECharts | null>(null)
+
+  /** 一键安装可选组件 */
+  const installComponent = useCallback(async (name: string) => {
+    if (installing) return
+    setInstalling(name)
+    try {
+      const res = await fetch(`${BASE}/system/install-component?name=${encodeURIComponent(name)}`, { method: 'POST', credentials: 'include' })
+      const data = await res.json()
+      if (data.success) {
+        showToast('success', data.message || `安装 ${name} 已触发`)
+        // 5 秒后刷新页面状态
+        setTimeout(async () => {
+          try {
+            const i = await (await fetch(`${BASE}/system/info`, { credentials: 'include' })).json()
+            setInfo(i)
+          } catch { /* 静默 */ }
+        }, 5000)
+      } else {
+        showToast('error', data.error || '安装失败')
+      }
+    } catch {
+      showToast('error', '请求失败，请检查网络连接')
+    } finally {
+      setInstalling(null)
+    }
+  }, [installing])
 
   useEffect(() => {
     Promise.all([getSystemInfo(), getDnsBlockStats(), getMemberCompare(30)])
@@ -187,13 +232,33 @@ export function StatsPage() {
       {info?.capabilities && (
         <div className="glass-panel p-5 mb-6">
           <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-3">功能支持度</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            {Object.entries(info.capabilities).map(([key, val]) => (
-              <div key={key} className="flex items-center gap-2 text-sm">
-                <Badge variant={val ? 'success' : 'default'}>{val ? '支持' : '不支持'}</Badge>
-                <span className="text-[var(--color-text-secondary)]">{key}</span>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {Object.entries(info.capabilities).map(([key, val]) => {
+              const meta = componentMeta[key]
+              return (
+                <div key={key} className="flex items-start gap-3 text-sm p-2.5 rounded-lg bg-[var(--color-surface-1)]">
+                  <Badge variant={val ? 'success' : 'default'} className="shrink-0 mt-0.5">
+                    {val ? '已安装' : '未安装'}
+                  </Badge>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-[var(--color-text-primary)]">{meta?.label ?? key}</div>
+                    {meta?.desc && (
+                      <div className="text-xs text-[var(--color-text-tertiary)] mt-0.5">{meta.desc}</div>
+                    )}
+                  </div>
+                  {/* 可安装组件显示一键安装按钮 */}
+                  {meta?.installable && !val && (
+                    <button
+                      onClick={() => installComponent(key)}
+                      disabled={installing != null}
+                      className="shrink-0 px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--color-border-default)] text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] dark:hover:bg-[var(--color-brand-900)]/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {installing === key ? '安装中…' : '安装'}
+                    </button>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </div>
       )}

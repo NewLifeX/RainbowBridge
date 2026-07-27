@@ -69,6 +69,8 @@ public class WindowsAdapter : IOSAdapter
         ["vlan"] = false,    // 通过 Hyper-V 虚拟交换机（需管理员权限 + Hyper-V 角色启用，PowerShell New-VMSwitch 创建）
         ["dpi"] = false,
         ["ids"] = false,
+        ["avahi"] = false,
+        ["nmblookup"] = false,
     };
 
     /// <summary>CPU 使用率（0-100）。通过 P/Invoke GetSystemTimes 计算间隔差异</summary>

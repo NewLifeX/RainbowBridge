@@ -18,18 +18,35 @@ public class DebianAdapter : IOSAdapter
         ConnectionCount = GetConnectionCount(),
     };
 
+    /// <summary>检测指定命令是否存在（在常见路径下搜索）</summary>
+    private static Boolean CommandExists(String name)
+    {
+        var paths = new[] { "/usr/bin", "/usr/sbin", "/bin", "/sbin" };
+        foreach (var dir in paths)
+        {
+            if (File.Exists(Path.Combine(dir, name)))
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>获取功能支持度</summary>
     public Dictionary<String, Boolean> GetCapabilities() => new()
     {
-        ["pppoe"] = true,
-        ["dhcp"] = true,
-        ["dnsmasq"] = true,
-        ["iptables"] = true,
-        ["iproute2"] = true,
-        ["wireguard"] = true,
-        ["vlan"] = true,
+        // 网络基础组件 — 全部运行时检测
+        ["pppoe"] = CommandExists("pppd") || CommandExists("pon"),
+        ["dhcp"] = CommandExists("dnsmasq") || CommandExists("dhcpd"),
+        ["dnsmasq"] = CommandExists("dnsmasq"),
+        ["iptables"] = CommandExists("iptables"),
+        ["iproute2"] = CommandExists("ip"),
+        ["wireguard"] = CommandExists("wg"),
+        ["vlan"] = CommandExists("ip") || CommandExists("vconfig"),
+        // 预留能力
         ["dpi"] = false,
         ["ids"] = false,
+        // 主机名发现组件
+        ["avahi"] = CommandExists("avahi-resolve-address"),
+        ["nmblookup"] = CommandExists("nmblookup"),
     };
 
     /// <summary>获取 CPU 使用率</summary>
