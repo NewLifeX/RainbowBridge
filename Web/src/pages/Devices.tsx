@@ -54,6 +54,13 @@ export function Devices() {
   type StatusTab = 'online' | 'offline' | 'all'
   const [statusTab, setStatusTab] = useState<StatusTab>('online')
 
+  // 分组选择：null=全部设备，0=未分组，>0=具体分组ID
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null)
+
+  const handleGroupSelect = useCallback((groupId: number | null) => {
+    setSelectedGroupId(groupId)
+  }, [])
+
   // 指针传感器：5px 移动阈值防止误触
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -152,21 +159,31 @@ export function Devices() {
     return { online, offline, all: devices.length }
   }, [devices])
 
-  // 按当前 tab 过滤设备
+  // 按当前 tab + 分组过滤设备
   const filteredDevices = useMemo(() => {
+    let list = devices
+    // 按在线/离线分类
     switch (statusTab) {
       case 'online':
-        return devices.filter((d) => d.online && d.enable)
+        list = list.filter((d) => d.online && d.enable)
+        break
       case 'offline':
-        return devices.filter((d) => !d.online && d.enable)
-      default:
-        return devices
+        list = list.filter((d) => !d.online && d.enable)
+        break
     }
-  }, [devices, statusTab])
+    // 按分组过滤
+    if (selectedGroupId != null) {
+      list = list.filter((d) => {
+        const gid = d.groupID ?? 0
+        return selectedGroupId === 0 ? gid === 0 : gid === selectedGroupId
+      })
+    }
+    return list
+  }, [devices, statusTab, selectedGroupId])
 
   // 拖拽开始
   const handleDragStart = useCallback((event: DragStartEvent) => {
-    const deviceId = event.active.data.current?.deviceId as number | undefined
+    const deviceId = (event.active.data as any)?.deviceId as number | undefined
     if (deviceId != null) {
       setActiveDevice(devices.find((d) => d.id === deviceId) ?? null)
     }
@@ -178,9 +195,9 @@ export function Devices() {
     const { active, over } = event
     if (!over) return
 
-    const deviceId = active.data.current?.deviceId as number | undefined
-    const groupId = over.data.current?.groupId as number | undefined
-    const groupName = over.data.current?.groupName as string | undefined
+    const deviceId = (active.data as any)?.deviceId as number | undefined
+    const groupId = (over.data as any)?.groupId as number | undefined
+    const groupName = (over.data as any)?.groupName as string | undefined
 
     if (deviceId == null || groupId == null) return
 
@@ -335,7 +352,13 @@ export function Devices() {
       <div className="flex h-full -m-6 max-md:-m-4">
         {/* 左侧分组面板 */}
         <aside className="w-56 shrink-0 border-r border-[var(--color-border-subtle)] bg-[var(--color-surface-1)] p-3 overflow-y-auto">
-          <GroupPanel groups={groups} devices={devices} onRefresh={fetchData} />
+          <GroupPanel
+            groups={groups}
+            devices={devices}
+            selectedGroupId={selectedGroupId}
+            onGroupSelect={handleGroupSelect}
+            onRefresh={fetchData}
+          />
         </aside>
 
         {/* 右侧设备表格 */}

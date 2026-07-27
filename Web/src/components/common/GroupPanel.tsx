@@ -11,12 +11,16 @@ interface GroupPanelProps {
   groups: DeviceGroup[]
   devices: Device[]
   className?: string
+  /** 当前选中的分组 ID，null=全部设备，0=未分组 */
+  selectedGroupId?: number | null
+  /** 分组点击回调 */
+  onGroupSelect?: (groupId: number | null) => void
   /** 分组变更后刷新回调 */
   onRefresh?: () => void
 }
 
-/** 分组面板：树形展示设备分组，支持拖拽设备到分组 */
-export function GroupPanel({ groups, devices, className, onRefresh }: GroupPanelProps) {
+/** 分组面板：树形展示设备分组，支持拖拽设备到分组，点击分组过滤设备 */
+export function GroupPanel({ groups, devices, className, selectedGroupId, onGroupSelect, onRefresh }: GroupPanelProps) {
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set())
   const [showAddDialog, setShowAddDialog] = useState(false)
   const [newGroupName, setNewGroupName] = useState('')
@@ -24,17 +28,18 @@ export function GroupPanel({ groups, devices, className, onRefresh }: GroupPanel
   const [renamingId, setRenamingId] = useState<number | null>(null)
   const [renameValue, setRenameValue] = useState('')
 
-  // 构建设备计数映射
+  // 构建设备计数映射（含未分组）
   const groupDeviceCounts = useMemo(() => {
     const map = new Map<number, number>()
+    let ungrouped = 0
     for (const d of devices) {
       if (d.groupID != null && d.groupID > 0) {
         map.set(d.groupID, (map.get(d.groupID) ?? 0) + 1)
+      } else {
+        ungrouped++
       }
     }
     // 递归累加子分组设备数
-    const groupMap = new Map<number, DeviceGroup>()
-    for (const g of groups) groupMap.set(g.id, g)
     const getTotal = (g: DeviceGroup): number => {
       let count = map.get(g.id) ?? 0
       const children = groups.filter(c => c.parentId === g.id)
@@ -42,6 +47,7 @@ export function GroupPanel({ groups, devices, className, onRefresh }: GroupPanel
       return count
     }
     for (const g of groups) map.set(g.id, getTotal(g))
+    map.set(0, ungrouped)
     return map
   }, [groups, devices])
 
@@ -105,12 +111,15 @@ export function GroupPanel({ groups, devices, className, onRefresh }: GroupPanel
     }
   }, [renameValue, onRefresh])
 
+  const isSelected = (id: number | null) => selectedGroupId === id
+
   const renderGroup = (group: DeviceGroup, depth: number) => {
     const children = tree.getChildren(group.id)
     const isCollapsed = collapsed.has(group.id)
     const count = groupDeviceCounts.get(group.id) ?? 0
     const hasChildren = children.length > 0
     const isRenaming = renamingId === group.id
+    const selected = isSelected(group.id)
 
     return (
       <div key={group.id}>
@@ -138,10 +147,15 @@ export function GroupPanel({ groups, devices, className, onRefresh }: GroupPanel
               </div>
             ) : (
               <button
-                onClick={() => hasChildren && toggleCollapse(group.id)}
+                onClick={(e) => {
+                  if (hasChildren) toggleCollapse(group.id)
+                  onGroupSelect?.(group.id)
+                }}
                 className={cn(
                   'flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-sm transition-colors',
-                  'hover:bg-[var(--color-surface-2)] text-[var(--color-text-secondary)]',
+                  selected
+                    ? 'text-[var(--color-brand-600)] dark:text-[var(--color-brand-400)] bg-[var(--color-brand-50)] dark:bg-[var(--color-brand-900)]/20'
+                    : 'hover:bg-[var(--color-surface-2)] text-[var(--color-text-secondary)]',
                   depth > 0 && 'ml-0'
                 )}
               >
@@ -236,20 +250,47 @@ export function GroupPanel({ groups, devices, className, onRefresh }: GroupPanel
         </div>
       )}
 
+      {tree.roots.map(root => renderGroup(root, 0))}
+
       {/* 未分组 */}
       <GroupDropTarget group={{ id: 0, name: '未分组', parentId: 0 }} count={groupDeviceCounts.get(0) ?? 0} depth={0}>
-        <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors hover:bg-[var(--color-surface-2)] text-[var(--color-text-secondary)]">
+        <button
+          onClick={() => onGroupSelect?.(0)}
+          className={cn(
+            'flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-sm transition-colors',
+            isSelected(0)
+              ? 'text-[var(--color-brand-600)] dark:text-[var(--color-brand-400)] bg-[var(--color-brand-50)] dark:bg-[var(--color-brand-900)]/20'
+              : 'hover:bg-[var(--color-surface-2)] text-[var(--color-text-secondary)]'
+          )}
+        >
           <span className="w-4 shrink-0" />
           <Icon name="device_unknown" size="sm" className="text-[var(--color-text-tertiary)] shrink-0" />
-          <span className="flex-1 truncate">未分组</span>
-          {groupDeviceCounts.get(0) != null && groupDeviceCounts.get(0)! > 0 && (
+          <span className="flex-1 text-left truncate">未分组</span>
+          {(groupDeviceCounts.get(0) ?? 0) > 0 && (
             <span className="text-xs text-[var(--color-text-tertiary)] bg-[var(--color-surface-2)] px-1.5 py-0.5 rounded-full">
               {groupDeviceCounts.get(0)}
             </span>
           )}
-        </div>
+        </button>
       </GroupDropTarget>
-      {tree.roots.map(root => renderGroup(root, 0))}
+
+      {/* 全部设备 */}
+      <button
+        onClick={() => onGroupSelect?.(null)}
+        className={cn(
+          'flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-sm transition-colors',
+          isSelected(null)
+            ? 'text-[var(--color-brand-600)] dark:text-[var(--color-brand-400)] bg-[var(--color-brand-50)] dark:bg-[var(--color-brand-900)]/20'
+            : 'hover:bg-[var(--color-surface-2)] text-[var(--color-text-secondary)]'
+        )}
+      >
+        <span className="w-4 shrink-0" />
+        <Icon name="devices" size="sm" className="text-[var(--color-text-tertiary)] shrink-0" />
+        <span className="flex-1 text-left truncate">全部设备</span>
+        <span className="text-xs text-[var(--color-text-tertiary)] bg-[var(--color-surface-2)] px-1.5 py-0.5 rounded-full">
+          {devices.length}
+        </span>
+      </button>
     </div>
   )
 }
