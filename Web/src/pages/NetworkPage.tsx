@@ -28,15 +28,9 @@ export function NetworkPage() {
     loadOverview(scope)
   }, [scope])
 
-  if (error) {
-    return <EmptyState preset="error" title="加载失败" description="网络概览接口不可用" />
-  }
-
-  if (!overview) return <AppSkeleton />
-
-  // 前端过滤（基于当前加载的数据做二次筛选）
+  // useMemo 必须位于所有 early return 之前，确保 hook 调用次数一致，避免 React error #310
   const filtered = useMemo(() => {
-    let list = overview.interfaces
+    let list = overview?.interfaces ?? []
 
     // 角色过滤
     if (roleFilter != null) {
@@ -59,6 +53,12 @@ export function NetworkPage() {
     // 按角色排序：WAN → LAN → Unknown
     return list.sort((a, b) => a.role - b.role)
   }, [overview, roleFilter, statusFilter, searchText])
+
+  if (error) {
+    return <EmptyState preset="error" title="加载失败" description="网络概览接口不可用" />
+  }
+
+  if (!overview) return <AppSkeleton />
 
   // 筛选按钮样式
   const scopeBtn = (mode: ScopeMode, label: string) => (
