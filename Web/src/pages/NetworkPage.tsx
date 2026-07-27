@@ -149,26 +149,50 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
         </div>
       </div>
 
-      {/* ── Secondary info: 速率 / DHCP / 网关 / DNS ── */}
+      {/* ── Row 2: 网关 / DNS ── */}
+      <div className="px-5 pb-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex items-center gap-2">
+            <Icon name="signpost" size="xs" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
+            <span className="text-xs text-[var(--color-text-tertiary)]">网关</span>
+            <span className="font-mono text-sm text-[var(--color-text-primary)]">
+              {iface.gateway || '—'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Icon name="dns" size="xs" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
+            <span className="text-xs text-[var(--color-text-tertiary)]">DNS</span>
+            <span className="font-mono text-sm text-[var(--color-text-primary)]">
+              {iface.dnsServers.length > 0 ? iface.dnsServers.join(', ') : '—'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Row 3: 速率 / DHCP ── */}
       <div className="px-5 pb-3">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <InfoItem icon="speed" label="速率" value={`${iface.speedMbps} Mbps`} />
-          <InfoItem icon="dns" label="DHCP" value={
-            iface.dhcpEnabled ? (
-              <span className="flex items-center gap-1.5">
-                <Badge variant="success" className="shrink-0">启用</Badge>
-                {iface.dhcpServer && <span className="font-mono">{iface.dhcpServer}</span>}
-              </span>
-            ) : (
-              <Badge variant="default">禁用</Badge>
-            )
-          } />
-          <InfoItem icon="signpost" label="网关" value={iface.gateway || '—'} mono />
-          <InfoItem icon="dns" label="DNS" value={
-            iface.dnsServers.length > 0
-              ? <span className="font-mono">{iface.dnsServers.join(', ')}</span>
-              : '—'
-          } />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex items-center gap-2">
+            <Icon name="speed" size="xs" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
+            <span className="text-xs text-[var(--color-text-tertiary)]">速率</span>
+            <span className="font-mono text-sm text-[var(--color-text-primary)]">
+              {iface.speedMbps} Mbps
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Icon name="dns" size="xs" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
+            <span className="text-xs text-[var(--color-text-tertiary)]">DHCP</span>
+            <div className="font-mono text-sm text-[var(--color-text-primary)]">
+              {iface.dhcpEnabled ? (
+                <span className="flex items-center gap-1.5">
+                  <Badge variant="success" className="shrink-0">启用</Badge>
+                  {iface.dhcpServer && <span className="font-mono">{iface.dhcpServer}</span>}
+                </span>
+              ) : (
+                <Badge variant="default">禁用</Badge>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
