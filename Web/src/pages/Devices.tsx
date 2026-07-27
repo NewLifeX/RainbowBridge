@@ -6,6 +6,7 @@ import {
   useSensor,
   useSensors,
   useDraggable,
+  pointerWithin,
   type DragStartEvent,
   type DragEndEvent,
 } from '@dnd-kit/core'
@@ -183,7 +184,7 @@ export function Devices() {
 
   // 拖拽开始
   const handleDragStart = useCallback((event: DragStartEvent) => {
-    const deviceId = (event.active.data as any)?.deviceId as number | undefined
+    const deviceId = event.active.data?.current?.deviceId as number | undefined
     if (deviceId != null) {
       setActiveDevice(devices.find((d) => d.id === deviceId) ?? null)
     }
@@ -195,9 +196,9 @@ export function Devices() {
     const { active, over } = event
     if (!over) return
 
-    const deviceId = (active.data as any)?.deviceId as number | undefined
-    const groupId = (over.data as any)?.groupId as number | undefined
-    const groupName = (over.data as any)?.groupName as string | undefined
+    const deviceId = active.data?.current?.deviceId as number | undefined
+    const groupId = over.data?.current?.groupId as number | undefined
+    const groupName = over.data?.current?.groupName as string | undefined
 
     if (deviceId == null || groupId == null) return
 
@@ -365,7 +366,7 @@ export function Devices() {
   ], [groupNameMap, fetchData, speedMap, editingNameId, editingNameValue])
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+    <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
       <div className="flex h-full -m-6 max-md:-m-4">
         {/* 左侧分组面板 */}
         <aside className="w-56 shrink-0 border-r border-[var(--color-border-subtle)] bg-[var(--color-surface-1)] p-3 overflow-y-auto">
