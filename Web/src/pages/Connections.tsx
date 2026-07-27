@@ -5,8 +5,9 @@ import { DataTable, type DataColumn, type SortState } from '@/components/common/
 import { Icon } from '@/components/common/Icon'
 import { getConnections, type NetworkConnection } from '@/lib/api'
 
-// 格式化字节数
+// 格式化字节数（为 0 时返回 "-"）
 function fmtBytes(bytes: number): string {
+  if (bytes <= 0) return '-'
   if (bytes >= 1e12) return `${(bytes / 1e12).toFixed(1)} TB`
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`
   if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`
@@ -14,23 +15,61 @@ function fmtBytes(bytes: number): string {
   return `${bytes} B`
 }
 
+// 格式化包数（为 0 时返回 "-"）
+function fmtPackets(packets: number): string {
+  return packets > 0 ? `${packets} 包` : '-'
+}
+
+// 协议名映射：数字→名称
+const PROTOCOL_NAMES: Record<string, string> = {
+  '6': 'TCP',
+  '17': 'UDP',
+  '1': 'ICMP',
+  '2': 'IGMP',
+  '47': 'GRE',
+  '50': 'ESP',
+  '51': 'AH',
+  '112': 'VRRP',
+}
+
+// 状态中文映射
+const STATUS_LABELS: Record<string, string> = {
+  'ESTABLISHED': '已建立',
+  'ASSURED': '已确认',
+  'TIME_WAIT': '等待关闭',
+  'CLOSE_WAIT': '关闭等待',
+  'FIN_WAIT': '终止等待',
+  'LAST_ACK': '最后确认',
+  'NONE': '无状态',
+  'SYN_SENT': '连接中',
+  'SYN_RECV': '接收同步',
+}
+
 // 协议色标
 function protocolBadge(protocol: string) {
   const p = protocol.toUpperCase()
-  if (p === 'TCP') return <Badge variant="info">{protocol}</Badge>
-  if (p === 'UDP') return <Badge variant="warning">{protocol}</Badge>
-  if (p === 'ICMP') return <Badge variant="danger">{protocol}</Badge>
-  return <Badge variant="default">{protocol}</Badge>
+  // 尝试从名称映射（处理后端返回的数字协议号）
+  const name = PROTOCOL_NAMES[p] || p
+  if (name === 'TCP') return <Badge variant="info">TCP</Badge>
+  if (name === 'UDP') return <Badge variant="warning">UDP</Badge>
+  if (name === 'ICMP') return <Badge variant="danger">ICMP</Badge>
+  // 协议为空或未知
+  if (!protocol) return <span className="text-[var(--color-text-tertiary)] text-xs">-</span>
+  return <Badge variant="default">{name}</Badge>
 }
 
-// 状态色标
+// 状态色标（显示友好中文）
 function statusBadge(status: string) {
-  const s = status.toUpperCase()
-  if (s === 'ESTABLISHED' || s === 'ASSURED') return <Badge variant="success">{status}</Badge>
-  if (s === 'TIME_WAIT' || s === 'CLOSE_WAIT' || s === 'FIN_WAIT' || s === 'LAST_ACK')
-    return <Badge variant="default">{status}</Badge>
-  if (s === 'NONE') return <Badge variant="default">{status}</Badge>
-  return <Badge variant="warning">{status}</Badge>
+  if (!status) return <span className="text-[var(--color-text-tertiary)] text-xs">-</span>
+  const upper = status.toUpperCase()
+  const label = STATUS_LABELS[upper] || status
+  if (upper === 'ESTABLISHED' || upper === 'ASSURED')
+    return <Badge variant="success">{label}</Badge>
+  if (upper === 'TIME_WAIT' || upper === 'CLOSE_WAIT' || upper === 'FIN_WAIT' || upper === 'LAST_ACK')
+    return <Badge variant="default">{label}</Badge>
+  if (upper === 'NONE')
+    return <Badge variant="default">无状态</Badge>
+  return <Badge variant="warning">{label}</Badge>
 }
 
 const SIZE_OPTIONS = [20, 50, 100, 200]
@@ -157,7 +196,10 @@ export function Connections() {
       className: 'font-mono text-xs',
       render: (d) => (
         <span>
-          {d.sourceIP}<span className="text-[var(--color-text-tertiary)]">:{d.sourcePort}</span>
+          {d.sourceIP}
+          {d.sourcePort > 0 && (
+            <span className="text-[var(--color-text-tertiary)]">:{d.sourcePort}</span>
+          )}
         </span>
       ),
     },
@@ -168,7 +210,10 @@ export function Connections() {
       className: 'font-mono text-xs',
       render: (d) => (
         <span>
-          {d.destIP}<span className="text-[var(--color-text-tertiary)]">:{d.destPort}</span>
+          {d.destIP}
+          {d.destPort > 0 && (
+            <span className="text-[var(--color-text-tertiary)]">:{d.destPort}</span>
+          )}
         </span>
       ),
     },
@@ -193,8 +238,8 @@ export function Connections() {
       className: 'font-mono text-xs text-right',
       render: (d) => (
         <div>
-          <div className="text-[var(--color-info)]">{fmtBytes(d.rxBytes)}</div>
-          <div className="text-[var(--color-text-tertiary)] text-[10px]">{d.rxPackets} 包</div>
+          <div className="text-[var(--color-info)]">{d.rxBytes > 0 ? fmtBytes(d.rxBytes) : <span className="text-[var(--color-text-tertiary)]">-</span>}</div>
+          <div className="text-[var(--color-text-tertiary)] text-[10px]">{fmtPackets(d.rxPackets)}</div>
         </div>
       ),
     },
@@ -205,8 +250,8 @@ export function Connections() {
       className: 'font-mono text-xs text-right',
       render: (d) => (
         <div>
-          <div className="text-[var(--color-warning)]">{fmtBytes(d.txBytes)}</div>
-          <div className="text-[var(--color-text-tertiary)] text-[10px]">{d.txPackets} 包</div>
+          <div className="text-[var(--color-warning)]">{d.txBytes > 0 ? fmtBytes(d.txBytes) : <span className="text-[var(--color-text-tertiary)]">-</span>}</div>
+          <div className="text-[var(--color-text-tertiary)] text-[10px]">{fmtPackets(d.txPackets)}</div>
         </div>
       ),
     },
@@ -338,17 +383,17 @@ export function Connections() {
           <div className="flex flex-col gap-1">
             <label className="text-xs text-[var(--color-text-tertiary)]">状态</label>
             <select
-              className="input h-8 px-2 text-xs w-32"
+              className="input h-8 px-2 text-xs w-36"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               <option value="">全部</option>
-              <option value="ESTABLISHED">ESTABLISHED</option>
-              <option value="TIME_WAIT">TIME_WAIT</option>
-              <option value="CLOSE_WAIT">CLOSE_WAIT</option>
-              <option value="FIN_WAIT">FIN_WAIT</option>
-              <option value="LAST_ACK">LAST_ACK</option>
-              <option value="NONE">NONE</option>
+              <option value="ESTABLISHED">已建立 (ESTABLISHED)</option>
+              <option value="TIME_WAIT">等待关闭 (TIME_WAIT)</option>
+              <option value="CLOSE_WAIT">关闭等待 (CLOSE_WAIT)</option>
+              <option value="FIN_WAIT">终止等待 (FIN_WAIT)</option>
+              <option value="LAST_ACK">最后确认 (LAST_ACK)</option>
+              <option value="NONE">无状态 (NONE)</option>
             </select>
           </div>
           <Button variant="primary" size="sm" onClick={handleSearch}>

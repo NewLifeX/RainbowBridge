@@ -226,30 +226,85 @@ public class ConnectionsController : ControllerBase
         return map;
     }
 
+    /// <summary>协议号→名称映射</summary>
+    private static readonly Dictionary<String, String> _protocolNames = new()
+    {
+        ["6"] = "tcp",
+        ["17"] = "udp",
+        ["1"] = "icmp",
+        ["2"] = "igmp",
+        ["47"] = "gre",
+        ["50"] = "esp",
+        ["51"] = "ah",
+        ["112"] = "vrrp",
+    };
+
     /// <summary>解析单行 conntrack 记录</summary>
+    /// <remarks>
+    /// Linux 内核 /proc/net/nf_conntrack 使用 %-8s 固定宽度格式化（如 "ipv4     2 tcp      6 299 ESTABLISHED src=…"），
+    /// 协议名填充空格至 8 字节。必须用 RemoveEmptyEntries 分割，否则 padding 空串会导致字段错位。
+    /// UDP/ICMP 等无状态协议在标头中无 state 字段，需动态检测。
+    /// 收发字节/包数依赖内核 nf_conntrack_acct 模块，未加载时始终为 0。
+    /// </remarks>
     /// <param name="line">conntrack 行文本</param>
     /// <param name="ipMap">IP→设备映射字典</param>
     /// <returns>连接 DTO，解析失败返回 null</returns>
     private static ConnectionDTO? ParseConntrackLine(String line, Dictionary<String, (Int32 deviceId, String? name)> ipMap)
     {
-        // conntrack 行格式示例：
-        // ipv4 2 tcp 6 299 ESTABLISHED src=10.0.0.100 dst=142.250.80.14 sport=52060 dport=443 packets=7 bytes=1024 [UNREPLIED] src=142.250.80.14 dst=10.0.0.100 sport=443 dport=52060 packets=9 bytes=4521 [ASSURED] mark=0 use=1
+        // conntrack 行格式示例（%-8s 固定宽度）：
+        // ipv4     2 tcp      6 299 ESTABLISHED src=10.0.0.100 dst=142.250.80.14 sport=52060 dport=443 packets=7 bytes=1024 [UNREPLIED] src=142.250.80.14 dst=10.0.0.100 sport=443 dport=52060 packets=9 bytes=4521 [ASSURED] mark=0 use=1
         //
-        // 第1段: 网络层协议 (ipv4/ipv6)
-        // 第2段: 网络层协议编号
-        // 第3段: 传输层协议名 (tcp/udp/icmp)
-        // 第4段: 传输层协议编号
-        // 第5段: 超时秒数
-        // 第6段: 连接状态 (ESTABLISHED/TIME_WAIT/CLOSE_WAIT/NONE 等)
+        // 分割后（RemoveEmptyEntries）：
+        // [0] l3proto_name (ipv4)
+        // [1] l3proto_num  (2 = AF_INET)
+        // [2] l4proto_name (tcp/udp/icmp)
+        // [3] l4proto_num  (6/17/1)
+        // [4] timeout
+        // [5] state        (仅 TCP 有此字段；UDP/ICMP 无)
+        // [6..] key=value 对 + [flags]
+        //
+        // 注意：不可使用固定位置提取协议和状态，必须先找到 key=value 起始位置。
 
-        var parts = line.Split(' ');
-        if (parts.Length < 6) return null;
+        // 必须使用 RemoveEmptyEntries 剔除 %-8s 固定宽度的 padding 空格
+        var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-        // 提取协议 (第3段)
+        // 找到 key=value 对起始位置（第一个 src= 或 dst= 等带 = 的 token）
+        var kvStart = -1;
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].Contains('='))
+            {
+                kvStart = i;
+                break;
+            }
+            // 方向标记 [UNREPLIED] [ASSURED] 出现在 key=value 之后
+            if (parts[i].StartsWith("["))
+            {
+                kvStart = i;
+                break;
+            }
+        }
+        if (kvStart < 4) return null;
+        if (kvStart > 7) return null; // 最多 7 个标头字段
+
+        // --- 提取传输层协议 ---
         var protocol = parts[2];
+        if (String.IsNullOrEmpty(protocol))
+        {
+            // 协议名为空时从编号映射
+            var l4num = parts.Length > 3 ? parts[3] : "";
+            _protocolNames.TryGetValue(l4num, out protocol);
+            if (String.IsNullOrEmpty(protocol)) protocol = l4num;
+        }
 
-        // 提取状态 (第6段)
-        var status = parts[5];
+        // --- 提取连接状态 ---
+        // 标头字段数 = kvStart。TCP 有 6 个标头字段（含 state），UDP/ICMP 只有 5 个。
+        // 如果 kvStart == 6，则 parts[5] 为 state；否则 state 不存在。
+        var status = "";
+        if (kvStart == 6)
+            status = parts[5];
+        else if (kvStart == 5)
+            status = ""; // UDP/ICMP 无状态
 
         // 遍历所有 token 提取 src/dst/sport/dport/packets/bytes
         // 第一个出现的 src/dst/sport/dport/packets/bytes 为原始方向（internal→external）
