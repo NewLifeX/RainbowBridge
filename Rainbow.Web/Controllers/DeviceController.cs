@@ -139,12 +139,13 @@ public class DeviceController : ControllerBase
     {
         var device = Device.FindById(id);
         if (device == null) return NotFound(new { error = "设备不存在" });
+        if (dto.Name != null) device.Name = dto.Name;
         if (dto.MemberId.HasValue) device.MemberId = dto.MemberId.Value;
         if (dto.Kind.HasValue) device.Kind = (DeviceKinds)dto.Kind.Value;
-        if (!dto.Icon.IsNullOrEmpty()) device.Icon = dto.Icon;
+        if (dto.Icon != null) device.Icon = dto.Icon;
         if (dto.GroupId.HasValue) device.GroupId = dto.GroupId.Value;
         if (dto.StaticIP.HasValue) device.StaticIP = dto.StaticIP.Value;
-        if (!dto.Remark.IsNullOrEmpty()) device.Remark = dto.Remark;
+        if (dto.Remark != null) device.Remark = dto.Remark;
         device.Update();
         return Ok(new { success = true });
     }
@@ -520,6 +521,7 @@ public class NameDto { public String Name { get; set; } = ""; }
 
 public class DeviceDetailDto
 {
+    public String? Name { get; set; }
     public Int32? MemberId { get; set; }
     public Int32? Kind { get; set; }
     public String? Icon { get; set; }

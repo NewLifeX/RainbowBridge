@@ -120,8 +120,9 @@ export function getOnlineDevices() { return get<ApiResponse<Device[]>>('/devices
 export function updateName(mac: string, name: string) { return put(`/devices/${mac}/name`, { name }); }
 export function blockDevice(mac: string) { return post(`/devices/${mac}/block`); }
 export function unblockDevice(mac: string) { return post(`/devices/${mac}/unblock`); }
+export function getDevice(id: number) { return get<Device>(`/devices/${id}`); }
 export function getDeviceTraffic() { return get<Record<string, { rxBytes: number; txBytes: number; connCount: number; ip: string }>>('/devices/traffic'); }
-export function updateDeviceDetail(id: number, detail: { memberId?: number; kind?: number; groupId?: number; staticIp?: boolean; remark?: string }) { return put(`/devices/${id}/detail`, detail); }
+export function updateDeviceDetail(id: number, detail: { name?: string; memberId?: number; kind?: number; icon?: string; groupId?: number; staticIp?: boolean; remark?: string }) { return put(`/devices/${id}/detail`, detail); }
 
 // ── 设备刷新 ──
 /** 获取/刷新本机 Rainbow 服务器设备信息 */
@@ -364,7 +365,7 @@ export function exportLogs(format: 'csv' | 'json' = 'csv', action?: string, days
 export interface SystemStats { cpuUsage: number; memoryUsage: number; diskUsage: number; uptimeSeconds: number; connectionCount: number; rxSpeed: number; txSpeed: number; }
 export interface SystemInfo { os: string; hostName: string; kernelVersion: string; isLinux: boolean; platform?: string; capabilities?: Record<string, boolean>; osVersion?: string; dotNetVersion?: string; }
 export interface TrafficItem { name: string; rawName?: string; rxSpeed: number; txSpeed: number; rxBytes: number; txBytes: number; }
-export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupId?: number; memberId?: number; memberName?: string; connections?: number; rxBytes?: number; txBytes?: number; interfaceName: string; }
+export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupId?: number; memberId?: number; memberName?: string; connections?: number; rxBytes?: number; txBytes?: number; interfaceName: string; icon?: string; remark?: string; onlineTime?: number; traffic?: number; logins?: number; createTime?: string; updateTime?: string; }
 export interface DeviceGroup { id: number; name: string; parentId: number; remark?: string; }
 export interface WanInterface { id: number; name: string; displayName?: string; kind: number; ip: string; gateway: string; weight: number; isDefault: boolean; enable: boolean; rxSpeed: number; txSpeed: number; }
 export interface PppoeStatus { isConnected: boolean; publicIp: string; connectedSeconds: number; localIp: string; remoteIp: string; interfaceName: string; }

@@ -16,13 +16,13 @@ import { DataTable, type DataColumn, type SortState } from '@/components/common/
 import { Icon } from '@/components/common/Icon'
 import { GroupPanel } from '@/components/common/GroupPanel'
 import { useDebounce } from '@/hooks/useDebounce'
+import { DeviceDetailDrawer } from '@/components/devices/DeviceDetailDrawer'
 import {
   getDevices,
   getDeviceGroups,
   getDeviceTraffic,
   refreshDevices,
   updateDeviceDetail,
-  updateName,
   getDeviceGroupStats,
   type Device,
   type DeviceGroup,
@@ -45,9 +45,8 @@ export function Devices() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [activeDevice, setActiveDevice] = useState<Device | null>(null)
-  // 别名行内编辑
-  const [editingNameId, setEditingNameId] = useState<number | null>(null)
-  const [editingNameValue, setEditingNameValue] = useState('')
+  // 详情 Drawer
+  const [selectedDeviceId, setSelectedDeviceId] = useState<number | null>(null)
 
   // 设备实时流量速度（MAC → { rxBytes, txBytes } 累计值），用于前后帧差值计算速率
   const prevTrafficRef = useRef<Map<string, { rxBytes: number; txBytes: number; time: number }>>(new Map())
@@ -115,12 +114,6 @@ export function Devices() {
       if (resp.stat) setApiStat(resp.stat as { online: number; offline: number; blocked: number; total: number })
     } catch { /* 静默 */ }
   }, [])
-
-  /** 便捷重取：使用当前筛选条件重新加载当前页（供列渲染回调使用） */
-  const refetchCurrent = useCallback(() => {
-    const f = filterRef.current
-    fetchData(pageRef.current, f.statusTab, f.selectedGroupId, f.debouncedSearch, sortRef.current)
-  }, [fetchData])
 
   /** 加载分组列表 + 分组统计 */
   const fetchGroupsAndStats = useCallback(async () => {
@@ -232,13 +225,6 @@ export function Devices() {
     fetchData(1, statusTab, selectedGroupId, debouncedSearch, sortRef.current)
   }, [statusTab, selectedGroupId, debouncedSearch])
 
-  // 分组名称映射
-  const groupNameMap = useMemo(() => {
-    const map = new Map<number, string>()
-    for (const g of groups) map.set(g.id, g.name)
-    return map
-  }, [groups])
-
   // 各状态设备计数（使用服务端 stat，随分组联动）
   const statusCounts = useMemo(() => {
     if (apiStat) return { online: apiStat.online, offline: apiStat.offline, all: apiStat.total }
@@ -284,10 +270,22 @@ export function Devices() {
     }
   }, [fetchData, fetchGroupsAndStats, page, statusTab, selectedGroupId, debouncedSearch])
 
+  // 设备种类图标映射
+  const kindIconMap: Record<number, string> = {
+    0: 'devices',
+    1: 'phone_android',
+    2: 'computer',
+    3: 'tablet',
+    4: 'tv',
+    5: 'smart_toy',
+    6: 'other_houses',
+  }
+
   const columns: DataColumn<Device>[] = useMemo(() => [
     {
       key: 'drag',
       label: '',
+      width: 36,
       render: (d) => <DragHandle device={d} />,
     },
     {
@@ -295,20 +293,23 @@ export function Devices() {
       label: 'MAC',
       sortable: true,
       className: 'font-mono text-xs',
-      render: (d) => d.mac || '-',
+      render: (d) => (
+        <span className="inline-flex items-center gap-1.5">
+          <Icon name={kindIconMap[d.kind ?? 0] ?? 'devices'} size="sm" className="text-[var(--color-text-tertiary)]" />
+          <span>{d.mac || '-'}</span>
+        </span>
+      ),
     },
     {
       key: 'ip',
-      label: 'IP',
+      label: 'IP/接口',
       sortable: true,
-      render: (d) => d.ip || '-',
-    },
-    {
-      key: 'interfaceName',
-      label: '接口',
-      sortable: true,
-      className: 'font-mono text-xs',
-      render: (d) => d.interfaceName || '-',
+      render: (d) => (
+        <div className="leading-tight">
+          <div className="text-sm text-[var(--color-text-primary)]">{d.ip || '-'}</div>
+          {d.interfaceName && <div className="text-[10px] text-[var(--color-text-tertiary)] font-mono mt-0.5">{d.interfaceName}</div>}
+        </div>
+      ),
     },
     {
       key: 'hostName',
@@ -320,81 +321,26 @@ export function Devices() {
       key: 'name',
       label: '别名',
       sortable: true,
-      render: (d) => {
-        if (editingNameId === d.id) {
-          return (
-            <div className="flex items-center gap-1">
-              <input
-                type="text"
-                value={editingNameValue}
-                onChange={(e) => setEditingNameValue(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    updateName(d.mac, editingNameValue)
-                      .then(() => { setEditingNameId(null); refetchCurrent() })
-                      .catch(() => showToast('error', '保存失败'))
-                  }
-                  if (e.key === 'Escape') setEditingNameId(null)
-                }}
-                onBlur={() => setEditingNameId(null)}
-                className="w-28 text-sm px-1.5 py-0.5 rounded border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
-                autoFocus
-              />
-            </div>
-          )
-        }
-        return (
-          <span
-            className="cursor-pointer hover:text-[var(--color-brand-500)] border-b border-dashed border-transparent hover:border-[var(--color-brand-300)] transition-colors"
-            onDoubleClick={() => { setEditingNameId(d.id); setEditingNameValue(d.name ?? '') }}
-            title="双击编辑别名"
-          >
-            {d.name || '-'}
-          </span>
-        )
-      },
-    },
-    {
-      key: 'member',
-      label: '所属用户',
-      sortable: true,
       render: (d) => (
-        <span className="text-xs text-[var(--color-text-tertiary)]">
-          {d.memberName || '-'}
+        <span className="text-sm text-[var(--color-text-primary)] cursor-default">
+          {d.name || <span className="text-[var(--color-text-tertiary)]">-</span>}
         </span>
       ),
     },
     {
-      key: 'group',
-      label: '分组',
-      sortable: true,
-      render: (d) => (
-        <span className="text-xs text-[var(--color-text-tertiary)]">
-          {d.groupId != null && d.groupId > 0 ? (groupNameMap.get(d.groupId) ?? '-') : '未分组'}
-        </span>
-      ),
-    },
-    {
-      key: 'staticIP',
-      label: '静态IP',
-      render: (d) => (
-        <input
-          type="checkbox"
-          checked={d.staticIP}
-          onChange={(e) => {
-            updateDeviceDetail(d.id, { staticIp: e.target.checked })
-              .then(() => refetchCurrent())
-              .catch(() => showToast('error', '操作失败'))
-          }}
-          className="w-4 h-4 accent-[var(--color-brand-500)] cursor-pointer"
-          title="锁定此设备IP"
-        />
-      ),
+      key: 'vendor',
+      label: '厂商',
+      sortable: false,
+      className: 'text-xs',
+      render: (d) => d.vendor
+        ? <span className="text-xs text-[var(--color-text-tertiary)] truncate max-w-[120px] block">{d.vendor}</span>
+        : <span className="text-[var(--color-text-muted)]">-</span>,
     },
     {
       key: 'online',
       label: '状态',
       sortable: true,
+      className: 'whitespace-nowrap',
       render: (d) => (
         <div className="flex items-center gap-1.5">
           <Badge variant={d.online ? 'success' : 'default'}>
@@ -430,14 +376,28 @@ export function Devices() {
       sortable: true,
       className: 'font-mono text-xs text-right',
       render: (d) => {
-        // 优先用 DeviceOnline 持久化的连接数（每分钟同步），回退到实时 speedMap
         const count = d.connections ?? speedMap.get(d.mac)?.connCount
         return d.online && count != null
           ? <a href={`/network/connections?deviceId=${d.id}`} className="hover:underline text-[var(--color-brand-500)]">{count}</a>
           : <span className="text-[var(--color-text-tertiary)]">-</span>
       },
     },
-  ], [groupNameMap, refetchCurrent, speedMap, editingNameId, editingNameValue])
+    {
+      key: 'actions',
+      label: '',
+      width: 40,
+      className: 'text-center',
+      render: (d) => (
+        <button
+          onClick={() => setSelectedDeviceId(d.id)}
+          className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[var(--color-text-tertiary)] hover:text-[var(--color-brand-500)] hover:bg-[var(--color-surface-2)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/40"
+          title="查看/编辑设备详情"
+        >
+          <Icon name="info" size="sm" />
+        </button>
+      ),
+    },
+  ], [speedMap])
 
   return (
     <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -526,6 +486,17 @@ export function Devices() {
           </div>
         ) : null}
       </DragOverlay>
+
+      {/* 设备详情 Drawer */}
+      <DeviceDetailDrawer
+        deviceId={selectedDeviceId}
+        onClose={() => setSelectedDeviceId(null)}
+        onSaved={() => {
+          const f = filterRef.current
+          fetchData(pageRef.current, f.statusTab, f.selectedGroupId, f.debouncedSearch, sortRef.current)
+          fetchGroupsAndStats()
+        }}
+      />
     </DndContext>
   )
 }
