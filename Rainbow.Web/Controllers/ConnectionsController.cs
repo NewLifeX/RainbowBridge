@@ -309,30 +309,34 @@ public class ConnectionsController : ControllerBase
         // 遍历所有 token 提取 src/dst/sport/dport/packets/bytes
         // 第一个出现的 src/dst/sport/dport/packets/bytes 为原始方向（internal→external）
         // 第二个出现的为回复方向（external→internal）
+        // 使用 per-key 首次/二次出现区分方向，而非依赖 [flags] 切换 phase，
+        // 因为 [ASSURED]/[UNREPLIED] 在不同内核版本中的位置不一致。
         String? src1 = null, dst1 = null, src2 = null, dst2 = null;
         Int32 sport1 = 0, dport1 = 0, sport2 = 0, dport2 = 0;
         Int64 packets1 = 0, bytes1 = 0, packets2 = 0, bytes2 = 0;
-        var phase = 0; // 0=原始方向, 1=回复方向
+        Boolean gotSrc = false, gotDst = false;
+        Boolean gotSport = false, gotDport = false;
+        Boolean gotPackets = false, gotBytes = false;
 
         foreach (var token in parts)
         {
             if (token.StartsWith("src="))
             {
                 var val = token[4..];
-                if (phase == 0) src1 = val;
+                if (!gotSrc) { src1 = val; gotSrc = true; }
                 else src2 = val;
             }
             else if (token.StartsWith("dst="))
             {
                 var val = token[4..];
-                if (phase == 0) dst1 = val;
+                if (!gotDst) { dst1 = val; gotDst = true; }
                 else dst2 = val;
             }
             else if (token.StartsWith("sport="))
             {
                 if (Int32.TryParse(token[6..], out var port))
                 {
-                    if (phase == 0) sport1 = port;
+                    if (!gotSport) { sport1 = port; gotSport = true; }
                     else sport2 = port;
                 }
             }
@@ -340,7 +344,7 @@ public class ConnectionsController : ControllerBase
             {
                 if (Int32.TryParse(token[6..], out var port))
                 {
-                    if (phase == 0) dport1 = port;
+                    if (!gotDport) { dport1 = port; gotDport = true; }
                     else dport2 = port;
                 }
             }
@@ -348,7 +352,7 @@ public class ConnectionsController : ControllerBase
             {
                 if (Int64.TryParse(token[8..], out var val))
                 {
-                    if (phase == 0) packets1 = val;
+                    if (!gotPackets) { packets1 = val; gotPackets = true; }
                     else packets2 = val;
                 }
             }
@@ -356,20 +360,11 @@ public class ConnectionsController : ControllerBase
             {
                 if (Int64.TryParse(token[6..], out var val))
                 {
-                    if (phase == 0) bytes1 = val;
+                    if (!gotBytes) { bytes1 = val; gotBytes = true; }
                     else bytes2 = val;
                 }
             }
-            else if (token.StartsWith("mark=") || token.StartsWith("use=") || token.StartsWith("zone="))
-            {
-                // 标记字段，忽略
-            }
-            else if (token.StartsWith("["))
-            {
-                // 方向标记 [UNREPLIED] [ASSURED] 等，切换方向
-                if (phase == 0 && src1 != null && dst1 != null)
-                    phase = 1;
-            }
+            // 忽略 mark/use/zone/[flags] 等标记字段
         }
 
         if (src1.IsNullOrEmpty() || dst1.IsNullOrEmpty())
