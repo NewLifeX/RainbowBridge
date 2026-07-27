@@ -125,16 +125,17 @@ export function DataTable<T>({
   }
 
   // 搜索过滤
+  const safeData = data ?? [];
   const filtered = useMemo(() => {
-    if (!search || !searchFields?.length) return data
+    if (!search || !searchFields?.length) return safeData
     const q = search.toLowerCase()
-    return data.filter((row) =>
+    return safeData.filter((row) =>
       searchFields.some((field) => {
         const val = (row as Record<string, unknown>)[field]
         return val != null && String(val).toLowerCase().includes(q)
       }),
     )
-  }, [data, search, searchFields])
+  }, [safeData, search, searchFields])
 
   // 排序：外部控制模式下跳过客户端排序（数据已由服务器排序）
   const sorted = useMemo(() => {
@@ -155,7 +156,7 @@ export function DataTable<T>({
   const totalCount_ = totalCount ?? sorted.length
   const totalPages = Math.max(1, Math.ceil(totalCount_ / pageSize))
   const safePage = Math.min(currentPage, totalPages)
-  const paged = isServerPagination ? data : sorted.slice((safePage - 1) * pageSize, safePage * pageSize)
+  const paged = isServerPagination ? safeData : sorted.slice((safePage - 1) * pageSize, safePage * pageSize)
 
   // 排序点击
   const handleSort = (key: string) => {

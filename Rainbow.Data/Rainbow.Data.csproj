@@ -16,7 +16,8 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);CS1591;CS8632</NoWarn>
     <RootNamespace>Rainbow</RootNamespace>
   </PropertyGroup>
 

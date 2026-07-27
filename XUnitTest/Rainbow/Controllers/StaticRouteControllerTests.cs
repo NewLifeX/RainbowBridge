@@ -27,7 +27,7 @@ public class StaticRouteControllerTests
     public async Task AddRoute_EmptyDestination_ReturnsBadRequest()
     {
         var controller = CreateController();
-        var dto = new RouteDto { Destination = "" };
+        var dto = new RouteDto { };
         var result = await controller.AddRoute(dto);
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -49,11 +49,11 @@ public class StaticRouteControllerTests
         Assert.NotNull(result);
     }
 
-    [Fact(DisplayName = "StaticRoute_DeleteRoute_空目标返回BadRequest")]
-    public async Task DeleteRoute_EmptyDestination_ReturnsBadRequest()
+    [Fact(DisplayName = "StaticRoute_DeleteRoute_序号为零返回BadRequest")]
+    public async Task DeleteRoute_InvalidId_ReturnsBadRequest()
     {
         var controller = CreateController();
-        var result = await controller.DeleteRoute("");
+        var result = await controller.DeleteRoute(0);
 
         Assert.IsType<BadRequestObjectResult>(result);
     }
@@ -68,11 +68,11 @@ public class StaticRouteControllerTests
         Assert.Equal(200, result.StatusCode);
     }
 
-    [Fact(DisplayName = "StaticRoute_DeleteRoute_合法参数执行成功")]
+    [Fact(DisplayName = "StaticRoute_DeleteRoute_合法序号执行成功")]
     public async Task DeleteRoute_ValidParams_Executes()
     {
         var controller = CreateController();
-        var result = await controller.DeleteRoute("10.0.0.0/24", "192.168.1.1", "main");
+        var result = await controller.DeleteRoute(1);
 
         Assert.NotNull(result);
     }

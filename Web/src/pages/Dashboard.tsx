@@ -177,8 +177,8 @@ export function Dashboard() {
     });
   }
 
-  const totalBlockHits = blockStats.reduce((s, c) => s + c.count, 0);
-  const onlineCount = onlineDevices.length;
+  const totalBlockHits = blockStats?.reduce((s, c) => s + c.count, 0) ?? 0;
+  const onlineCount = onlineDevices?.length ?? 0;
 
   if (!stats) return <Skeleton variant="card" />;
 
@@ -238,11 +238,11 @@ export function Dashboard() {
             <Icon name="language" size="base" className="text-[var(--color-chart-1)]" />
             WAN 口状态
           </h2>
-          {wanList.length === 0 ? (
+          {(wanList?.length ?? 0) === 0 ? (
             <EmptyState preset="empty" title="暂无 WAN 口" description="尚未配置 WAN 接口" />
           ) : (
             <div className="space-y-3">
-              {wanList.map(w => (
+              {(wanList ?? []).map(w => (
                 <div
                   key={w.id}
                   className="flex items-center justify-between p-3 rounded-xl bg-[var(--color-surface-1)] border-l-[3px] transition-colors"

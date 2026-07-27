@@ -43,11 +43,11 @@ public class VlanControllerTests
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
-    [Fact(DisplayName = "VLAN_DeleteVlan_空名称返回BadRequest")]
-    public async Task DeleteVlan_EmptyName_ReturnsBadRequest()
+    [Fact(DisplayName = "VLAN_DeleteVlan_序号为零返回BadRequest")]
+    public async Task DeleteVlan_InvalidId_ReturnsBadRequest()
     {
         var controller = CreateController();
-        var result = await controller.DeleteVlan("");
+        var result = await controller.DeleteVlan(0);
 
         Assert.IsType<BadRequestObjectResult>(result);
     }
