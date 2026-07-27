@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using NewLife;
 using NewLife.Log;
 using Rainbow.Entity;
@@ -272,6 +274,7 @@ public class DnsmasqManager
 
             // 2. 解析地址池
             var pools = DnsmasqConfigParser.ParsePools(configText);
+            var matchedPoolIds = new HashSet<Int32>();
             foreach (var pool in pools)
             {
                 var existing = DhcpPool.Find(DhcpPool._.Interface == pool.Interface & DhcpPool._.RangeStart == pool.RangeStart);
@@ -288,6 +291,7 @@ public class DnsmasqManager
                         Enable = true,
                     };
                     existing.Gateway = InferGateway(pool.RangeStart, pool.Netmask);
+                    existing.LastSyncTime = DateTime.Now;
                     existing.Insert();
                     result.PoolsAdded++;
                 }
@@ -296,14 +300,26 @@ public class DnsmasqManager
                     existing.RangeEnd = pool.RangeEnd;
                     existing.Netmask = pool.Netmask;
                     existing.LeaseTime = pool.LeaseTime;
-                    existing.Enable = true;
+                    // 保持原有 Enable 状态，不被扫描重新激活
+                    existing.LastSyncTime = DateTime.Now;
                     existing.Update();
                     result.PoolsUpdated++;
                 }
+                matchedPoolIds.Add(existing.Id);
+            }
+
+            // 2b. 多余的地址池记录：DB 中有但系统配置中无 → 自动禁用
+            var extraPools = DhcpPool.FindAll().Where(p => !matchedPoolIds.Contains(p.Id) && p.Enable);
+            foreach (var extra in extraPools)
+            {
+                extra.Enable = false;
+                extra.Update();
+                result.PoolsUpdated++;
             }
 
             // 3. 解析静态绑定
             var bindings = DnsmasqConfigParser.ParseBindings(configText);
+            var matchedBindingIds = new HashSet<Int32>();
             foreach (var binding in bindings)
             {
                 var existing = DhcpBinding.FindByMac(binding.Mac);
@@ -317,6 +333,7 @@ public class DnsmasqManager
                         AuthStatus = binding.IsAuthorized ? 0 : 1,
                         Enable = true,
                     };
+                    existing.LastSyncTime = DateTime.Now;
                     existing.Insert();
                     result.BindingsAdded++;
                 }
@@ -324,10 +341,21 @@ public class DnsmasqManager
                 {
                     existing.IP = binding.Ip;
                     if (binding.Hostname != null) existing.HostName = binding.Hostname;
-                    existing.Enable = true;
+                    // 保持原有 Enable 状态，不被扫描重新激活
+                    existing.LastSyncTime = DateTime.Now;
                     existing.Update();
                     result.BindingsUpdated++;
                 }
+                matchedBindingIds.Add(existing.Id);
+            }
+
+            // 3b. 多余的静态绑定记录：DB 中有但系统配置中无 → 自动禁用
+            var extraBindings = DhcpBinding.FindAll().Where(b => !matchedBindingIds.Contains(b.Id) && b.Enable);
+            foreach (var extra in extraBindings)
+            {
+                extra.Enable = false;
+                extra.Update();
+                result.BindingsUpdated++;
             }
 
             XTrace.WriteLine("[DnsmasqManager] 扫描完成: 池新增={0},更新={1}; 绑定新增={2},更新={3}",

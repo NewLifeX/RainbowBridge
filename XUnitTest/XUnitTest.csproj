@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>XUnitTest</AssemblyName>
     <RootNamespace>XUnitTest</RootNamespace>
+    <AssemblyTitle>彩虹桥测试</AssemblyTitle>
+    <Description>Rainbow 通用软路由系统的单元测试、集成测试和 E2E 自动化测试</Description>
     <OutputPath>..\Bin\UnitTest</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <IsPackable>false</IsPackable>

@@ -27,7 +27,6 @@ public class DhcpBindingController : ControllerBase
     public ActionResult Add([FromBody] DhcpBinding binding)
     {
         binding.Insert();
-        TryApplyDnsmasq();
         return Ok(new { success = true });
     }
 
@@ -51,7 +50,6 @@ public class DhcpBindingController : ControllerBase
             b.Insert();
             added++;
         }
-        TryApplyDnsmasq();
         return Ok(new { success = true, added, skipped, total = bindings.Count, message = ApiMessages.ImportSuccess(HttpContext, added, skipped) });
     }
 
@@ -70,7 +68,6 @@ public class DhcpBindingController : ControllerBase
         if (binding.AuthStatus != entity.AuthStatus) entity.AuthStatus = binding.AuthStatus;
         entity.Enable = binding.Enable;
         entity.Update();
-        TryApplyDnsmasq();
         return Ok(new { success = true });
     }
 
@@ -83,7 +80,6 @@ public class DhcpBindingController : ControllerBase
         var e = DhcpBinding.FindById(id);
         if (e == null) return NotFound();
         e.Delete();
-        TryApplyDnsmasq();
         return Ok(new { success = true });
     }
 

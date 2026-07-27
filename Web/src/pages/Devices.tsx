@@ -46,6 +46,10 @@ export function Devices() {
   // 计算后的速率（MAC → { rxSpeed, txSpeed }）
   const [speedMap, setSpeedMap] = useState<Map<string, { rxSpeed: number; txSpeed: number; connCount: number }>>(new Map())
 
+  // 在线/离线/全部 tab 筛选
+  type StatusTab = 'online' | 'offline' | 'all'
+  const [statusTab, setStatusTab] = useState<StatusTab>('online')
+
   // 指针传感器：5px 移动阈值防止误触
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -132,6 +136,29 @@ export function Devices() {
     for (const g of groups) map.set(g.id, g.name)
     return map
   }, [groups])
+
+  // 各状态设备计数
+  const statusCounts = useMemo(() => {
+    let online = 0, offline = 0, blocked = 0
+    for (const d of devices) {
+      if (!d.enable) blocked++
+      else if (d.online) online++
+      else offline++
+    }
+    return { online, offline, all: devices.length }
+  }, [devices])
+
+  // 按当前 tab 过滤设备
+  const filteredDevices = useMemo(() => {
+    switch (statusTab) {
+      case 'online':
+        return devices.filter((d) => d.online && d.enable)
+      case 'offline':
+        return devices.filter((d) => !d.online && d.enable)
+      default:
+        return devices
+    }
+  }, [devices, statusTab])
 
   // 拖拽开始
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -293,8 +320,31 @@ export function Devices() {
             </div>
           </div>
 
+          {/* 在线/离线/全部 Tab 栏 */}
+          <div className="flex items-center gap-1 mb-3">
+            {(['online', 'offline', 'all'] as StatusTab[]).map((tab) => {
+              const label = tab === 'online' ? '在线' : tab === 'offline' ? '离线' : '全部'
+              const count = tab === 'online' ? statusCounts.online : tab === 'offline' ? statusCounts.offline : statusCounts.all
+              return (
+                <button
+                  key={tab}
+                  onClick={() => setStatusTab(tab)}
+                  className={`
+                    relative px-3 py-1.5 text-xs font-medium rounded-lg transition-colors
+                    ${statusTab === tab
+                      ? 'text-[color:var(--color-brand-600)] dark:text-[color:var(--color-brand-400)] bg-[color:var(--color-brand-50)]/70 dark:bg-[color:var(--color-brand-900)]/30'
+                      : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)]'}
+                  `}
+                >
+                  {label}
+                  <span className="ml-1 opacity-60">({count})</span>
+                </button>
+              )
+            })}
+          </div>
+
           <DataTable
-            data={devices}
+            data={filteredDevices}
             columns={columns}
             rowKey={(d) => d.id}
             searchFields={['mac', 'ip', 'hostName', 'name']}

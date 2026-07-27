@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using Rainbow.Entity;
@@ -74,8 +76,49 @@ public class DhcpController : ControllerBase
         {
             pool.Insert();
         }
-        TryApplyDnsmasq();
         return Ok(new { success = true });
+    }
+
+    /// <summary>批量应用 DHCP 配置到系统。将当前 DB 中的地址池和静态绑定写入 dnsmasq 配置并重载服务</summary>
+    /// <param name="dto">可选 ID 列表（poolIds=地址池ID, bindingIds=绑定ID），不传则全量应用</param>
+    /// <returns>操作结果</returns>
+    [HttpPost("apply")]
+    public async Task<ActionResult> ApplyDhcp([FromBody] DhcpApplyDto? dto)
+    {
+        try
+        {
+            var ok = await _dnsmasqManager.ApplyAsync();
+            if (ok)
+            {
+                var now = DateTime.Now;
+                // 批量更新地址池 LastWriteTime
+                var poolIds = dto?.PoolIds;
+                var pools = poolIds != null && poolIds.Length > 0
+                    ? DhcpPool.FindAll().Where(p => poolIds.Contains(p.Id))
+                    : DhcpPool.FindAll();
+                foreach (var pool in pools)
+                {
+                    pool.LastWriteTime = now;
+                    pool.Update();
+                }
+                // 批量更新静态绑定 LastWriteTime
+                var bindingIds = dto?.BindingIds;
+                var bindings = bindingIds != null && bindingIds.Length > 0
+                    ? DhcpBinding.FindAll().Where(b => bindingIds.Contains(b.Id))
+                    : DhcpBinding.FindAll();
+                foreach (var binding in bindings)
+                {
+                    binding.LastWriteTime = now;
+                    binding.Update();
+                }
+                return Ok(new { success = true });
+            }
+            return BadRequest(new { error = "应用配置失败" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     /// <summary>扫描系统 dnsmasq 配置并导入数据库。从系统读取当前 dnsmasq 配置文件，解析 DHCP 配置后智能合并到数据表</summary>
@@ -130,7 +173,6 @@ public class DhcpController : ControllerBase
             Enable = true
         };
         pool.Insert();
-        TryApplyDnsmasq();
 
         return Ok(new { success = true, pool });
     }
@@ -159,4 +201,13 @@ public class InterfacePoolDto
     public String? RangeEnd { get; set; }
     public Int32 LeaseTime { get; set; }
     public String? DnsServers { get; set; }
+}
+
+/// <summary>DHCP 批量应用 DTO。poolIds/bindingIds 不传则全量应用</summary>
+public class DhcpApplyDto
+{
+    /// <summary>要应用的地址池 ID 列表</summary>
+    public Int32[]? PoolIds { get; set; }
+    /// <summary>要应用的静态绑定 ID 列表</summary>
+    public Int32[]? BindingIds { get; set; }
 }

@@ -3,7 +3,7 @@ import { Button } from '@/components/atoms'
 import { Modal } from '@/components/common/Modal'
 import { DataTable, type DataColumn } from '@/components/common/DataTable'
 import { showToast } from '@/stores/toastStore'
-import { getDhcpPools, getDhcpBindings, scanDhcpSystem, addDhcpBinding, bulkImportDhcpBindings, updateDhcpBinding, deleteDhcpBinding, type DhcpPool, type DhcpBinding } from '@/lib/api'
+import { getDhcpPools, getDhcpBindings, scanDhcpSystem, addDhcpBinding, bulkImportDhcpBindings, updateDhcpBinding, deleteDhcpBinding, applyDhcpConfig, type DhcpPool, type DhcpBinding } from '@/lib/api'
 
 export function DhcpPage() {
   const [pools, setPools] = useState<DhcpPool[]>([])
@@ -42,6 +42,12 @@ export function DhcpPage() {
     if (!form.mac || !form.ip) { showToast('warning', 'MAC 和 IP 为必填'); return }
     try { await addDhcpBinding(form); showToast('success', '绑定已添加'); setShowAdd(false); setForm({ mac: '', ip: '', hostName: '' }); await fetchData() }
     catch { showToast('error', '添加失败') }
+  }
+
+  // ── 批量应用 ──
+  const handleApplyAll = async () => {
+    try { await applyDhcpConfig(); showToast('success', '配置已全部应用到系统'); await fetchData() }
+    catch { showToast('error', '应用配置失败') }
   }
 
   // ── CSV 导出 ──
@@ -163,6 +169,7 @@ export function DhcpPage() {
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">静态绑定</h2>
           <div className="flex items-center gap-2">
+            <Button size="sm" variant="primary" onClick={handleApplyAll}>应用全部配置</Button>
             <Button size="sm" variant="soft" onClick={handleExportCSV}>导出 CSV</Button>
             <Button size="sm" variant="soft" onClick={handleImportClick} disabled={importing}>
               {importing ? '导入中…' : '导入 CSV'}

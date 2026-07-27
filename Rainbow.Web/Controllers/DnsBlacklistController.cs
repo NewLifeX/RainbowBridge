@@ -78,7 +78,6 @@ public class DnsBlacklistController : ControllerBase
     {
         item.Source = "User";
         item.Insert();
-        TryApplyDnsmasq();
         return Ok(new { success = true });
     }
 
@@ -91,7 +90,6 @@ public class DnsBlacklistController : ControllerBase
         var e = DnsBlacklist.FindById(id);
         if (e == null) return NotFound();
         e.Delete();
-        TryApplyDnsmasq();
         return Ok(new { success = true });
     }
 

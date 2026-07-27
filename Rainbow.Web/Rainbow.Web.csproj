@@ -4,8 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Rainbow</AssemblyName>
     <RootNamespace>Rainbow.Web</RootNamespace>
-    <AssemblyTitle>彩虹桥API后端</AssemblyTitle>
-    <Description>Rainbow 家庭软路由 Web 管理平台 API，React 前后端分离，XCode 数据层驱动</Description>
+    <AssemblyTitle>彩虹桥软路由</AssemblyTitle>
+    <Description>Rainbow 通用软路由系统，提供多 WAN 负载均衡、DHCP/DNS 管控、防火墙、VPN 等全场景网络管理功能</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2026 NewLife</Copyright>
     <VersionPrefix>1.0</VersionPrefix>

@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using Rainbow.Entity;
@@ -29,7 +31,6 @@ public class DnsController : ControllerBase
     public ActionResult AddRule([FromBody] DnsRule rule)
     {
         rule.Insert();
-        TryApplyDnsmasq();
         return Ok(new { success = true, id = rule.Id });
     }
 
@@ -44,7 +45,6 @@ public class DnsController : ControllerBase
         if (entity == null) return NotFound();
         entity.Domain = rule.Domain; entity.TargetIp = rule.TargetIp; entity.RuleKind = rule.RuleKind; entity.Enable = rule.Enable;
         entity.Update();
-        TryApplyDnsmasq();
         return Ok(new { success = true });
     }
 
@@ -57,7 +57,6 @@ public class DnsController : ControllerBase
         var r = DnsRule.FindById(id);
         if (r == null) return NotFound();
         r.Delete();
-        TryApplyDnsmasq();
         return Ok(new { success = true });
     }
 
@@ -86,7 +85,6 @@ public class DnsController : ControllerBase
             rule.Enable = dto.Enable;
             rule.Update();
         }
-        TryApplyDnsmasq();
         return Ok(new { success = true, enabled = dto.Enable, affectedCount = rules.Count });
     }
 
@@ -105,8 +103,38 @@ public class DnsController : ControllerBase
         rule.RuleKind = Rainbow.Entity.Models.RuleKinds.白名单;
         rule.Enable = true;
         rule.Insert();
-        TryApplyDnsmasq();
         return Ok(new { success = true, id = rule.Id });
+    }
+
+    /// <summary>批量应用 DNS 规则到系统。将当前 DB 中的 DNS 规则写入 dnsmasq 配置并重载服务</summary>
+    /// <param name="dto">可选规则 ID 列表，不传则全量应用</param>
+    /// <returns>操作结果</returns>
+    [HttpPost("apply")]
+    public async Task<ActionResult> ApplyRules([FromBody] ApplyDto? dto)
+    {
+        try
+        {
+            var ok = await _dnsmasqManager.ApplyAsync();
+            if (ok)
+            {
+                // 批量更新 LastWriteTime
+                var ids = dto?.Ids;
+                var rules = ids != null && ids.Length > 0
+                    ? DnsRule.FindAll().Where(r => ids.Contains(r.Id))
+                    : DnsRule.FindAll();
+                foreach (var rule in rules)
+                {
+                    rule.LastWriteTime = DateTime.Now;
+                    rule.Update();
+                }
+                return Ok(new { success = true });
+            }
+            return BadRequest(new { error = "应用配置失败" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     /// <summary>尝试应用 dnsmasq 配置（最佳努力，失败不影响 API 返回）</summary>
@@ -128,4 +156,11 @@ public class ChildrenModeDto
 {
     /// <summary>是否启用</summary>
     public Boolean Enable { get; set; }
+}
+
+/// <summary>批量应用 DTO。传 IDs 则选择性应用，不传则全量</summary>
+public class ApplyDto
+{
+    /// <summary>要应用的规则 ID 列表，null/空数组表示全量应用</summary>
+    public Int32[]? Ids { get; set; }
 }

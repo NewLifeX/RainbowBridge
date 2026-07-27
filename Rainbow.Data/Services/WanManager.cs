@@ -79,20 +79,22 @@ public class WanManager
                         Enable = true,
                         Weight = 1,
                     };
+                    exists.LastSyncTime = DateTime.Now;
                     exists.Insert();
                     added++;
                     Log.Info("WAN扫描：新增网口 {0} IP={1}", name, ip);
                 }
                 else
                 {
-                    // 更新 IP（如有变化）
+                    // 更新 IP（如有变化），保持原有 Enable 状态
                     if (ip != null && exists.IP != ip)
                     {
                         exists.IP = ip;
-                        exists.Update();
-                        updated++;
-                        Log.Info("WAN扫描：更新网口 {0} IP={1}", name, ip);
                     }
+                    exists.LastSyncTime = DateTime.Now;
+                    exists.Update();
+                    updated++;
+                    Log.Info("WAN扫描：更新网口 {0} IP={1}", name, ip);
                 }
 
                 list.Add(exists);
@@ -105,6 +107,16 @@ public class WanManager
 
         // 通过路由表判断默认路由归属接口，自动标记 WAN/LAN
         await DetectWanByRoute(list);
+
+        // 多余的 WAN 接口：DB 中有但系统网络接口中不存在 → 自动禁用
+        var seenIds = new HashSet<Int32>(list.Select(w => w.Id));
+        var extraWans = WanInterface.FindAll().Where(w => !seenIds.Contains(w.Id) && w.Enable);
+        foreach (var extra in extraWans)
+        {
+            extra.Enable = false;
+            extra.Update();
+            Log.Info("WAN扫描：禁用多余网口 {0}", extra.Name);
+        }
 
         Log.Info("WAN扫描完成：新增{0}，更新{1}，总计{2}", added, updated, list.Count);
         return list;

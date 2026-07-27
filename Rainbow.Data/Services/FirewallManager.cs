@@ -101,6 +101,7 @@ public class FirewallManager
             var inserted = 0;
             var updated = 0;
 
+            var matchedIds = new HashSet<Int32>();
             foreach (var rule in rules)
             {
                 // 按特征字段查找已存在的规则：(Chain, Protocol, Source, ExtPort, IntIp, IntPort)
@@ -119,14 +120,27 @@ public class FirewallManager
                     existing.Action = rule.Action;
                     existing.Description = rule.Description;
                     existing.Kind = rule.Kind;
+                    existing.LastSyncTime = DateTime.Now;
                     existing.Update();
                     updated++;
+                    matchedIds.Add(existing.Id);
                 }
                 else
                 {
+                    rule.LastSyncTime = DateTime.Now;
                     rule.Insert();
                     inserted++;
+                    matchedIds.Add(rule.Id);
                 }
+            }
+
+            // 多余的 DB 记录：系统中不存在的规则 → 自动禁用
+            var extraRules = FirewallRule.FindAll().Where(r => !matchedIds.Contains(r.Id) && r.Enable);
+            foreach (var extra in extraRules)
+            {
+                extra.Enable = false;
+                extra.Update();
+                updated++;
             }
 
             var dbTotal = FirewallRule.FindAll().Count;

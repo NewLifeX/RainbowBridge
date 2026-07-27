@@ -80,6 +80,24 @@ public partial class DhcpBinding
     [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
 
+    private DateTime _LastSyncTime;
+    /// <summary>最后扫描。最后一次从OS扫描同步到DB的时间</summary>
+    [Category("扩展")]
+    [DisplayName("最后扫描")]
+    [Description("最后扫描。最后一次从OS扫描同步到DB的时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("LastSyncTime", "最后扫描。最后一次从OS扫描同步到DB的时间", "")]
+    public DateTime LastSyncTime { get => _LastSyncTime; set { if (OnPropertyChanging("LastSyncTime", value)) { _LastSyncTime = value; OnPropertyChanged("LastSyncTime"); } } }
+
+    private DateTime _LastWriteTime;
+    /// <summary>最后写入。最后一次从DB写入OS系统的时间</summary>
+    [Category("扩展")]
+    [DisplayName("最后写入")]
+    [Description("最后写入。最后一次从DB写入OS系统的时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("LastWriteTime", "最后写入。最后一次从DB写入OS系统的时间", "")]
+    public DateTime LastWriteTime { get => _LastWriteTime; set { if (OnPropertyChanging("LastWriteTime", value)) { _LastWriteTime = value; OnPropertyChanged("LastWriteTime"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建用户</summary>
     [Category("扩展")]
@@ -159,6 +177,8 @@ public partial class DhcpBinding
             "AuthStatus" => _AuthStatus,
             "DeviceId" => _DeviceId,
             "Enable" => _Enable,
+            "LastSyncTime" => _LastSyncTime,
+            "LastWriteTime" => _LastWriteTime,
             "CreateUserId" => _CreateUserId,
             "CreateIp" => _CreateIp,
             "CreateTime" => _CreateTime,
@@ -179,6 +199,8 @@ public partial class DhcpBinding
                 case "AuthStatus": _AuthStatus = value.ToInt(); break;
                 case "DeviceId": _DeviceId = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
+                case "LastSyncTime": _LastSyncTime = value.ToDateTime(); break;
+                case "LastWriteTime": _LastWriteTime = value.ToDateTime(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateIp": _CreateIp = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -299,6 +321,12 @@ public partial class DhcpBinding
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
 
+        /// <summary>最后扫描。最后一次从OS扫描同步到DB的时间</summary>
+        public static readonly Field LastSyncTime = FindByName("LastSyncTime");
+
+        /// <summary>最后写入。最后一次从DB写入OS系统的时间</summary>
+        public static readonly Field LastWriteTime = FindByName("LastWriteTime");
+
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
 
@@ -346,6 +374,12 @@ public partial class DhcpBinding
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
+
+        /// <summary>最后扫描。最后一次从OS扫描同步到DB的时间</summary>
+        public const String LastSyncTime = "LastSyncTime";
+
+        /// <summary>最后写入。最后一次从DB写入OS系统的时间</summary>
+        public const String LastWriteTime = "LastWriteTime";
 
         /// <summary>创建用户</summary>
         public const String CreateUserId = "CreateUserId";

@@ -222,6 +222,7 @@ public class PppManager
                                 AutoReconnect = true,
                                 ReconnectDelay = 30,
                             };
+                            exists.LastSyncTime = DateTime.Now;
                             exists.Insert();
                             added++;
                             Log.Info("PPPoE扫描：新增账号 {0} 接口={1}", exists.Name, iface);
@@ -233,10 +234,11 @@ public class PppManager
                             {
                                 exists.Name = secret.username;
                                 exists.Password = secret.password;
-                                exists.Update();
-                                updated++;
-                                Log.Info("PPPoE扫描：更新账号 {0} 接口={1}", exists.Name, iface);
                             }
+                            exists.LastSyncTime = DateTime.Now;
+                            exists.Update();
+                            updated++;
+                            Log.Info("PPPoE扫描：更新账号 {0} 接口={1}", exists.Name, iface);
                         }
 
                         list.Add(exists);
@@ -262,6 +264,16 @@ public class PppManager
         catch (Exception ex)
         {
             Log.Error("PPPoE扫描异常：{0}", ex.Message);
+        }
+
+        // 多余的 PPPoE 账号：DB 中有但系统配置中无 → 自动禁用
+        var seenIds = new HashSet<Int32>(list.Select(a => a.Id));
+        var extraAccounts = PppoeAccount.FindAll().Where(a => !seenIds.Contains(a.Id) && a.Enable);
+        foreach (var extra in extraAccounts)
+        {
+            extra.Enable = false;
+            extra.Update();
+            Log.Info("PPPoE扫描：禁用多余账号 {0}", extra.Name);
         }
 
         Log.Info("PPPoE扫描完成：新增{0}，更新{1}，总计{2}", added, updated, list.Count);

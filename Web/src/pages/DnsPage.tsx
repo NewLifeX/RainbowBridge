@@ -4,7 +4,7 @@ import { Modal } from '@/components/common/Modal'
 import { DataTable, type DataColumn } from '@/components/common/DataTable'
 import { showToast } from '@/stores/toastStore'
 import {
-  getDnsRules, addDnsRule, updateDnsRule, deleteDnsRule,
+  getDnsRules, addDnsRule, updateDnsRule, deleteDnsRule, applyDnsRules,
   getDnsBlacklist, getDnsBlockStats, addDnsBlacklist, deleteDnsBlacklist,
   type DnsRule, type DnsBlacklistItem, type DnsBlockCategory,
 } from '@/lib/api'
@@ -105,7 +105,13 @@ export function DnsPage() {
         <div>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">域名规则</h2>
-            <Button size="sm" variant="soft" onClick={() => setShowAddRule(true)}>添加规则</Button>
+            <div className="flex gap-2">
+              <Button size="sm" variant="primary" onClick={async () => {
+                try { await applyDnsRules(); showToast('success', 'DNS 规则已全部应用到系统'); await fetchData() }
+                catch { showToast('error', '应用失败') }
+              }}>应用全部规则</Button>
+              <Button size="sm" variant="soft" onClick={() => setShowAddRule(true)}>添加规则</Button>
+            </div>
           </div>
           <DataTable data={rules} columns={ruleColumns} rowKey={(r) => r.id} searchFields={['domain']} searchPlaceholder="搜索域名…" loading={loading} emptyText="暂无规则" />
         </div>
