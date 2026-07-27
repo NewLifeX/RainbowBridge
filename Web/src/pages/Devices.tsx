@@ -231,6 +231,13 @@ export function Devices() {
       render: (d) => d.ip || '-',
     },
     {
+      key: 'interfaceName',
+      label: '接口',
+      sortable: true,
+      className: 'font-mono text-xs',
+      render: (d) => d.interfaceName || '-',
+    },
+    {
       key: 'hostName',
       label: '主机名',
       sortable: true,
@@ -273,6 +280,16 @@ export function Devices() {
           </span>
         )
       },
+    },
+    {
+      key: 'member',
+      label: '家庭成员',
+      sortable: true,
+      render: (d) => (
+        <span className="text-xs text-[var(--color-text-tertiary)]">
+          {d.memberName || '-'}
+        </span>
+      ),
     },
     {
       key: 'group',

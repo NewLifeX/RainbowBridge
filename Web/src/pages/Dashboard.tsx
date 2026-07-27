@@ -33,49 +33,6 @@ export function Dashboard() {
   const resizeHandler = useRef<(() => void) | null>(null);
   const trafficHistory = useRef<Map<string, Array<[number, number]>>>(new Map()); // name -> [ts, txSpeed]
 
-  // 初始化 ECharts —— 独立于数据轮询，确保 chartRef.current 已可用（stats 加载后 div 才存在）
-  useEffect(() => {
-    if (!chartRef.current || chartInstance.current) return;
-
-    const chart = echarts.init(chartRef.current);
-    chartInstance.current = chart;
-
-    // 读取当前主题色
-    const root = document.documentElement;
-    const textSecondary = getComputedStyle(root).getPropertyValue('--color-text-secondary').trim();
-    const textTertiary = getComputedStyle(root).getPropertyValue('--color-text-tertiary').trim();
-    const borderSubtle = getComputedStyle(root).getPropertyValue('--color-border-subtle').trim();
-    const surface0 = getComputedStyle(root).getPropertyValue('--color-surface-0').trim();
-
-    chart.setOption({
-      tooltip: {
-        trigger: 'axis',
-        backgroundColor: surface0,
-        borderColor: borderSubtle,
-        textStyle: { color: textSecondary, fontSize: 12 },
-      },
-      legend: { data: [] as string[], bottom: 0, textStyle: { color: textSecondary, fontSize: 11 } },
-      grid: { left: 50, right: 30, top: 20, bottom: 40 },
-      xAxis: {
-        type: 'time',
-        axisLabel: { fontSize: 10, color: textTertiary },
-        axisLine: { lineStyle: { color: borderSubtle } },
-        splitLine: { show: false },
-      },
-      yAxis: {
-        type: 'value',
-        axisLabel: { formatter: (v: number) => fmtSpeed(v), color: textTertiary, fontSize: 10 },
-        splitLine: { lineStyle: { color: borderSubtle, type: 'dashed' as const } },
-      },
-      series: [] as echarts.SeriesOption[],
-    });
-
-    // 监听尺寸变化
-    const handleResize = () => chart.resize();
-    resizeHandler.current = handleResize;
-    window.addEventListener('resize', handleResize);
-  }, [stats]);
-
   // 数据轮询（仅挂载时启动一次）
   useEffect(() => {
     const fetchData = async () => {
@@ -118,7 +75,47 @@ export function Dashboard() {
   }, []);
 
   function updateChart(data: TrafficItem[]) {
-    const chart = chartInstance.current;
+    let chart = chartInstance.current;
+
+    // 懒初始化：首次有流量数据且 DOM 就绪时创建 ECharts（避免依赖 useEffect 时序）
+    if (!chart && chartRef.current) {
+      chart = echarts.init(chartRef.current);
+      chartInstance.current = chart;
+
+      const root = document.documentElement;
+      const textSecondary = getComputedStyle(root).getPropertyValue('--color-text-secondary').trim();
+      const textTertiary = getComputedStyle(root).getPropertyValue('--color-text-tertiary').trim();
+      const borderSubtle = getComputedStyle(root).getPropertyValue('--color-border-subtle').trim();
+      const surface0 = getComputedStyle(root).getPropertyValue('--color-surface-0').trim();
+
+      chart.setOption({
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: surface0,
+          borderColor: borderSubtle,
+          textStyle: { color: textSecondary, fontSize: 12 },
+        },
+        legend: { data: [] as string[], bottom: 0, textStyle: { color: textSecondary, fontSize: 11 } },
+        grid: { left: 50, right: 30, top: 20, bottom: 40 },
+        xAxis: {
+          type: 'time',
+          axisLabel: { fontSize: 10, color: textTertiary },
+          axisLine: { lineStyle: { color: borderSubtle } },
+          splitLine: { show: false },
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { formatter: (v: number) => fmtSpeed(v), color: textTertiary, fontSize: 10 },
+          splitLine: { lineStyle: { color: borderSubtle, type: 'dashed' } },
+        },
+        series: [],
+      });
+
+      const handleResize = () => chart!.resize();
+      resizeHandler.current = handleResize;
+      window.addEventListener('resize', handleResize);
+    }
+
     if (!chart) return;
 
     const now = Date.now();
