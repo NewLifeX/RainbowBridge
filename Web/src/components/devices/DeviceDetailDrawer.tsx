@@ -298,7 +298,7 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
                     aria-checked={form.staticIP}
                     onClick={() => updateForm('staticIP', !form.staticIP)}
                     className={`
-                      relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent
+                      relative inline-flex items-center h-5 w-9 shrink-0 cursor-pointer rounded-full
                       transition-colors duration-200 ease-out
                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/55
                       ${form.staticIP ? 'bg-[color:var(--color-brand-500)]' : 'bg-[var(--color-surface-3)]'}
@@ -306,9 +306,10 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
                   >
                     <span
                       className={`
-                        pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm
-                        transition-transform duration-200 ease-out
-                        ${form.staticIP ? 'translate-x-4' : 'translate-x-0'}
+                        pointer-events-none absolute inline-block h-4 w-4 rounded-full bg-white shadow-sm
+                        transition-all duration-200 ease-out
+                        top-0.5
+                        ${form.staticIP ? 'left-[18px]' : 'left-0.5'}
                       `}
                     />
                   </button>
