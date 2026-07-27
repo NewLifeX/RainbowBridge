@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Net;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using NewLife;
 using NewLife.Log;
@@ -10,11 +14,20 @@ using Rainbow.Entity;
 
 namespace Rainbow.Services;
 
-/// <summary>主机名富化服务。通过 DHCP 租约 + mDNS/Avahi + NetBIOS 三种策略自动发现局域网设备的主机名</summary>
+/// <summary>主机名富化服务。通过 DHCP 租约 + 反向 DNS + DNS 客户端缓存等多种策略自动发现局域网设备的主机名</summary>
+/// <remarks>
+/// 策略优先级（按平台自适应）：
+/// Windows: DHCP租约 → DNS客户端缓存(Get-DnsClientCache) → 反向DNS(Dns.GetHostEntryAsync)
+/// Linux:   DHCP租约 → mDNS/Avahi → NetBIOS → 反向DNS(arp -a)
+/// 其他:    DHCP租约 → 反向DNS(Dns.GetHostEntryAsync)
+/// </remarks>
 public class HostnameEnricherService
 {
     private readonly DnsmasqManager _dnsmasqManager;
     private readonly ShellExecutor _shell;
+
+    // 单次富化周期内的 IP→主机名缓存，避免重复查询同一 IP
+    private readonly ConcurrentDictionary<String, String> _ipCache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>构造主机名富化服务</summary>
     /// <param name="dnsmasqManager">Dnsmasq 管理器，提供 DHCP 租约数据</param>
@@ -27,16 +40,19 @@ public class HostnameEnricherService
 
     /// <summary>对所有缺少主机名的在线设备执行全量富化</summary>
     /// <remarks>
-    /// 策略优先级：
-    /// 1. DHCP 租约（最快，本地文件读取，覆盖所有 DHCP 客户端）
-    /// 2. mDNS/Avahi（零配置网络，覆盖 Apple/Linux/IoT 设备）
-    /// 3. NetBIOS（Windows 设备）
+    /// 按平台自适应策略优先级：
+    /// Windows: DHCP租约 → DNS客户端缓存 → 反向DNS(Dns.GetHostEntryAsync)
+    /// Linux:   DHCP租约 → mDNS/Avahi → NetBIOS → 反向DNS(arp -a)
+    /// 其他:    DHCP租约 → 反向DNS(Dns.GetHostEntryAsync)
     /// 
     /// DHCP 租约同步是同步执行的（本地文件，快速）；
-    /// mDNS 和 NetBIOS 因涉及网络查询，在后台执行。
+    /// 网络查询类在后台线程执行，不阻塞调用方。
     /// </remarks>
     public async Task EnrichAllAsync()
     {
+        // 清空单次富化周期的 IP 缓存
+        _ipCache.Clear();
+
         // 第一步：从 DHCP 租约批量同步（本地文件，快速）
         await EnrichFromDhcpLeasesAsync();
 
@@ -49,9 +65,27 @@ public class HostnameEnricherService
         {
             try
             {
-                await EnrichFromMdnsAsync(remaining);
-                await EnrichFromNetbiosAsync(remaining);
-                await EnrichFromReverseDnsAsync(remaining);
+                var isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+                var isLinux = RuntimeInformation.IsOSPlatform(OSPlatform.Linux);
+
+                if (isWindows)
+                {
+                    // Windows 策略：DNS 客户端缓存优先，反向 DNS 兜底
+                    await EnrichFromWindowsDnsClientCacheAsync(remaining);
+                    await EnrichFromReverseDnsDotnetAsync(remaining);
+                }
+                else if (isLinux)
+                {
+                    // Linux 策略：保持原有顺序
+                    await EnrichFromMdnsAsync(remaining);
+                    await EnrichFromNetbiosAsync(remaining);
+                    await EnrichFromReverseDnsAsync(remaining);
+                }
+                else
+                {
+                    // 其他平台（macOS 等）：仅尝试跨平台反向 DNS
+                    await EnrichFromReverseDnsDotnetAsync(remaining);
+                }
             }
             catch (Exception ex)
             {
@@ -270,6 +304,130 @@ public class HostnameEnricherService
         }
     }
 
+    // ── Windows DNS 客户端缓存方案 ──
+
+    /// <summary>通过 Windows DNS 客户端缓存批量解析主机名</summary>
+    /// <remarks>
+    /// Windows DNS 客户端服务（Dnscache）缓存所有 DNS 解析结果，包括反向查询（PTR）记录。
+    /// 通过 PowerShell Get-DnsClientCache 读取缓存中的 PTR 记录，直接获取 IP→主机名映射。
+    /// 速度快（本地内存读取），无网络开销。覆盖所有近期被反向解析过的设备。
+    /// 支持 Windows 8+/Windows Server 2012+。
+    /// </remarks>
+    private async Task EnrichFromWindowsDnsClientCacheAsync(IList<DeviceOnline> remaining)
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return;
+        if (remaining.Count == 0) return;
+
+        try
+        {
+            var (stdout, success) = await RunPowerShellAsync(
+                "Get-DnsClientCache -Type Ptr | ForEach-Object { $_.Name + '|' + $_.Data }");
+
+            if (!success || stdout.IsNullOrEmpty()) return;
+
+            // 解析每行 "hostname|ip" 格式输出
+            var localCache = new Dictionary<String, String>(StringComparer.OrdinalIgnoreCase);
+            foreach (var line in stdout.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var trimmed = line.Trim();
+                if (trimmed.IsNullOrEmpty()) continue;
+
+                var parts = trimmed.Split('|', 2);
+                if (parts.Length < 2) continue;
+
+                var hostname = parts[0].Trim();
+                var ip = parts[1].Trim();
+
+                if (hostname.IsNullOrEmpty() || ip.IsNullOrEmpty()) continue;
+                if (!IsLanIp(ip)) continue;
+                if (_ipCache.ContainsKey(ip)) continue;
+
+                localCache[ip] = hostname;
+            }
+
+            if (localCache.Count == 0) return;
+
+            foreach (var online in remaining)
+            {
+                if (online.IP.IsNullOrEmpty()) continue;
+                if (!online.HostName.IsNullOrEmpty() && online.HostName != online.Mac) continue;
+
+                if (!localCache.TryGetValue(online.IP, out var hostname)) continue;
+
+                _ipCache[online.IP] = hostname;
+                online.HostName = hostname;
+                online.Update();
+                SyncDeviceHostname(online.DeviceId, hostname);
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteLine("HostnameEnricherService Windows DNS 客户端缓存异常: {0}", ex);
+        }
+    }
+
+    // ── 跨平台反向 DNS 方案 ──
+
+    /// <summary>通过 .NET Dns.GetHostEntryAsync 反向 DNS 批量解析主机名</summary>
+    /// <remarks>
+    /// 使用 System.Net.Dns.GetHostEntryAsync 向系统配置的 DNS 服务器查询 PTR 记录。
+    /// 跨平台方案，Windows/Linux/macOS 均适用。
+    /// 如果路由器/DHCP 服务器将客户端主机名注册到 DNS（如 dnsmasq 的 PTR 记录），
+    /// 此方法能解析出主机名。效果等同于 nslookup <ip>。
+    /// </remarks>
+    private async Task EnrichFromReverseDnsDotnetAsync(IList<DeviceOnline> remaining)
+    {
+        if (remaining.Count == 0) return;
+
+        foreach (var online in remaining)
+        {
+            if (online.IP.IsNullOrEmpty()) continue;
+            if (!online.HostName.IsNullOrEmpty() && online.HostName != online.Mac) continue;
+            if (_ipCache.ContainsKey(online.IP)) continue;
+
+            var hostname = await ResolveFromReverseDnsDotnetAsync(online.IP);
+            if (hostname.IsNullOrEmpty()) continue;
+
+            _ipCache[online.IP] = hostname;
+            online.HostName = hostname;
+            online.Update();
+            SyncDeviceHostname(online.DeviceId, hostname);
+        }
+    }
+
+    /// <summary>通过 Dns.GetHostEntryAsync 解析单个 IP 的主机名</summary>
+    /// <param name="ip">IP 地址</param>
+    /// <returns>主机名，未找到返回 null</returns>
+    private static async Task<String?> ResolveFromReverseDnsDotnetAsync(String ip)
+    {
+        if (ip.IsNullOrEmpty() || !IsLanIp(ip)) return null;
+
+        try
+        {
+            // 3 秒超时，避免 DNS 服务器无响应时长时间阻塞
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            var entry = await System.Net.Dns.GetHostEntryAsync(ip).WaitAsync(cts.Token);
+
+            if (entry == null) return null;
+
+            var hostname = entry.HostName;
+            if (hostname.IsNullOrEmpty()) return null;
+
+            // 去掉末尾的点（完全限定域名的标准表示法）
+            if (hostname.EndsWith('.'))
+                hostname = hostname[..^1];
+
+            // 如果是 IP 格式返回，说明未解析到主机名
+            if (IPAddress.TryParse(hostname, out _)) return null;
+
+            return hostname;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     // ── 辅助方法 ──
 
     /// <summary>将主机名同步到 Device 表</summary>
@@ -289,6 +447,60 @@ public class HostnameEnricherService
         catch (Exception ex)
         {
             XTrace.WriteLine("HostnameEnricherService 同步 Device 主机名异常: {0}", ex);
+        }
+    }
+
+    /// <summary>判断 IP 是否为局域网私有地址</summary>
+    /// <param name="ip">IP 地址</param>
+    /// <returns>true 表示是局域网地址</returns>
+    internal static Boolean IsLanIp(String? ip)
+    {
+        if (ip.IsNullOrEmpty()) return false;
+
+        if (!IPAddress.TryParse(ip, out var addr)) return false;
+        if (addr.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return false;
+
+        var bytes = addr.GetAddressBytes();
+        var first = bytes[0];
+
+        // 10.0.0.0/8
+        if (first == 10) return true;
+        // 172.16.0.0/12
+        if (first == 172 && bytes[1] >= 16 && bytes[1] <= 31) return true;
+        // 192.168.0.0/16
+        if (first == 192) return true;
+        // 169.254.0.0/16（链路本地，排除）
+        if (first == 169 && bytes[1] == 254) return false;
+
+        return false;
+    }
+
+    /// <summary>执行 PowerShell 命令并返回输出</summary>
+    /// <param name="command">PowerShell 命令</param>
+    /// <returns>(标准输出, 是否成功)</returns>
+    private static async Task<(String? stdout, Boolean success)> RunPowerShellAsync(String command)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo("powershell")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            psi.ArgumentList.Add("-Command");
+            psi.ArgumentList.Add(command);
+
+            using var process = new Process { StartInfo = psi };
+            process.Start();
+            var stdout = await process.StandardOutput.ReadToEndAsync();
+            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            return (stdout, process.ExitCode == 0);
+        }
+        catch
+        {
+            return (null, false);
         }
     }
 }
