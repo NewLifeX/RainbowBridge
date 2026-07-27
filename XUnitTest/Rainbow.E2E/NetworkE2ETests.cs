@@ -9,10 +9,10 @@ public class NetworkE2ETests : RainbowE2ETests
 {
     public NetworkE2ETests(E2ETestFixture fixture) : base(fixture) { }
 
-    [Fact(DisplayName = "E2E_Network_加载网口概览页面")]
+    [Fact(DisplayName = "E2E_Network_加载网络概览页面")]
     public async Task NetworkPage_LoadsSuccessfully()
     {
-        await NavigateToAsync("/wan/network");
+        await NavigateToAsync("/network");
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Page.WaitForTimeoutAsync(2000);
 
@@ -25,7 +25,7 @@ public class NetworkE2ETests : RainbowE2ETests
     {
         await AssertNoJavaScriptErrorsAsync(async () =>
         {
-            await NavigateToAsync("/wan/network");
+            await NavigateToAsync("/network");
             await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
             await Page.WaitForTimeoutAsync(3000);
         });
@@ -38,7 +38,7 @@ public class NetworkE2ETests : RainbowE2ETests
         var crashErrors = new List<String>();
         Page.PageError += (_, msg) => crashErrors.Add(msg);
 
-        await NavigateToAsync("/wan/network");
+        await NavigateToAsync("/network");
         await Page.WaitForTimeoutAsync(3000);
 
         Assert.Empty(crashErrors);

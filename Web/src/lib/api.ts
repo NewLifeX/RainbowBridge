@@ -125,12 +125,14 @@ export function addDhcpBinding(binding: { mac: string; ip: string; hostName?: st
 export function bulkImportDhcpBindings(bindings: Array<{ mac: string; ip: string; hostName?: string }>) { return post<{ success: boolean; added: number; skipped: number; total: number }>('/dhcp-bindings/bulk', bindings); }
 export function updateDhcpBinding(id: number, data: { mac?: string; ip?: string; hostName?: string; authStatus?: number; enable?: boolean }) { return put<{ success: boolean }>(`/dhcp-bindings/${id}`, data); }
 export function deleteDhcpBinding(id: number) { return del(`/dhcp-bindings/${id}`); }
+export function applyDhcpConfig(poolIds?: number[], bindingIds?: number[]) { return post<{ success: boolean }>('/dhcp/apply', { poolIds, bindingIds }); }
 
 // ── DNS ──
 export function getDnsRules() { return get<DnsRule[]>('/dns/rules'); }
 export function addDnsRule(rule: { domain: string; ip: string; kind?: number }) { return post('/dns/rules', rule); }
 export function updateDnsRule(id: number, rule: { domain?: string; ip?: string; kind?: number }) { return put(`/dns/rules/${id}`, rule); }
 export function deleteDnsRule(id: number) { return del(`/dns/rules/${id}`); }
+export function applyDnsRules(ids?: number[]) { return post<{ success: boolean }>('/dns/apply', { ids }); }
 export function getDnsBlacklist() { return get<DnsBlacklistItem[]>('/dns/blacklist'); }
 export function getDnsBlockStats() { return get<DnsBlockCategory[]>('/dns/blacklist/categories'); }
 export function getDnsBlockDetailedStats(top?: number) { return get<DnsBlockDetailedStats>(`/dns/blacklist/stats${top ? `?top=${top}` : ''}`); }
@@ -311,12 +313,12 @@ export interface WanInterface { id: number; name: string; kind: number; ip: stri
 export interface PppoeStatus { isConnected: boolean; publicIp: string; connectedSeconds: number; localIp: string; remoteIp: string; interfaceName: string; }
 export interface PppoeAccount { id: number; name: string; password?: string; interface_: string; serviceName?: string; autoReconnect: boolean; reconnectDelay: number; enable: boolean; connected: boolean; publicIP?: string; connectTime?: string; uptime: number; }
 export interface DhcpPool { id: number; interfaceName: string; startIp: string; endIp: string; netmask?: string; gateway: string; dns: string; enable: boolean; }
-export interface DhcpBinding { id: number; mac: string; ip: string; hostName: string; enable: boolean; authStatus: number; }
-export interface DnsRule { id: number; domain: string; ip: string; kind: number; enable: boolean; }
+export interface DhcpBinding { id: number; mac: string; ip: string; hostName: string; enable: boolean; authStatus: number; lastSyncTime?: string; lastWriteTime?: string; }
+export interface DnsRule { id: number; domain: string; ip: string; kind: number; enable: boolean; lastSyncTime?: string; lastWriteTime?: string; }
 export interface DnsBlacklistItem { id: number; domain: string; category: string; source: string; enable: boolean; }
 export interface DnsBlockCategory { category: string; count: number; totalHits?: number; }
 export interface DnsBlockDetailedStats { totalHits: number; totalRules: number; categories: Array<{ category: string; ruleCount: number; hitCount: number }>; topDomains: Array<{ domain: string; category: string; hits: number }>; }
-export interface FirewallRule { id: number; kind: number; protocol: string; extPort: number; intIP: string; intPort: number; enable: boolean; chain?: string; action?: string; source?: string; description?: string; }
+export interface FirewallRule { id: number; kind: number; protocol: string; extPort: number; intIP: string; intPort: number; enable: boolean; chain?: string; action?: string; source?: string; description?: string; lastSyncTime?: string; lastWriteTime?: string; }
 
 // ── IPv6 ──
 export interface IPv6Info { enabled: boolean; wanAddresses: string[]; lanPrefix: string; dhcpv6Enabled: boolean; raEnabled: boolean; }

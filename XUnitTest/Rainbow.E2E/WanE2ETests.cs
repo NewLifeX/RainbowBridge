@@ -12,7 +12,7 @@ public class WanE2ETests : RainbowE2ETests
     [Fact(DisplayName = "E2E_WAN_加载WAN页面")]
     public async Task WanPage_LoadsSuccessfully()
     {
-        await NavigateToAsync("/wan");
+        await NavigateToAsync("/network/wan");
 
         var title = await Page.TitleAsync();
         Assert.NotEmpty(title);
@@ -21,14 +21,14 @@ public class WanE2ETests : RainbowE2ETests
     [Fact(DisplayName = "E2E_WAN_页面无JS错误和API错误")]
     public async Task WanPage_NoErrors()
     {
-        await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/wan"));
+        await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/network/wan"));
         await AssertNoApiErrorsAsync();
     }
 
     [Fact(DisplayName = "E2E_WAN_新增WAN按钮可见")]
     public async Task WanPage_AddButtonVisible()
     {
-        await NavigateToAsync("/wan");
+        await NavigateToAsync("/network/wan");
 
         // 等待页面渲染，查找新增按钮
         await Page.WaitForTimeoutAsync(2000);
@@ -39,7 +39,7 @@ public class WanE2ETests : RainbowE2ETests
     [Fact(DisplayName = "E2E_WAN_打开新增弹框")]
     public async Task WanPage_OpenAddModal()
     {
-        await NavigateToAsync("/wan");
+        await NavigateToAsync("/network/wan");
         await Page.WaitForTimeoutAsync(2000);
 
         var addBtn = await Page.QuerySelectorAsync("button:has-text('新增 WAN')");

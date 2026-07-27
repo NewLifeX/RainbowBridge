@@ -77,23 +77,29 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/devices" element={<Devices />} />
-            <Route path="/wan" element={<WanPage />} />
-            <Route path="/wan/network" element={<NetworkPage />} />
-            <Route path="/wan/pppoe" element={<PppoePage />} />
-            <Route path="/wan/dhcp" element={<DhcpPage />} />
-            <Route path="/wan/ipv6" element={<IPv6Page />} />
-            <Route path="/firewall" element={<FirewallPage />} />
-            <Route path="/firewall/dns" element={<DnsPage />} />
+            <Route path="/network" element={<NetworkPage />} />
+            <Route path="/network/wan" element={<WanPage />} />
+            <Route path="/network/pppoe" element={<PppoePage />} />
+            <Route path="/network/dhcp" element={<DhcpPage />} />
+            <Route path="/network/ipv6" element={<IPv6Page />} />
             <Route path="/network/vlan" element={<VlanPage />} />
             <Route path="/network/routes" element={<StaticRoutePage />} />
             <Route path="/network/wireguard" element={<WireGuardPage />} />
             <Route path="/network/openvpn" element={<OpenVpnPage />} />
             <Route path="/network/qos" element={<QosPage />} />
+            <Route path="/firewall" element={<FirewallPage />} />
+            <Route path="/firewall/dns" element={<DnsPage />} />
             <Route path="/members" element={<MembersPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/logs" element={<LogPage />} />
             <Route path="/diagnostics" element={<DiagnosticPage />} />
+            {/* 旧路径重定向（兼容旧书签） */}
+            <Route path="/wan" element={<Navigate to="/network/wan" replace />} />
+            <Route path="/wan/network" element={<Navigate to="/network" replace />} />
+            <Route path="/wan/pppoe" element={<Navigate to="/network/pppoe" replace />} />
+            <Route path="/wan/dhcp" element={<Navigate to="/network/dhcp" replace />} />
+            <Route path="/wan/ipv6" element={<Navigate to="/network/ipv6" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AppLayout>

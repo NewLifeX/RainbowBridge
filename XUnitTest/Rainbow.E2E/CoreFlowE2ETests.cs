@@ -74,7 +74,7 @@ public class CoreFlowE2ETests : RainbowE2ETests
     [Fact(DisplayName = "E2E_核心_多WAN页面加载并显示接口卡片")]
     public async Task WanPage_LoadsAndShowsInterfaces()
     {
-        await NavigateToAsync("/wan");
+        await NavigateToAsync("/network/wan");
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Page.WaitForTimeoutAsync(2000);
 
@@ -84,7 +84,7 @@ public class CoreFlowE2ETests : RainbowE2ETests
     [Fact(DisplayName = "E2E_核心_多WAN页面无错误")]
     public async Task WanPage_NoErrors()
     {
-        await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/wan"));
+        await AssertNoJavaScriptErrorsAsync(() => NavigateToAsync("/network/wan"));
         await AssertNoApiErrorsAsync();
     }
 

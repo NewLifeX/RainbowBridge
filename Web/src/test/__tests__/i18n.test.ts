@@ -29,14 +29,14 @@ describe('i18n 国际化框架', () => {
   })
 
   it('SYS-5b: 中文导航翻译完整', () => {
-    const keys = ['dashboard', 'devices', 'wan', 'pppoe', 'dhcp', 'firewall', 'dns', 'members', 'stats', 'settings']
+    const keys = ['dashboard', 'network', 'devices', 'members', 'wan', 'pppoe', 'dhcp', 'ipv6', 'vlan', 'routes', 'qos', 'firewall', 'dns', 'wireguard', 'openvpn', 'stats', 'logs', 'diagnostics', 'settings']
     for (const key of keys) {
       expect(zh.nav).toHaveProperty(key)
     }
   })
 
   it('SYS-5b: 英文导航翻译完整', () => {
-    const keys = ['dashboard', 'devices', 'wan', 'pppoe', 'dhcp', 'firewall', 'dns', 'members', 'stats', 'settings']
+    const keys = ['dashboard', 'network', 'devices', 'members', 'wan', 'pppoe', 'dhcp', 'ipv6', 'vlan', 'routes', 'qos', 'firewall', 'dns', 'wireguard', 'openvpn', 'stats', 'logs', 'diagnostics', 'settings']
     for (const key of keys) {
       expect(en.nav).toHaveProperty(key)
     }

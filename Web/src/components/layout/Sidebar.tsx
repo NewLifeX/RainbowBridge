@@ -19,16 +19,28 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { to: '/', label: '仪表盘', icon: 'dashboard' },
+  { to: '/network', label: '网络概览', icon: 'monitor' },
   {
-    to: '/wan',
-    label: '网络',
-    icon: 'lan',
+    to: '/devices',
+    label: '终端管理',
+    icon: 'devices',
     children: [
-      { to: '/wan', label: '多WAN' },
-      { to: '/wan/network', label: '网口概览' },
-      { to: '/wan/pppoe', label: 'PPPoE 拨号' },
-      { to: '/wan/dhcp', label: 'DHCP 服务' },
-      { to: '/wan/ipv6', label: 'IPv6' },
+      { to: '/devices', label: '设备列表' },
+      { to: '/members', label: '家庭成员' },
+    ],
+  },
+  {
+    to: '/network/wan',
+    label: '网络配置',
+    icon: 'router',
+    children: [
+      { to: '/network/wan', label: '多WAN' },
+      { to: '/network/pppoe', label: 'PPPoE 拨号' },
+      { to: '/network/dhcp', label: 'DHCP 服务' },
+      { to: '/network/ipv6', label: 'IPv6' },
+      { to: '/network/vlan', label: 'VLAN' },
+      { to: '/network/routes', label: '静态路由' },
+      { to: '/network/qos', label: 'QoS 限速' },
     ],
   },
   {
@@ -41,31 +53,19 @@ const navItems: NavItem[] = [
     ],
   },
   {
-    to: '/devices',
-    label: '终端',
-    icon: 'devices',
+    to: '/network/wireguard',
+    label: 'VPN 服务',
+    icon: 'vpn_key',
     children: [
-      { to: '/devices', label: '设备列表' },
-      { to: '/members', label: '家庭成员' },
-    ],
-  },
-  {
-    to: '/network/vlan',
-    label: '高级',
-    icon: 'route',
-    children: [
-      { to: '/network/vlan', label: 'VLAN' },
-      { to: '/network/routes', label: '静态路由' },
       { to: '/network/wireguard', label: 'WireGuard' },
       { to: '/network/openvpn', label: 'OpenVPN' },
-      { to: '/network/qos', label: 'QoS 限速' },
     ],
   },
   { to: '/stats', label: '统计', icon: 'bar_chart' },
   {
     to: '/logs',
-    label: '系统',
-    icon: 'settings',
+    label: '系统运维',
+    icon: 'manage_accounts',
     children: [
       { to: '/logs', label: '操作日志' },
       { to: '/diagnostics', label: '网络诊断' },
