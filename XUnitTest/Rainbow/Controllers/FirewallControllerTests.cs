@@ -9,7 +9,7 @@ namespace XUnitTest.Rainbow.Controllers;
 
 public class FirewallControllerTests
 {
-    private static FirewallManager CreateManager() => new(new ShellExecutor(), new ConfigBackup());
+    private static FirewallManager CreateManager() => new(new ShellExecutor(), new ConfigBackup(), new FakeFirewallAdapter());
 
     [Fact(DisplayName = "Firewall_GetRules_返回规则列表")]
     public void GetRules_ReturnsList()
@@ -96,6 +96,8 @@ public class FirewallControllerTests
         var controller = new FirewallController(CreateManager());
         var result = controller.GetScanStatus();
 
-        Assert.IsType<NotFoundObjectResult>(result);
+        // ActionResult<T> 在 .NET 10 中保持包装类型，需通过 Result 属性访问内部结果
+        var objResult = result.Result;
+        Assert.IsType<NotFoundObjectResult>(objResult);
     }
 }

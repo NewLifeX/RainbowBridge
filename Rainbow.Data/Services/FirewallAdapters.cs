@@ -104,13 +104,24 @@ public class IptablesAdapter : IFirewallAdapter
         return result.Success;
     }
 
-    /// <summary>扫描系统 iptables 规则并解析为结构化实体列表</summary>
+    /// <summary>扫描系统 iptables 规则并解析为结构化实体列表。遍历 filter/nat/mangle 三张表，确保 DNAT/SNAT 等 NAT 规则不被遗漏</summary>
     /// <returns>防火墙规则实体列表</returns>
     public async Task<IList<FirewallRule>> ScanRulesAsync()
     {
-        // 使用 -n（数字格式）避免 DNS 解析，-v 含更多信息
-        var raw = await ListRulesAsync();
-        return IptablesRuleParser.Parse(raw);
+        // iptables -L 默认只列 filter 表，需显式指定 -t 遍历所有表
+        var allRules = new List<FirewallRule>();
+        var tables = new[] { "filter", "nat", "mangle" };
+        foreach (var table in tables)
+        {
+            var args = $"-t {table} -L -n";
+            var result = await _shell.ExecuteAsync("iptables", args);
+            if (result.Success && !String.IsNullOrEmpty(result.Stdout))
+            {
+                var rules = IptablesRuleParser.Parse(result.Stdout ?? "");
+                allRules.AddRange(rules);
+            }
+        }
+        return allRules;
     }
 }
 

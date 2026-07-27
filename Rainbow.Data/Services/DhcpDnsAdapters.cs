@@ -169,11 +169,38 @@ public class DnsmasqAdapter : IDhcpDnsAdapter
         return result.Stdout ?? "";
     }
 
-    /// <summary>读取主配置文件</summary>
+    /// <summary>读取主配置文件及所有 conf-dir/conf-file/dhcp-hostsfile 引入的子文件</summary>
     public async Task<String> ReadConfigAsync()
     {
-        var result = await _shell.ExecuteAsync("cat", ConfigPath);
-        return result.Stdout ?? "";
+        var sb = Pool.StringBuilder.Get();
+        try
+        {
+            // 1. 读取主配置文件
+            var mainResult = await _shell.ExecuteAsync("cat", ConfigPath);
+            var mainConfig = mainResult.Stdout ?? "";
+            sb.AppendLine(mainConfig);
+
+            // 2. 解析 include 指令，读取所有子配置文件
+            foreach (var includePath in DnsmasqConfigParser.ResolveIncludePaths(mainConfig))
+            {
+                var incResult = await _shell.ExecuteAsync("cat", includePath);
+                var content = incResult.Stdout ?? "";
+                if (content.IsNullOrEmpty()) continue;
+
+                // dhcp-hostsfile 为 ethers 格式（MAC IP），需转换为 dhcp-host= 行
+                if (includePath.EndsWith("/ethers") || includePath.Contains("ethers"))
+                    content = DnsmasqConfigParser.ConvertEthersToDhcpHost(content);
+
+                sb.AppendLine(content);
+            }
+
+            return sb.Put(true);
+        }
+        catch
+        {
+            sb.Put(false);
+            return "";
+        }
     }
 
     /// <summary>应用配置并重载服务。先生成配置写入 Rainbow 自定义文件，再重载 dnsmasq</summary>

@@ -99,4 +99,119 @@ public class DnsmasqConfigParserTests
 
         Assert.Single(bindings);
     }
+
+    [Fact(DisplayName = "ResolveIncludePaths_解析conf-dir返回匹配文件")]
+    public void ResolveIncludePaths_ConfDir_ReturnsFiles()
+    {
+        var tmpDir = Path.Combine(Path.GetTempPath(), $"dnsmasq_test_{Guid.NewGuid():N}");
+        try
+        {
+            Directory.CreateDirectory(tmpDir);
+            File.WriteAllText(Path.Combine(tmpDir, "01-dhcp.conf"), "dhcp-host=AA:BB:CC:DD:EE:FF,192.168.1.100\n");
+            File.WriteAllText(Path.Combine(tmpDir, "02-dns.conf"), "server=1.1.1.1\n");
+            // 创建一个不匹配后缀的文件
+            File.WriteAllText(Path.Combine(tmpDir, "readme.txt"), "not a config\n");
+
+            var config = $"conf-dir={tmpDir},*.conf\n";
+            var paths = DnsmasqConfigParser.ResolveIncludePaths(config);
+
+            Assert.Equal(2, paths.Count);
+            Assert.All(paths, p => Assert.EndsWith(".conf", p));
+        }
+        finally
+        {
+            try { Directory.Delete(tmpDir, true); } catch { }
+        }
+    }
+
+    [Fact(DisplayName = "ResolveIncludePaths_解析conf-file返回该文件")]
+    public void ResolveIncludePaths_ConfFile_ReturnsFile()
+    {
+        var tmpFile = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(tmpFile, "dhcp-range=192.168.1.100,192.168.1.200\n");
+
+            var config = $"conf-file={tmpFile}\n";
+            var paths = DnsmasqConfigParser.ResolveIncludePaths(config);
+
+            Assert.Single(paths);
+            Assert.Equal(tmpFile, paths[0]);
+        }
+        finally
+        {
+            try { File.Delete(tmpFile); } catch { }
+        }
+    }
+
+    [Fact(DisplayName = "ResolveIncludePaths_解析dhcp-hostsfile返回ethers文件")]
+    public void ResolveIncludePaths_DhcpHostsFile_ReturnsFile()
+    {
+        var tmpFile = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(tmpFile, "AA:BB:CC:DD:EE:FF 192.168.1.100 my-pc\n");
+
+            var config = $"dhcp-hostsfile={tmpFile}\n";
+            var paths = DnsmasqConfigParser.ResolveIncludePaths(config);
+
+            Assert.Single(paths);
+            Assert.Equal(tmpFile, paths[0]);
+        }
+        finally
+        {
+            try { File.Delete(tmpFile); } catch { }
+        }
+    }
+
+    [Fact(DisplayName = "ResolveIncludePaths_空配置返回空列表")]
+    public void ResolveIncludePaths_EmptyConfig_ReturnsEmpty()
+    {
+        Assert.Empty(DnsmasqConfigParser.ResolveIncludePaths(""));
+        Assert.Empty(DnsmasqConfigParser.ResolveIncludePaths("# just a comment\n"));
+    }
+
+    [Fact(DisplayName = "ResolveIncludePaths_不存在的路径被忽略")]
+    public void ResolveIncludePaths_NonExistentPath_Ignored()
+    {
+        var config = "conf-dir=/no/such/dir\nconf-file=/no/such/file.conf\n";
+        var paths = DnsmasqConfigParser.ResolveIncludePaths(config);
+        Assert.Empty(paths);
+    }
+
+    [Fact(DisplayName = "ConvertEthersToDhcpHost_基本转换")]
+    public void ConvertEthersToDhcpHost_BasicConversion()
+    {
+        var ethers = "AA:BB:CC:DD:EE:FF 192.168.1.100\n11:22:33:44:55:66 10.0.0.1 server1\n";
+        var result = DnsmasqConfigParser.ConvertEthersToDhcpHost(ethers);
+
+        Assert.Contains("dhcp-host=AA:BB:CC:DD:EE:FF,192.168.1.100", result);
+        Assert.Contains("dhcp-host=11:22:33:44:55:66,10.0.0.1,server1", result);
+    }
+
+    [Fact(DisplayName = "ConvertEthersToDhcpHost_忽略注释和空行")]
+    public void ConvertEthersToDhcpHost_IgnoresComments()
+    {
+        var ethers = "# this is a comment\nAA:BB:CC:DD:EE:FF 192.168.1.100 # inline comment\n\n11:22:33:44:55:66 10.0.0.1\n";
+        var result = DnsmasqConfigParser.ConvertEthersToDhcpHost(ethers);
+
+        Assert.Contains("AA:BB:CC:DD:EE:FF,192.168.1.100", result);
+        Assert.Contains("11:22:33:44:55:66,10.0.0.1", result);
+        Assert.DoesNotContain("#", result);
+    }
+
+    [Fact(DisplayName = "ConvertEthersToDhcpHost_空内容返回空字符串")]
+    public void ConvertEthersToDhcpHost_Empty_ReturnsEmpty()
+    {
+        Assert.Equal("", DnsmasqConfigParser.ConvertEthersToDhcpHost(""));
+    }
+
+    [Fact(DisplayName = "ConvertEthersToDhcpHost_Tab分隔也能转换")]
+    public void ConvertEthersToDhcpHost_TabSeparated()
+    {
+        var ethers = "AA:BB:CC:DD:EE:FF\t192.168.1.100\tmy-pc\n";
+        var result = DnsmasqConfigParser.ConvertEthersToDhcpHost(ethers);
+
+        Assert.Contains("dhcp-host=AA:BB:CC:DD:EE:FF,192.168.1.100,my-pc", result);
+    }
 }

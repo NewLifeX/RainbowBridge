@@ -1,4 +1,5 @@
 using NewLife;
+using NewLife.Collections;
 using Rainbow.Entity;
 
 namespace Rainbow.Services;
@@ -48,14 +49,13 @@ public static class DnsmasqConfigParser
                 var third = parts[offset + 2];
                 if (third.Contains('.'))
                     netmask = third;
-                else if (third.EndsWith('s') && Int32.TryParse(third.TrimEnd('s'), out var lt))
-                    leaseTime = lt;
+                else
+                    leaseTime = ParseLeaseTime(third);
             }
             if (parts.Length > offset + 3 && !String.IsNullOrEmpty(parts[offset + 3]))
             {
                 var fourth = parts[offset + 3];
-                if (fourth.EndsWith('s') && Int32.TryParse(fourth.TrimEnd('s'), out var lt))
-                    leaseTime = lt;
+                leaseTime = ParseLeaseTime(fourth);
             }
 
             pools.Add(new DhcpPoolConfig
@@ -129,10 +129,126 @@ public static class DnsmasqConfigParser
         return parts.Length == 4 && parts.All(p => Byte.TryParse(p, out _));
     }
 
+    /// <summary>解析 dnsmasq 租约时间字符串（支持 s/m/h/d 后缀），返回秒数</summary>
+    private static Int32 ParseLeaseTime(String value)
+    {
+        if (String.IsNullOrEmpty(value)) return 86400;
+
+        // 纯数字字符串 → 直接作为秒数
+        if (Int32.TryParse(value, out var num)) return num;
+
+        var last = value[^1];
+        var numPart = value[..^1];
+        if (!Int32.TryParse(numPart, out var n)) return 86400;
+
+        return last switch
+        {
+            's' => n,
+            'm' => n * 60,
+            'h' => n * 3600,
+            'd' => n * 86400,
+            _ => 86400,
+        };
+    }
+
     private static Boolean IsMacAddress(String value)
     {
         if (String.IsNullOrEmpty(value)) return false;
         var parts = value.Split(':');
         return parts.Length == 6 && parts.All(p => p.Length == 2 && Byte.TryParse(p, System.Globalization.NumberStyles.HexNumber, null, out _));
+    }
+
+    /// <summary>从 dnsmasq 配置文本中解析 conf-dir、conf-file、dhcp-hostsfile 等 include 指令，返回所有需读取的子文件路径</summary>
+    /// <param name="configText">dnsmasq 配置文本</param>
+    /// <returns>子文件绝对路径列表（已排序、已去重）</returns>
+    public static List<String> ResolveIncludePaths(String configText)
+    {
+        var paths = new List<String>();
+        if (String.IsNullOrEmpty(configText)) return paths;
+
+        var lines = configText.Split('\n');
+        foreach (var line in lines)
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith('#') || trimmed.Length == 0) continue;
+
+            // conf-dir=<directory>[,<suffix>]
+            if (trimmed.StartsWith("conf-dir=", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = trimmed[(trimmed.IndexOf('=') + 1)..];
+                var parts = value.Split(',');
+                var dir = parts[0];
+                var suffix = parts.Length > 1 ? parts[1] : "*.conf";
+
+                if (Directory.Exists(dir))
+                {
+                    var pattern = suffix.Contains('*') ? suffix : $"*{suffix}";
+                    try
+                    {
+                        var files = Directory.GetFiles(dir, pattern);
+                        paths.AddRange(files.OrderBy(f => f));
+                    }
+                    catch { }
+                }
+            }
+            // conf-file=<file>[,<suffix>]
+            else if (trimmed.StartsWith("conf-file=", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = trimmed[(trimmed.IndexOf('=') + 1)..];
+                var file = value.Split(',')[0];
+                if (File.Exists(file))
+                    paths.Add(file);
+            }
+            // dhcp-hostsfile=<file>（ethers 格式，读取后需转换为 dhcp-host= 行）
+            else if (trimmed.StartsWith("dhcp-hostsfile=", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = trimmed[(trimmed.IndexOf('=') + 1)..];
+                if (File.Exists(value))
+                    paths.Add(value);
+            }
+        }
+
+        return paths.Distinct().ToList();
+    }
+
+    /// <summary>将 /etc/ethers 格式（MAC IP [hostname]）转换为 dhcp-host= 行，供 ParseBindings 统一解析</summary>
+    /// <param name="ethersContent">ethers 文件原始内容</param>
+    /// <returns>转换后的 dhcp-host= 格式文本</returns>
+    public static String ConvertEthersToDhcpHost(String ethersContent)
+    {
+        if (String.IsNullOrEmpty(ethersContent)) return "";
+
+        var sb = Pool.StringBuilder.Get();
+        try
+        {
+            var lines = ethersContent.Split('\n');
+            foreach (var line in lines)
+            {
+                var trimmed = line.Trim();
+                if (trimmed.StartsWith('#') || trimmed.Length == 0) continue;
+
+                // 格式：MAC IP [hostname] [#comment]
+                var commentIdx = trimmed.IndexOf('#');
+                if (commentIdx >= 0) trimmed = trimmed[..commentIdx].Trim();
+
+                var parts = trimmed.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 2) continue;
+
+                var mac = parts[0];
+                var ip = parts[1];
+                var hostname = parts.Length > 2 ? parts[2] : "";
+
+                if (hostname.Length > 0)
+                    sb.AppendLine($"dhcp-host={mac},{ip},{hostname}");
+                else
+                    sb.AppendLine($"dhcp-host={mac},{ip}");
+            }
+            return sb.Put(true);
+        }
+        catch
+        {
+            sb.Put(false);
+            return "";
+        }
     }
 }
