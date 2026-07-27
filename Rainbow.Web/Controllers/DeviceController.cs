@@ -52,7 +52,7 @@ public class DeviceController : ControllerBase
         // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
         if (sort.EqualIgnoreCase("IP"))
             sort = "IP2Int,IP";
-        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = sort, Desc = desc };
+        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = sort, Desc = desc, RetrieveTotalCount = true };
         var list = Device.FindAll(null, pager);
 
         // 懒填充厂商信息
@@ -277,7 +277,7 @@ public class DeviceController : ControllerBase
         // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
         if (sort.EqualIgnoreCase("IP"))
             sort = "IP2Int,IP";
-        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = sort, Desc = desc };
+        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = sort, Desc = desc, RetrieveTotalCount = true };
         list = Device.FindAll(null, pager);
 
         // 懒填充厂商信息

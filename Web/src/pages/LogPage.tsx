@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Button, Badge, Select } from '@/components/atoms'
-import { DataTable, type DataColumn } from '@/components/common/DataTable'
+import { DataTable, type DataColumn, type SortState } from '@/components/common/DataTable'
 import { EmptyState } from '@/components/common'
 import { getLogs, exportLogs, type NetworkLog } from '@/lib/api'
 import { showToast } from '@/stores/toastStore'
@@ -45,21 +45,28 @@ export function LogPage() {
   const [totalCount, setTotalCount] = useState(0)
   const [actionFilter, setActionFilter] = useState('')
   const [expandedId, setExpandedId] = useState<number | null>(null)
+  const [sort, setSort] = useState<SortState>({ key: '', dir: null })
   const pageSize = 50
 
   const fetchLogs = useCallback(async () => {
     setLoading(true)
     try {
-      const resp = await getLogs(actionFilter || undefined, page, pageSize)
+      const resp = await getLogs(actionFilter || undefined, page, pageSize, sort.key || undefined, sort.dir === 'desc')
       setLogs(resp.data)
       setTotalCount(resp.page?.totalCount ?? 0)
     } catch {
       showToast('error', '加载日志失败')
     }
     setLoading(false)
-  }, [actionFilter, page])
+  }, [actionFilter, page, sort.key, sort.dir])
 
   useEffect(() => { fetchLogs() }, [fetchLogs])
+
+  // 操作类型筛选变化时重置页码
+  const handleActionFilterChange = (value: string) => {
+    setActionFilter(value)
+    setPage(1)
+  }
 
   // 日志操作类型列表（从数据中提取去重）
   const actionTypes = [...new Set(logs.map(l => l.action).filter(Boolean))]
@@ -163,7 +170,7 @@ export function LogPage() {
           <Select
             options={actionOptions}
             value={actionFilter}
-            onChange={setActionFilter}
+            onChange={handleActionFilterChange}
             className="w-32"
           />
           <Button variant="soft" size="sm" onClick={fetchLogs}>刷新</Button>
@@ -188,37 +195,16 @@ export function LogPage() {
             rowKey={(r) => r.id}
             loading={loading}
             emptyText="暂无日志记录"
+            sort={sort}
+            onSortChange={setSort}
+            pageSize={pageSize}
+            totalCount={totalCount}
+            page={page}
+            onPageChange={setPage}
           />
           {expandedId != null && (
             renderExpanded(logs.find(l => l.id === expandedId)!)
           )}
-          {/* 简易分页 */}
-          <div className="flex items-center justify-between pt-3">
-            <span className="text-xs text-[var(--color-text-tertiary)]">
-              共 {totalCount} 条，每页 {pageSize} 条
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-              >
-                上一页
-              </Button>
-              <span className="text-sm text-[var(--color-text-secondary)] self-center">
-                第 {page} / {totalCount > 0 ? Math.ceil(totalCount / pageSize) : 1} 页
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={page >= Math.ceil(totalCount / pageSize)}
-                onClick={() => setPage(p => p + 1)}
-              >
-                下一页
-              </Button>
-            </div>
-          </div>
         </div>
       )}
     </div>

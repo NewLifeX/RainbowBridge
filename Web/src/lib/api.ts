@@ -324,11 +324,13 @@ export interface NetworkLog {
   stderr?: string
 }
 
-export function getLogs(action?: string, pageIndex = 1, pageSize = 50) {
+export function getLogs(action?: string, pageIndex = 1, pageSize = 50, sort?: string, desc?: boolean) {
   const params = new URLSearchParams()
   if (action) params.set('action', action)
   params.set('pageIndex', pageIndex.toString())
   params.set('pageSize', pageSize.toString())
+  if (sort) params.set('sort', sort)
+  if (desc) params.set('desc', 'true')
   return get<ApiResponse<NetworkLog[]>>(`/logs?${params}`)
 }
 

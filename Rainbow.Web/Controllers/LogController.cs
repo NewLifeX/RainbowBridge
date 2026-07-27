@@ -45,7 +45,7 @@ public class LogController : ControllerBase
             exp &= NetworkLog._.Action == action;
         exp &= NetworkLog._.CreateTime >= start & NetworkLog._.CreateTime < end;
 
-        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = "CreateTime", Desc = true };
+        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = "CreateTime", Desc = true, RetrieveTotalCount = true };
         var list = NetworkLog.FindAll(exp, pager);
 
         return this.OkPage(list, pager);

@@ -40,7 +40,7 @@ public class DnsBlacklistController : ControllerBase
         if (!source.IsNullOrEmpty()) exp &= DnsBlacklist._.Source == source;
         exp &= DnsBlacklist._.Enable == true;
 
-        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = "Id", Desc = false };
+        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = "Id", Desc = false, RetrieveTotalCount = true };
         var list = DnsBlacklist.FindAll(exp, pager);
         return this.OkPage(list, pager);
     }

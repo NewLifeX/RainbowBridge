@@ -191,30 +191,58 @@ export function Connections() {
   const columns: DataColumn<NetworkConnection>[] = [
     {
       key: 'sourceIP',
-      label: '来源 IP',
+      label: '来源',
       sortable: true,
-      className: 'font-mono text-xs',
+      className: 'text-xs',
       render: (d) => (
-        <span>
-          {d.sourceIP}
-          {d.sourcePort > 0 && (
-            <span className="text-[var(--color-text-tertiary)]">:{d.sourcePort}</span>
-          )}
-        </span>
+        <div className="leading-tight">
+          <div className="font-mono">
+            {d.sourceIP}
+            {d.sourcePort > 0 && (
+              <span className="text-[var(--color-text-tertiary)]">:{d.sourcePort}</span>
+            )}
+          </div>
+          <div className="mt-0.5">
+            {d.sourceDeviceName ? (
+              <a
+                href={`/devices?id=${d.sourceDeviceId}`}
+                className="hover:underline text-[var(--color-brand-500)] text-[10px]"
+              >
+                {d.sourceDeviceName}
+              </a>
+            ) : (
+              <span className="text-[var(--color-text-tertiary)] text-[10px]">-</span>
+            )}
+          </div>
+        </div>
       ),
     },
     {
       key: 'destIP',
-      label: '目的 IP',
+      label: '目的',
       sortable: true,
-      className: 'font-mono text-xs',
+      className: 'text-xs',
       render: (d) => (
-        <span>
-          {d.destIP}
-          {d.destPort > 0 && (
-            <span className="text-[var(--color-text-tertiary)]">:{d.destPort}</span>
-          )}
-        </span>
+        <div className="leading-tight">
+          <div className="font-mono">
+            {d.destIP}
+            {d.destPort > 0 && (
+              <span className="text-[var(--color-text-tertiary)]">:{d.destPort}</span>
+            )}
+          </div>
+          <div className="mt-0.5">
+            {d.destDeviceName ? (
+              <a
+                href={`/devices?id=${d.destDeviceId}`}
+                className="hover:underline text-[var(--color-brand-500)] text-[10px]"
+              >
+                {d.destDeviceName}
+              </a>
+            ) : (
+              <span className="text-[var(--color-text-tertiary)] text-[10px]">-</span>
+            )}
+          </div>
+        </div>
       ),
     },
     {
@@ -237,9 +265,9 @@ export function Connections() {
       sortable: true,
       className: 'font-mono text-xs text-right',
       render: (d) => (
-        <div>
+        <div className="leading-tight">
           <div className="text-[var(--color-info)]">{d.rxBytes > 0 ? fmtBytes(d.rxBytes) : <span className="text-[var(--color-text-tertiary)]">-</span>}</div>
-          <div className="text-[var(--color-text-tertiary)] text-[10px]">{fmtPackets(d.rxPackets)}</div>
+          <div className="text-[var(--color-text-tertiary)] text-[10px] mt-0.5">{fmtPackets(d.rxPackets)}</div>
         </div>
       ),
     },
@@ -249,49 +277,13 @@ export function Connections() {
       sortable: true,
       className: 'font-mono text-xs text-right',
       render: (d) => (
-        <div>
+        <div className="leading-tight">
           <div className="text-[var(--color-warning)]">{d.txBytes > 0 ? fmtBytes(d.txBytes) : <span className="text-[var(--color-text-tertiary)]">-</span>}</div>
-          <div className="text-[var(--color-text-tertiary)] text-[10px]">{fmtPackets(d.txPackets)}</div>
+          <div className="text-[var(--color-text-tertiary)] text-[10px] mt-0.5">{fmtPackets(d.txPackets)}</div>
         </div>
       ),
     },
-    {
-      key: 'sourceDeviceName',
-      label: '来源设备',
-      sortable: false,
-      className: 'text-xs',
-      render: (d) =>
-        d.sourceDeviceName ? (
-          <a
-            href={`/devices?id=${d.sourceDeviceId}`}
-            className="hover:underline text-[var(--color-brand-500)]"
-          >
-            {d.sourceDeviceName}
-          </a>
-        ) : (
-          <span className="text-[var(--color-text-tertiary)]">-</span>
-        ),
-    },
-    {
-      key: 'destDeviceName',
-      label: '目的设备',
-      sortable: false,
-      className: 'text-xs',
-      render: (d) =>
-        d.destDeviceName ? (
-          <a
-            href={`/devices?id=${d.destDeviceId}`}
-            className="hover:underline text-[var(--color-brand-500)]"
-          >
-            {d.destDeviceName}
-          </a>
-        ) : (
-          <span className="text-[var(--color-text-tertiary)]">-</span>
-        ),
-    },
   ]
-
-  const totalPages = Math.max(1, Math.ceil(total / size))
 
   return (
     <div className="animate-fade-in">
@@ -408,6 +400,25 @@ export function Connections() {
 
       {/* 数据表格 */}
       <div className="glass-panel">
+        {/* 每页条数选择器 */}
+        {total > 0 && (
+          <div className="flex items-center gap-2 px-4 pt-3">
+            <span className="text-xs text-[var(--color-text-tertiary)]">每页</span>
+            <select
+              className="input h-7 px-1 text-xs w-16"
+              value={size}
+              onChange={(e) => {
+                setSize(parseInt(e.target.value))
+                setPage(1)
+              }}
+            >
+              {SIZE_OPTIONS.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+            <span className="text-xs text-[var(--color-text-tertiary)]">条</span>
+          </div>
+        )}
         <DataTable
           columns={columns}
           data={data}
@@ -416,69 +427,11 @@ export function Connections() {
           sort={sort}
           onSortChange={handleSortChange}
           pageSize={size}
+          totalCount={total}
+          page={page}
+          onPageChange={(p) => { setPage(p); }}
           emptyText="暂无连接数据（需在 Linux 环境运行）"
         />
-
-        {/* 分页 */}
-        {total > 0 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-[var(--color-border-subtle)]">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-[var(--color-text-tertiary)]">每页</span>
-              <select
-                className="input h-7 px-1 text-xs w-16"
-                value={size}
-                onChange={(e) => {
-                  setSize(parseInt(e.target.value))
-                  setPage(1)
-                }}
-              >
-                {SIZE_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-              <span className="text-xs text-[var(--color-text-tertiary)]">条</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage(1)}
-              >
-                首页
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage(page - 1)}
-              >
-                上一页
-              </Button>
-              <span className="text-xs text-[var(--color-text-secondary)] px-3">
-                {page} / {totalPages}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage(page + 1)}
-              >
-                下一页
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage(totalPages)}
-              >
-                末页
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   )

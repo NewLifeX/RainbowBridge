@@ -81,6 +81,12 @@ export function Devices() {
   const sortRef = useRef(sort)
   sortRef.current = sort
 
+  /** 估算总记录数：服务端 totalCount 为 0 时用启发式回退 */
+  const estimateTotal = (tc: number, dataLen: number, pg: number) =>
+    tc > 0 ? tc
+      : dataLen === pageSize ? pg * pageSize + 1
+      : (pg - 1) * pageSize + dataLen
+
   /** 从 API 加载设备和分组数据（服务器端分页） */
   const fetchData = useCallback(async (pg?: number) => {
     const p = pg ?? pageRef.current
@@ -91,7 +97,7 @@ export function Devices() {
         getDeviceGroups(),
       ])
       setDevices(resp.data)
-      setTotalCount(resp.page?.totalCount ?? 0)
+      setTotalCount(estimateTotal(resp.page?.totalCount ?? 0, resp.data.length, p))
       setGroups(grps.data)
     } catch { /* 静默 */ }
   }, [])
@@ -111,7 +117,7 @@ export function Devices() {
         getDeviceGroups(),
       ])
       setDevices(resp.data)
-      setTotalCount(resp.page?.totalCount ?? 0)
+      setTotalCount(estimateTotal(resp.page?.totalCount ?? 0, resp.data.length, 1))
       setGroups(grps.data)
     } catch { /* 静默 */ }
     setPage(1)
@@ -125,7 +131,7 @@ export function Devices() {
       if (refreshed) {
         // 刷新在超时前完成 → 直接展示最新数据
         setDevices(refreshed.data)
-        setTotalCount(refreshed.page?.totalCount ?? 0)
+        setTotalCount(estimateTotal(refreshed.page?.totalCount ?? 0, refreshed.data.length, 1))
       }
       // 超时：已有数据已在前面设置，后台继续刷新
     } catch { /* 静默 */ }
@@ -191,7 +197,12 @@ export function Devices() {
     return map
   }, [groups])
 
-  // 各状态设备计数
+  // 筛选或分组变化时重置页码
+  useEffect(() => {
+    setPage(1)
+  }, [statusTab, selectedGroupId])
+
+  // 各状态设备计数（在线/离线来自当前页统计；总数来自服务端 totalCount）
   const statusCounts = useMemo(() => {
     let online = 0, offline = 0, blocked = 0
     for (const d of devices) {
@@ -199,8 +210,8 @@ export function Devices() {
       else if (d.online) online++
       else offline++
     }
-    return { online, offline, all: devices.length }
-  }, [devices])
+    return { online, offline, all: totalCount }
+  }, [devices, totalCount])
 
   // 按当前 tab + 分组过滤设备
   const filteredDevices = useMemo(() => {
