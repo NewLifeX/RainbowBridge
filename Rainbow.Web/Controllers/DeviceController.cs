@@ -287,6 +287,7 @@ public class DeviceController : ControllerBase
                 connections = o?.ConnCount ?? 0,
                 rxBytes = o?.RxBytes ?? 0L,
                 txBytes = o?.TxBytes ?? 0L,
+                interfaceName = o?.Interface ?? "",
                 onlineRxBytes = o?.RxBytes ?? 0L,
                 onlineTxBytes = o?.TxBytes ?? 0L,
             };

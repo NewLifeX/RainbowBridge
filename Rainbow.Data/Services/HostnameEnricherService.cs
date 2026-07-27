@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NewLife;
 using NewLife.Log;
@@ -50,6 +51,7 @@ public class HostnameEnricherService
             {
                 await EnrichFromMdnsAsync(remaining);
                 await EnrichFromNetbiosAsync(remaining);
+                await EnrichFromReverseDnsAsync(remaining);
             }
             catch (Exception ex)
             {
@@ -205,6 +207,66 @@ public class HostnameEnricherService
         catch
         {
             return null;
+        }
+    }
+
+    // ── 反向 DNS 方案 ──
+
+    /// <summary>通过 arp -a 反向 DNS 批量解析主机名</summary>
+    /// <remarks>
+    /// arp -a 命令会对每个 ARP 条目执行反向 DNS 查询（getnameinfo），
+    /// 返回路由器 DNS 已知的主机名（主要来自 dnsmasq DHCP 租约的 PTR 记录）。
+    /// 作为兜底策略，覆盖 DHCP 租约文件不可读或 mDNS/NetBIOS 不可用时的场景。
+    /// 仅在 Linux 上有效。
+    /// </remarks>
+    private async Task EnrichFromReverseDnsAsync(IList<DeviceOnline> remaining)
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return;
+        if (remaining.Count == 0) return;
+
+        try
+        {
+            // 批量执行一次 arp -a，获取所有反向 DNS 主机名
+            var result = await _shell.ExecuteAsync("arp", "-a", false);
+            if (!result.Success || result.Stdout.IsNullOrEmpty()) return;
+
+            // 解析 arp -a 输出，提取 hostname → IP 映射
+            // 格式: "hostname (10.0.0.1) at aa:bb:cc:dd:ee:ff [ether] on eth0"
+            // 或: "? (10.0.0.1) at <incomplete> on eth0"（hostname 为 ? 表示未知）
+            var hostnameMap = new Dictionary<String, String>(StringComparer.OrdinalIgnoreCase);
+            var regex = new Regex(@"^(\S+)\s+\(([^)]+)\)", RegexOptions.Multiline);
+
+            foreach (Match match in regex.Matches(result.Stdout))
+            {
+                var hostname = match.Groups[1].Value;
+                var ip = match.Groups[2].Value;
+
+                // 跳过未知主机名和本地链路地址
+                if (hostname == "?" || hostname.IsNullOrEmpty()) continue;
+                if (ip.IsNullOrEmpty() || ip.StartsWith("169.254.")) continue;
+
+                // 后出现的 IP 覆盖前者（最新的反向 DNS 结果优先）
+                hostnameMap[ip] = hostname;
+            }
+
+            if (hostnameMap.Count == 0) return;
+
+            foreach (var online in remaining)
+            {
+                if (online.IP.IsNullOrEmpty()) continue;
+                if (!online.HostName.IsNullOrEmpty() && online.HostName != online.Mac) continue;
+
+                if (!hostnameMap.TryGetValue(online.IP, out var hostname)) continue;
+                if (hostname.IsNullOrEmpty()) continue;
+
+                online.HostName = hostname;
+                online.Update();
+                SyncDeviceHostname(online.DeviceId, hostname);
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteLine("HostnameEnricherService 反向 DNS 解析异常: {0}", ex);
         }
     }
 
