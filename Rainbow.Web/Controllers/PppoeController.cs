@@ -38,7 +38,7 @@ public class PppoeController : ControllerBase
             try { await _pppManager.ScanAndSyncAsync(); }
             catch { /* 静默，扫描失败不影响已有数据 */ }
         });
-        return Ok(PppoeAccount.FindAll());
+        return this.OkData(PppoeAccount.FindAll());
     }
 
     /// <summary>保存拨号账号（新增或更新）</summary>

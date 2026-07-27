@@ -136,36 +136,48 @@ export function Dashboard() {
       }
     }
 
-    // 读取 CSS 变量获取当前主题色
+    // ── 接口专属色板（每个接口一种色相，rx实线+tx虚线区分方向） ──
     const root = document.documentElement;
-    const rxColor = getComputedStyle(root).getPropertyValue('--color-info').trim() || '#06b6d4';
-    const txColor = getComputedStyle(root).getPropertyValue('--color-chart-1').trim() || '#5b5bff';
+    const style = getComputedStyle(root);
+    const palette = [
+      style.getPropertyValue('--color-chart-1').trim() || '#5b5bff',
+      style.getPropertyValue('--color-chart-2').trim() || '#22c55e',
+      style.getPropertyValue('--color-chart-3').trim() || '#f59e0b',
+      style.getPropertyValue('--color-chart-4').trim() || '#ef4444',
+      style.getPropertyValue('--color-chart-5').trim() || '#06b6d4',
+      style.getPropertyValue('--color-info').trim() || '#06b6d4',
+      '#8b5cf6', // accent-500
+      '#ec4899', // pink
+    ];
 
     const series: echarts.SeriesOption[] = [];
-    for (const item of data) {
+    for (let idx = 0; idx < data.length; idx++) {
+      const item = data[idx];
       const rawKey = item.rawName || item.name;
-      // 下载曲线 (rx)
+      const baseColor = palette[idx % palette.length];
+
+      // 下载曲线 (rx) — 实线 + 面积填充
       const rxKey = `rx_${rawKey}`;
       series.push({
         name: `${item.name} ↓`,
         type: 'line',
         smooth: true,
         symbol: 'none',
-        lineStyle: { color: rxColor, width: 2 },
-        itemStyle: { color: rxColor },
-        areaStyle: { color: rxColor, opacity: 0.08 },
+        lineStyle: { color: baseColor, width: 2 },
+        itemStyle: { color: baseColor },
+        areaStyle: { color: baseColor, opacity: 0.10 },
         data: history.get(rxKey) ?? [],
       });
-      // 上传曲线 (tx)
+      // 上传曲线 (tx) — 虚线 + 无面积填充（降低透明度以示区分）
       const txKey = `tx_${rawKey}`;
       series.push({
         name: `${item.name} ↑`,
         type: 'line',
         smooth: true,
         symbol: 'none',
-        lineStyle: { color: txColor, width: 2 },
-        itemStyle: { color: txColor },
-        areaStyle: { color: txColor, opacity: 0.08 },
+        lineStyle: { color: baseColor, width: 2, type: 'dashed' as const },
+        itemStyle: { color: baseColor },
+        areaStyle: { color: baseColor, opacity: 0.03 },
         data: history.get(txKey) ?? [],
       });
     }
@@ -324,11 +336,11 @@ export function Dashboard() {
           <Icon name="shield" size="base" className="text-[var(--color-danger)]" />
           DNS 拦截统计（累计 {totalBlockHits} 次）
         </h2>
-        {blockStats.length === 0 ? (
+        {(blockStats?.length ?? 0) === 0 ? (
           <EmptyState preset="empty" title="暂无拦截数据" description="没有 DNS 拦截记录" />
         ) : (
           <div className="space-y-3">
-            {blockStats.map((b, i) => {
+            {(blockStats ?? []).map((b, i) => {
               const maxCount = Math.max(...blockStats.map(x => x.count), 1);
               const ratio = b.count / maxCount;
               const chartColors = ['var(--color-chart-1)', 'var(--color-chart-2)', 'var(--color-chart-3)', 'var(--color-chart-4)'];

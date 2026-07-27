@@ -51,7 +51,7 @@ public class DnsBlacklistController : ControllerBase
     public ActionResult GetCategories()
     {
         var all = DnsBlacklist.FindAll();
-        return Ok(all.GroupBy(b => b.Category).Select(g => new { category = g.Key, count = g.Count(), totalHits = g.Sum(b => (Int64)b.Hits) }));
+        return this.OkData(all.GroupBy(b => b.Category).Select(g => new { category = g.Key, count = g.Count(), totalHits = g.Sum(b => (Int64)b.Hits) }));
     }
 
     /// <summary>获取拦截详细统计（总览 + Top 域名 + 趋势）</summary>
