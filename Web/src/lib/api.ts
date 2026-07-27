@@ -101,6 +101,7 @@ export function refreshDevices() { return post<Device[]>('/devices/refresh'); }
 export function getDeviceGroups() { return get<DeviceGroup[]>('/device-groups'); }
 export function addDeviceGroup(group: { name: string; parentId?: number }) { return post('/device-groups', group); }
 export function deleteDeviceGroup(id: number) { return del(`/device-groups/${id}`); }
+export function updateDeviceGroup(id: number, group: { name?: string; parentId?: number }) { return put(`/device-groups/${id}`, group); }
 
 // ── 多 WAN ──
 export function getWanInterfaces() { return get<WanInterface[]>('/wan'); }
@@ -307,7 +308,7 @@ export function exportLogs(format: 'csv' | 'json' = 'csv', action?: string, days
 export interface SystemStats { cpuUsage: number; memoryUsage: number; diskUsage: number; uptimeSeconds: number; connectionCount: number; rxSpeed: number; txSpeed: number; }
 export interface SystemInfo { os: string; hostName: string; kernelVersion: string; isLinux: boolean; platform?: string; capabilities?: Record<string, boolean>; osVersion?: string; dotNetVersion?: string; }
 export interface TrafficItem { name: string; rxSpeed: number; txSpeed: number; rxBytes: number; txBytes: number; }
-export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupID?: number; }
+export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupID?: number; connections?: number; rxBytes?: number; txBytes?: number; }
 export interface DeviceGroup { id: number; name: string; parentId: number; remark?: string; }
 export interface WanInterface { id: number; name: string; kind: number; ip: string; gateway: string; weight: number; isDefault: boolean; enable: boolean; rxSpeed: number; txSpeed: number; }
 export interface PppoeStatus { isConnected: boolean; publicIp: string; connectedSeconds: number; localIp: string; remoteIp: string; interfaceName: string; }

@@ -123,7 +123,7 @@
         <Column Name="TxBytes" DataType="Int64" Description="本分钟发送字节。上行/下行比例反转→P2P上传或直播推流" />
         <Column Name="RxPackets" DataType="Int64" Description="本分钟接收包数。小包率=RxPackets*512&lt;RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)" />
         <Column Name="TxPackets" DataType="Int64" Description="本分钟发送包数" />
-        <Column Name="ConnCount" DataType="Int32" Description="当前活跃连接数。来自conntrack。手机正常50-150；&gt;500→P2P/BT下载；&gt;2000→疑似DDoS僵尸或挖矿木马" />
+        <Column Name="ConnCount" DataType="Int32" Description="当前活跃连接数。来自Linux nf_conntrack，每分钟采集。设备列表页面的连接数即为此字段每分钟同步到DeviceOnline的ConnCount。手机正常50-150；&gt;500→P2P/BT下载；&gt;2000→疑似DDoS僵尸或挖矿木马" />
         <Column Name="NewConnRate" DataType="Int32" Description="本分钟新建连接数。正常&lt;100；&gt;300→P2P连接建立；&gt;1000→端口扫描攻击特征，需立即关注" />
         <Column Name="DnsQueries" DataType="Int32" Description="DNS查询次数。来自dnsmasq日志。正常50-200/分钟；&gt;500→域名扫描或DNS隧道" />
         <Column Name="BlockedCount" DataType="Int32" Description="防火墙拦截数。安全策略命中量。持续增长→该设备正在访问黑名单域名/IP，安全风险" />

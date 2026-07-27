@@ -154,6 +154,30 @@ public partial class DeviceOnline
     [BindColumn("TxBytes", "本日累计发送字节。上行>下行→P2P上传或直播推流，需关注是否异常", "")]
     public Int64 TxBytes { get => _TxBytes; set { if (OnPropertyChanging("TxBytes", value)) { _TxBytes = value; OnPropertyChanged("TxBytes"); } } }
 
+    private Int64 _RxPackets;
+    /// <summary>本日累计接收包数。小包率=RxPackets*512&lt;RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)</summary>
+    [DisplayName("本日累计接收包数")]
+    [Description("本日累计接收包数。小包率=RxPackets*512<RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("RxPackets", "本日累计接收包数。小包率=RxPackets*512<RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)", "")]
+    public Int64 RxPackets { get => _RxPackets; set { if (OnPropertyChanging("RxPackets", value)) { _RxPackets = value; OnPropertyChanged("RxPackets"); } } }
+
+    private Int64 _TxPackets;
+    /// <summary>本日累计发送包数</summary>
+    [DisplayName("本日累计发送包数")]
+    [Description("本日累计发送包数")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("TxPackets", "本日累计发送包数", "")]
+    public Int64 TxPackets { get => _TxPackets; set { if (OnPropertyChanging("TxPackets", value)) { _TxPackets = value; OnPropertyChanged("TxPackets"); } } }
+
+    private Int32 _ConnCount;
+    /// <summary>当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；&gt;500→P2P/BT下载；&gt;2000→疑似DDoS僵尸或挖矿木马</summary>
+    [DisplayName("当前活跃连接数")]
+    [Description("当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("ConnCount", "当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马", "")]
+    public Int32 ConnCount { get => _ConnCount; set { if (OnPropertyChanging("ConnCount", value)) { _ConnCount = value; OnPropertyChanged("ConnCount"); } } }
+
     private DateTime _CreateTime;
     /// <summary>创建时间</summary>
     [Category("扩展")]
@@ -197,6 +221,9 @@ public partial class DeviceOnline
             "IsOnline" => _IsOnline,
             "RxBytes" => _RxBytes,
             "TxBytes" => _TxBytes,
+            "RxPackets" => _RxPackets,
+            "TxPackets" => _TxPackets,
+            "ConnCount" => _ConnCount,
             "CreateTime" => _CreateTime,
             "UpdateTime" => _UpdateTime,
             _ => base[name]
@@ -221,6 +248,9 @@ public partial class DeviceOnline
                 case "IsOnline": _IsOnline = value.ToBoolean(); break;
                 case "RxBytes": _RxBytes = value.ToLong(); break;
                 case "TxBytes": _TxBytes = value.ToLong(); break;
+                case "RxPackets": _RxPackets = value.ToLong(); break;
+                case "TxPackets": _TxPackets = value.ToLong(); break;
+                case "ConnCount": _ConnCount = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 default: base[name] = value; break;
@@ -365,6 +395,15 @@ public partial class DeviceOnline
         /// <summary>本日累计发送字节。上行>下行→P2P上传或直播推流，需关注是否异常</summary>
         public static readonly Field TxBytes = FindByName("TxBytes");
 
+        /// <summary>本日累计接收包数。小包率=RxPackets*512&lt;RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)</summary>
+        public static readonly Field RxPackets = FindByName("RxPackets");
+
+        /// <summary>本日累计发送包数</summary>
+        public static readonly Field TxPackets = FindByName("TxPackets");
+
+        /// <summary>当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；&gt;500→P2P/BT下载；&gt;2000→疑似DDoS僵尸或挖矿木马</summary>
+        public static readonly Field ConnCount = FindByName("ConnCount");
+
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
 
@@ -424,6 +463,15 @@ public partial class DeviceOnline
 
         /// <summary>本日累计发送字节。上行>下行→P2P上传或直播推流，需关注是否异常</summary>
         public const String TxBytes = "TxBytes";
+
+        /// <summary>本日累计接收包数。小包率=RxPackets*512&lt;RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)</summary>
+        public const String RxPackets = "RxPackets";
+
+        /// <summary>本日累计发送包数</summary>
+        public const String TxPackets = "TxPackets";
+
+        /// <summary>当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；&gt;500→P2P/BT下载；&gt;2000→疑似DDoS僵尸或挖矿木马</summary>
+        public const String ConnCount = "ConnCount";
 
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";

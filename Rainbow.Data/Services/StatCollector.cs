@@ -269,6 +269,34 @@ public class StatCollector
                 XTrace.WriteException(ex);
             }
         }
+
+        // 将连接数/流量/包数同步到 DeviceOnline 表（供设备列表直接展示）
+        foreach (var device in onlineDevices)
+        {
+            try
+            {
+                if (device.IP.IsNullOrEmpty()) continue;
+
+                var online = DeviceOnline.FindByIP(device.IP);
+                if (online == null) continue;
+
+                if (connCounts.TryGetValue(device.IP, out var cc))
+                    online.ConnCount = cc;
+
+                if (trafficByIp.TryGetValue(device.IP, out var tv))
+                {
+                    online.RxBytes = tv.rxBytes;
+                    online.TxBytes = tv.txBytes;
+                }
+
+                online.UpdateTime = now;
+                online.Save();
+            }
+            catch (Exception ex)
+            {
+                XTrace.WriteException(ex);
+            }
+        }
     }
 
     /// <summary>从 /proc/net/nf_conntrack 采集每 IP 活跃连接数</summary>

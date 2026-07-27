@@ -20,6 +20,7 @@ import {
   getDeviceTraffic,
   refreshDevices,
   updateDeviceDetail,
+  updateName,
   type Device,
   type DeviceGroup,
 } from '@/lib/api'
@@ -40,6 +41,9 @@ export function Devices() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [activeDevice, setActiveDevice] = useState<Device | null>(null)
+  // 别名行内编辑
+  const [editingNameId, setEditingNameId] = useState<number | null>(null)
+  const [editingNameValue, setEditingNameValue] = useState('')
 
   // 设备实时流量速度（MAC → { rxBytes, txBytes } 累计值），用于前后帧差值计算速率
   const prevTrafficRef = useRef<Map<string, { rxBytes: number; txBytes: number; time: number }>>(new Map())
@@ -219,7 +223,39 @@ export function Devices() {
       key: 'name',
       label: '别名',
       sortable: true,
-      render: (d) => d.name || '-',
+      render: (d) => {
+        if (editingNameId === d.id) {
+          return (
+            <div className="flex items-center gap-1">
+              <input
+                type="text"
+                value={editingNameValue}
+                onChange={(e) => setEditingNameValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    updateName(d.mac, editingNameValue)
+                      .then(() => { setEditingNameId(null); fetchData() })
+                      .catch(() => showToast('error', '保存失败'))
+                  }
+                  if (e.key === 'Escape') setEditingNameId(null)
+                }}
+                onBlur={() => setEditingNameId(null)}
+                className="w-28 text-sm px-1.5 py-0.5 rounded border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
+                autoFocus
+              />
+            </div>
+          )
+        }
+        return (
+          <span
+            className="cursor-pointer hover:text-[var(--color-brand-500)] border-b border-dashed border-transparent hover:border-[var(--color-brand-300)] transition-colors"
+            onDoubleClick={() => { setEditingNameId(d.id); setEditingNameValue(d.name ?? '') }}
+            title="双击编辑别名"
+          >
+            {d.name || '-'}
+          </span>
+        )
+      },
     },
     {
       key: 'group',
@@ -282,23 +318,24 @@ export function Devices() {
       },
     },
     {
-      key: 'connCount',
+      key: 'connections',
       label: '连接数',
       sortable: true,
       className: 'font-mono text-xs text-right',
       render: (d) => {
-        const s = speedMap.get(d.mac)
-        return d.online && s ? <span>{s.connCount}</span> : <span className="text-[var(--color-text-tertiary)]">-</span>
+        // 优先用 DeviceOnline 持久化的连接数（每分钟同步），回退到实时 speedMap
+        const count = d.connections ?? speedMap.get(d.mac)?.connCount
+        return d.online && count != null ? <span>{count}</span> : <span className="text-[var(--color-text-tertiary)]">-</span>
       },
     },
-  ], [groupNameMap, fetchData, speedMap])
+  ], [groupNameMap, fetchData, speedMap, editingNameId, editingNameValue])
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
       <div className="flex h-full -m-6 max-md:-m-4">
         {/* 左侧分组面板 */}
         <aside className="w-56 shrink-0 border-r border-[var(--color-border-subtle)] bg-[var(--color-surface-1)] p-3 overflow-y-auto">
-          <GroupPanel groups={groups} devices={devices} />
+          <GroupPanel groups={groups} devices={devices} onRefresh={fetchData} />
         </aside>
 
         {/* 右侧设备表格 */}

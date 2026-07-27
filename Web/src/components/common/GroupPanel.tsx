@@ -1,18 +1,28 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useCallback } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/common/Icon'
+import { Button } from '@/components/atoms'
+import { addDeviceGroup, deleteDeviceGroup, updateDeviceGroup } from '@/lib/api'
+import { showToast } from '@/stores/toastStore'
 import type { DeviceGroup, Device } from '@/lib/api'
 
 interface GroupPanelProps {
   groups: DeviceGroup[]
   devices: Device[]
   className?: string
+  /** 分组变更后刷新回调 */
+  onRefresh?: () => void
 }
 
 /** 分组面板：树形展示设备分组，支持拖拽设备到分组 */
-export function GroupPanel({ groups, devices, className }: GroupPanelProps) {
+export function GroupPanel({ groups, devices, className, onRefresh }: GroupPanelProps) {
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set())
+  const [showAddDialog, setShowAddDialog] = useState(false)
+  const [newGroupName, setNewGroupName] = useState('')
+  const [newGroupParentId, setNewGroupParentId] = useState(0)
+  const [renamingId, setRenamingId] = useState<number | null>(null)
+  const [renameValue, setRenameValue] = useState('')
 
   // 构建设备计数映射
   const groupDeviceCounts = useMemo(() => {
@@ -51,40 +61,126 @@ export function GroupPanel({ groups, devices, className }: GroupPanelProps) {
     })
   }
 
+  // ── 分组操作 ──
+
+  const handleAddGroup = useCallback(async () => {
+    if (!newGroupName.trim()) return
+    try {
+      await addDeviceGroup({ name: newGroupName.trim(), parentId: newGroupParentId > 0 ? newGroupParentId : undefined })
+      setShowAddDialog(false)
+      setNewGroupName('')
+      setNewGroupParentId(0)
+      showToast('success', '分组已创建')
+      onRefresh?.()
+    } catch {
+      showToast('error', '创建分组失败')
+    }
+  }, [newGroupName, newGroupParentId, onRefresh])
+
+  const handleDeleteGroup = useCallback(async (id: number, name: string) => {
+    if (!confirm(`确认删除分组「${name}」？其下的设备不会删除，仅解除分组关联。`)) return
+    try {
+      await deleteDeviceGroup(id)
+      showToast('success', '分组已删除')
+      onRefresh?.()
+    } catch {
+      showToast('error', '删除分组失败')
+    }
+  }, [onRefresh])
+
+  const handleStartRename = useCallback((group: DeviceGroup) => {
+    setRenamingId(group.id)
+    setRenameValue(group.name)
+  }, [])
+
+  const handleSubmitRename = useCallback(async (id: number) => {
+    if (!renameValue.trim()) return
+    try {
+      await updateDeviceGroup(id, { name: renameValue.trim() })
+      setRenamingId(null)
+      showToast('success', '分组已重命名')
+      onRefresh?.()
+    } catch {
+      showToast('error', '重命名失败')
+    }
+  }, [renameValue, onRefresh])
+
   const renderGroup = (group: DeviceGroup, depth: number) => {
     const children = tree.getChildren(group.id)
     const isCollapsed = collapsed.has(group.id)
     const count = groupDeviceCounts.get(group.id) ?? 0
     const hasChildren = children.length > 0
+    const isRenaming = renamingId === group.id
 
     return (
       <div key={group.id}>
         <GroupDropTarget group={group} count={count} depth={depth}>
-          <button
-            onClick={() => hasChildren && toggleCollapse(group.id)}
-            className={cn(
-              'flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-sm transition-colors',
-              'hover:bg-[var(--color-surface-2)] text-[var(--color-text-secondary)]',
-              depth > 0 && 'ml-0'
-            )}
-          >
-            {hasChildren ? (
-              <Icon
-                name={isCollapsed ? 'chevron_right' : 'expand_more'}
-                size="xs"
-                className="text-[var(--color-text-tertiary)] shrink-0"
-              />
+          <div className="group relative">
+            {isRenaming ? (
+              <div className="flex items-center gap-1 px-2 py-1">
+                <input
+                  type="text"
+                  value={renameValue}
+                  onChange={(e) => setRenameValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSubmitRename(group.id)
+                    if (e.key === 'Escape') setRenamingId(null)
+                  }}
+                  className="flex-1 text-sm px-1.5 py-0.5 rounded border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
+                  autoFocus
+                />
+                <button onClick={() => handleSubmitRename(group.id)} className="text-[var(--color-brand-500)] hover:text-[var(--color-brand-600)]">
+                  <Icon name="check" size="xs" />
+                </button>
+                <button onClick={() => setRenamingId(null)} className="text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]">
+                  <Icon name="close" size="xs" />
+                </button>
+              </div>
             ) : (
-              <span className="w-4 shrink-0" />
+              <button
+                onClick={() => hasChildren && toggleCollapse(group.id)}
+                className={cn(
+                  'flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-sm transition-colors',
+                  'hover:bg-[var(--color-surface-2)] text-[var(--color-text-secondary)]',
+                  depth > 0 && 'ml-0'
+                )}
+              >
+                {hasChildren ? (
+                  <Icon
+                    name={isCollapsed ? 'chevron_right' : 'expand_more'}
+                    size="xs"
+                    className="text-[var(--color-text-tertiary)] shrink-0"
+                  />
+                ) : (
+                  <span className="w-4 shrink-0" />
+                )}
+                <Icon name="folder" size="sm" className="text-[var(--color-brand-400)] shrink-0" />
+                <span className="flex-1 text-left truncate">{group.name}</span>
+                {count > 0 && (
+                  <span className="text-xs text-[var(--color-text-tertiary)] bg-[var(--color-surface-2)] px-1.5 py-0.5 rounded-full">
+                    {count}
+                  </span>
+                )}
+                {/* 操作图标：hover 时显示 */}
+                <span className="hidden group-hover:flex items-center gap-0.5 shrink-0">
+                  <span
+                    onClick={(e) => { e.stopPropagation(); handleStartRename(group) }}
+                    className="p-0.5 rounded hover:bg-[var(--color-surface-2)] text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                    title="重命名"
+                  >
+                    <Icon name="edit" size="xs" />
+                  </span>
+                  <span
+                    onClick={(e) => { e.stopPropagation(); handleDeleteGroup(group.id, group.name) }}
+                    className="p-0.5 rounded hover:bg-[var(--color-surface-2)] text-[var(--color-text-tertiary)] hover:text-red-500 cursor-pointer"
+                    title="删除"
+                  >
+                    <Icon name="delete" size="xs" />
+                  </span>
+                </span>
+              </button>
             )}
-            <Icon name="folder" size="sm" className="text-[var(--color-brand-400)] shrink-0" />
-            <span className="flex-1 text-left truncate">{group.name}</span>
-            {count > 0 && (
-              <span className="text-xs text-[var(--color-text-tertiary)] bg-[var(--color-surface-2)] px-1.5 py-0.5 rounded-full">
-                {count}
-              </span>
-            )}
-          </button>
+          </div>
         </GroupDropTarget>
         {hasChildren && !isCollapsed && (
           <div className="ml-4 border-l border-[var(--color-border-subtle)] pl-2">
@@ -97,10 +193,49 @@ export function GroupPanel({ groups, devices, className }: GroupPanelProps) {
 
   return (
     <div className={cn('space-y-1', className)}>
-      <div className="flex items-center gap-2 px-2 py-2 mb-1">
-        <Icon name="folder" size="sm" className="text-[var(--color-text-tertiary)]" />
-        <span className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">设备分组</span>
+      <div className="flex items-center justify-between px-2 py-2 mb-1">
+        <div className="flex items-center gap-2">
+          <Icon name="folder" size="sm" className="text-[var(--color-text-tertiary)]" />
+          <span className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">设备分组</span>
+        </div>
+        <button
+          onClick={() => setShowAddDialog(true)}
+          className="p-1 rounded hover:bg-[var(--color-surface-2)] text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] transition-colors"
+          title="添加分组"
+        >
+          <Icon name="add" size="sm" />
+        </button>
       </div>
+
+      {/* 添加分组对话框 */}
+      {showAddDialog && (
+        <div className="px-2 py-2 space-y-2 border-b border-[var(--color-border-subtle)] mb-1">
+          <input
+            type="text"
+            value={newGroupName}
+            onChange={(e) => setNewGroupName(e.target.value)}
+            placeholder="分组名称"
+            className="w-full text-sm px-2 py-1.5 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
+            autoFocus
+            onKeyDown={(e) => { if (e.key === 'Enter') handleAddGroup(); if (e.key === 'Escape') setShowAddDialog(false) }}
+          />
+          <select
+            value={newGroupParentId}
+            onChange={(e) => setNewGroupParentId(Number(e.target.value))}
+            className="w-full text-sm px-2 py-1.5 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
+          >
+            <option value={0}>顶级分组</option>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>{g.name}</option>
+            ))}
+          </select>
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setShowAddDialog(false)}>取消</Button>
+            <Button variant="soft" size="sm" onClick={handleAddGroup}>创建</Button>
+          </div>
+        </div>
+      )}
+
       {/* 未分组 */}
       <GroupDropTarget group={{ id: 0, name: '未分组', parentId: 0 }} count={groupDeviceCounts.get(0) ?? 0} depth={0}>
         <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors hover:bg-[var(--color-surface-2)] text-[var(--color-text-secondary)]">

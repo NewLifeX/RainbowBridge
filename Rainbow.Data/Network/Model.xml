@@ -429,8 +429,11 @@
         <Column Name="LastSeen" DataType="DateTime" Description="最后活跃。每分钟更新。LastSeen超过2分钟未更新→设备已下线→触发Offline事件" />
         <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="本日在线秒数。每分钟+60，用于快速展示今日在线时长，无需查DeviceHistory" />
         <Column Name="IsOnline" DataType="Boolean" Description="是否在线。LastSeen在2分钟以内=True。用于仪表盘实时在线数统计和告警" />
-        <Column Name="RxBytes" DataType="Int64" Description="本日累计接收字节。从iptables计数器累加。异常暴增→大流量下载或视频播放" />
+        <Column Name="RxBytes" DataType="Int64" Description="本日累计接收字节。从iptables/conntrack计数器累加。异常暴增→大流量下载或视频播放" />
         <Column Name="TxBytes" DataType="Int64" Description="本日累计发送字节。上行&gt;下行→P2P上传或直播推流，需关注是否异常" />
+        <Column Name="RxPackets" DataType="Int64" Description="本日累计接收包数。小包率=RxPackets*512&lt;RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)" />
+        <Column Name="TxPackets" DataType="Int64" Description="本日累计发送包数" />
+        <Column Name="ConnCount" DataType="Int32" Description="当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；&gt;500→P2P/BT下载；&gt;2000→疑似DDoS僵尸或挖矿木马" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间。每次采集同步时更新" Category="扩展" />
       </Columns>

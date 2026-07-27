@@ -31,10 +31,10 @@ public class DeviceController : ControllerBase
         _interfaceManager = interfaceManager;
     }
 
-    /// <summary>获取所有设备列表</summary>
+    /// <summary>获取所有设备列表（合并 DeviceOnline 实时快照）</summary>
     /// <returns>设备列表</returns>
     [HttpGet]
-    public ActionResult<IList<Device>> GetDevices()
+    public ActionResult GetDevices()
     {
         var list = Device.FindAllWithCache();
         // 懒填充厂商信息
@@ -43,7 +43,9 @@ public class DeviceController : ControllerBase
             if (device.Vendor.IsNullOrEmpty() && !device.Mac.IsNullOrEmpty())
                 _ouiLookup.TrySetVendor(device.Mac, device);
         }
-        return Ok(list);
+
+        var result = MergeDeviceOnline(list);
+        return Ok(result);
     }
 
     /// <summary>获取指定设备详情</summary>
@@ -200,7 +202,7 @@ public class DeviceController : ControllerBase
         return Ok(device);
     }
 
-    /// <summary>触发全量终端刷新（ARP 表采集 + 本机信息注册），返回完整设备列表</summary>
+    /// <summary>触发全量终端刷新（ARP 表采集 + 本机信息注册），返回完整设备列表（合并 DeviceOnline）</summary>
     /// <remarks>
     /// 前端页面加载时调用此接口，触发 ARP 表采集写入 DeviceOnline 表，
     /// DeviceHistoryTracker 随后自动创建/更新 Device 记录。
@@ -208,7 +210,7 @@ public class DeviceController : ControllerBase
     /// </remarks>
     /// <returns>设备列表</returns>
     [HttpPost("refresh")]
-    public async Task<ActionResult<IList<Device>>> RefreshDevices()
+    public async Task<ActionResult> RefreshDevices()
     {
         // 先触发 ARP 采集写入 DeviceOnline
         await _refreshService.RefreshArpAsync();
@@ -241,7 +243,54 @@ public class DeviceController : ControllerBase
                 _ouiLookup.TrySetVendor(device.Mac, device);
         }
 
-        return Ok(list);
+        // 加载 DeviceOnline 实时快照并合并
+        var result = MergeDeviceOnline(list);
+        return Ok(result);
+    }
+
+    /// <summary>合并 DeviceOnline 实时快照到设备列表</summary>
+    private static Object MergeDeviceOnline(IList<Device> list)
+    {
+        var onlines = DeviceOnline.FindAll()
+            .Where(e => e.DeviceId > 0)
+            .GroupBy(e => e.DeviceId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.UpdateTime).First());
+
+        return list.Select(d =>
+        {
+            DeviceOnline? o = null;
+            onlines?.TryGetValue(d.Id, out o);
+            return new
+            {
+                d.Id,
+                d.Name,
+                d.Mac,
+                d.IP,
+                d.HostName,
+                d.Kind,
+                d.Vendor,
+                d.Icon,
+                d.MemberId,
+                d.GroupId,
+                d.Online,
+                d.LastOnline,
+                d.OnlineTime,
+                d.Traffic,
+                d.Logins,
+                d.Enable,
+                d.StaticIP,
+                d.Remark,
+                d.CreateTime,
+                d.UpdateTime,
+                MemberName = d.MemberName,
+                GroupName = d.GroupName,
+                connections = o?.ConnCount ?? 0,
+                rxBytes = o?.RxBytes ?? 0L,
+                txBytes = o?.TxBytes ?? 0L,
+                onlineRxBytes = o?.RxBytes ?? 0L,
+                onlineTxBytes = o?.TxBytes ?? 0L,
+            };
+        }).ToList();
     }
 
     /// <summary>获取所有在线设备的实时累计流量。按 MAC 返回 rxBytes/txBytes/connCount</summary>

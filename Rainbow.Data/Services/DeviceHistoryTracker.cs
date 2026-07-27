@@ -275,6 +275,7 @@ public class DeviceHistoryTracker
                 device = new Device
                 {
                     Name = online.HostName ?? online.Mac ?? online.IP,
+                    HostName = online.HostName,
                     Mac = online.Mac,
                     IP = online.IP,
                     Kind = DeviceKinds.其它,
@@ -299,6 +300,10 @@ public class DeviceHistoryTracker
 
             if (device.Name.IsNullOrEmpty() || device.Name == device.Mac)
                 device.Name = online.HostName ?? online.IP ?? device.Name;
+
+            // 同步主机名：DeviceOnline 有值且 Device 为空时回写
+            if (!online.HostName.IsNullOrEmpty() && device.HostName.IsNullOrEmpty())
+                device.HostName = online.HostName;
 
             device.Save();
 
