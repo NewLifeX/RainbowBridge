@@ -3,7 +3,7 @@ import { Button } from '@/components/atoms'
 import { Modal } from '@/components/common/Modal'
 import { DataTable, type DataColumn } from '@/components/common/DataTable'
 import { showToast } from '@/stores/toastStore'
-import { getDhcpPools, getDhcpBindings, addDhcpBinding, bulkImportDhcpBindings, updateDhcpBinding, deleteDhcpBinding, type DhcpPool, type DhcpBinding } from '@/lib/api'
+import { getDhcpPools, getDhcpBindings, scanDhcpSystem, addDhcpBinding, bulkImportDhcpBindings, updateDhcpBinding, deleteDhcpBinding, type DhcpPool, type DhcpBinding } from '@/lib/api'
 
 export function DhcpPage() {
   const [pools, setPools] = useState<DhcpPool[]>([])
@@ -16,6 +16,13 @@ export function DhcpPage() {
 
   const fetchData = async () => {
     try {
+      // 先触发系统 DHCP 配置扫描（异步），等待最多 1000ms 完成
+      const scanPromise = scanDhcpSystem().catch(() => {});
+      await Promise.race([
+        scanPromise,
+        new Promise<void>(resolve => setTimeout(resolve, 1000))
+      ]);
+      // 从数据库读取最新数据
       const [p, b] = await Promise.all([getDhcpPools(), getDhcpBindings()])
       setPools(p); setBindings(b)
     } catch { /* 静默 */ }

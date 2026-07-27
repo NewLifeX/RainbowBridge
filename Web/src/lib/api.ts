@@ -91,6 +91,12 @@ export function unblockDevice(mac: string) { return post(`/devices/${mac}/unbloc
 export function getDeviceTraffic() { return get<Record<string, { rxBytes: number; txBytes: number; connCount: number; ip: string }>>('/devices/traffic'); }
 export function updateDeviceDetail(id: number, detail: { memberId?: number; kind?: number; groupId?: number; staticIp?: boolean; remark?: string }) { return put(`/devices/${id}/detail`, detail); }
 
+// ── 设备刷新 ──
+/** 获取/刷新本机 Rainbow 服务器设备信息 */
+export function getSelfDevice() { return get<Device>('/devices/self'); }
+/** 触发全量终端刷新（ARP 采集 + 本机注册），返回完整设备列表 */
+export function refreshDevices() { return post<Device[]>('/devices/refresh'); }
+
 // ── 设备分组 ──
 export function getDeviceGroups() { return get<DeviceGroup[]>('/device-groups'); }
 export function addDeviceGroup(group: { name: string; parentId?: number }) { return post('/device-groups', group); }
@@ -107,12 +113,14 @@ export function getPppoeStatus() { return get<PppoeStatus>('/pppoe/status'); }
 export function connectPppoe() { return post('/pppoe/connect'); }
 export function disconnectPppoe() { return post('/pppoe/disconnect'); }
 export function getPppoeAccounts() { return get<PppoeAccount[]>('/pppoe/account'); }
-export function addPppoeAccount(acc: { interfaceName: string; username: string; password: string }) { return post('/pppoe/account', acc); }
+export function addPppoeAccount(acc: { name: string; password: string; interface_: string; enable?: boolean }) { return post('/pppoe/account', { ...acc, interface: acc.interface_ }); }
 export function deletePppoeAccount(id: number) { return del(`/pppoe/account/${id}`); }
+export function scanPppoeConfig() { return post<{ success: boolean; count: number }>('/pppoe/scan'); }
 
 // ── DHCP ──
 export function getDhcpPools() { return get<DhcpPool[]>('/dhcp'); }
 export function getDhcpBindings() { return get<DhcpBinding[]>('/dhcp-bindings'); }
+export function scanDhcpSystem() { return post<{ success: boolean; poolsAdded: number; poolsUpdated: number; bindingsAdded: number; bindingsUpdated: number }>('/dhcp/scan'); }
 export function addDhcpBinding(binding: { mac: string; ip: string; hostName?: string }) { return post('/dhcp-bindings', binding); }
 export function bulkImportDhcpBindings(bindings: Array<{ mac: string; ip: string; hostName?: string }>) { return post<{ success: boolean; added: number; skipped: number; total: number }>('/dhcp-bindings/bulk', bindings); }
 export function updateDhcpBinding(id: number, data: { mac?: string; ip?: string; hostName?: string; authStatus?: number; enable?: boolean }) { return put<{ success: boolean }>(`/dhcp-bindings/${id}`, data); }
@@ -140,6 +148,19 @@ export function getFirewallRules() { return get<FirewallRule[]>('/firewall/rules
 export function addFirewallRule(rule: FirewallRule) { return post('/firewall/rules', rule); }
 export function deleteFirewallRule(id: number) { return del(`/firewall/rules/${id}`); }
 export function saveFirewallRules() { return post('/firewall/save'); }
+export function scanFirewallRules() { return post<FirewallScanResult>('/firewall/scan'); }
+export function getFirewallScanStatus() { return get<FirewallScanResult>('/firewall/scan/status'); }
+
+export interface FirewallScanResult {
+  success: boolean
+  scanTime: string
+  totalFound: number
+  inserted: number
+  updated: number
+  dbTotal: number
+  errorMessage?: string
+  summary?: string
+}
 
 // ── 用户认证 ──
 
@@ -287,15 +308,15 @@ export interface TrafficItem { name: string; rxSpeed: number; txSpeed: number; r
 export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupID?: number; }
 export interface DeviceGroup { id: number; name: string; parentId: number; remark?: string; }
 export interface WanInterface { id: number; name: string; kind: number; ip: string; gateway: string; weight: number; isDefault: boolean; enable: boolean; rxSpeed: number; txSpeed: number; }
-export interface PppoeStatus { connected: boolean; interfaceName: string; ip: string; uptime: number; }
-export interface PppoeAccount { id: number; interfaceName: string; username: string; enable: boolean; }
+export interface PppoeStatus { isConnected: boolean; publicIp: string; connectedSeconds: number; localIp: string; remoteIp: string; interfaceName: string; }
+export interface PppoeAccount { id: number; name: string; password?: string; interface_: string; serviceName?: string; autoReconnect: boolean; reconnectDelay: number; enable: boolean; connected: boolean; publicIP?: string; connectTime?: string; uptime: number; }
 export interface DhcpPool { id: number; interfaceName: string; startIp: string; endIp: string; netmask?: string; gateway: string; dns: string; enable: boolean; }
 export interface DhcpBinding { id: number; mac: string; ip: string; hostName: string; enable: boolean; authStatus: number; }
 export interface DnsRule { id: number; domain: string; ip: string; kind: number; enable: boolean; }
 export interface DnsBlacklistItem { id: number; domain: string; category: string; source: string; enable: boolean; }
 export interface DnsBlockCategory { category: string; count: number; totalHits?: number; }
 export interface DnsBlockDetailedStats { totalHits: number; totalRules: number; categories: Array<{ category: string; ruleCount: number; hitCount: number }>; topDomains: Array<{ domain: string; category: string; hits: number }>; }
-export interface FirewallRule { id: number; kind: number; protocol: string; extPort: number; intIP: string; intPort: number; enable: boolean; }
+export interface FirewallRule { id: number; kind: number; protocol: string; extPort: number; intIP: string; intPort: number; enable: boolean; chain?: string; action?: string; source?: string; description?: string; }
 
 // ── IPv6 ──
 export interface IPv6Info { enabled: boolean; wanAddresses: string[]; lanPrefix: string; dhcpv6Enabled: boolean; raEnabled: boolean; }

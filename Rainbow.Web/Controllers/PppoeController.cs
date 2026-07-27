@@ -27,9 +27,19 @@ public class PppoeController : ControllerBase
     /// <returns>操作结果</returns>
     [HttpPost("disconnect")] public async Task<ActionResult> Disconnect() { var r = await _pppManager.DisconnectAsync(); return Ok(new { success = r.Success }); }
 
-    /// <summary>获取所有拨号账号配置</summary>
+    /// <summary>获取所有拨号账号配置。同时后台触发系统配置扫描，下回访问即是最新数据</summary>
     /// <returns>账号列表</returns>
-    [HttpGet("account")] public ActionResult<IList<PppoeAccount>> GetAccounts() => Ok(PppoeAccount.FindAllWithCache());
+    [HttpGet("account")]
+    public ActionResult<IList<PppoeAccount>> GetAccounts()
+    {
+        // 后台静默扫描系统 PPPoE 配置，不阻塞当前请求
+        _ = Task.Run(async () =>
+        {
+            try { await _pppManager.ScanAndSyncAsync(); }
+            catch { /* 静默，扫描失败不影响已有数据 */ }
+        });
+        return Ok(PppoeAccount.FindAllWithCache());
+    }
 
     /// <summary>保存拨号账号（新增或更新）</summary>
     /// <param name="account">拨号账号信息</param>
@@ -48,4 +58,13 @@ public class PppoeController : ControllerBase
     /// <returns>操作结果</returns>
     [HttpDelete("account/{id}")]
     public ActionResult DeleteAccount(Int32 id) { var e = PppoeAccount.FindById(id); if (e == null) return NotFound(); e.Delete(); return Ok(new { success = true }); }
+
+    /// <summary>扫描系统 PPPoE 配置并同步到数据库。读取 /etc/ppp/ 下的配置，自动发现拨号账号</summary>
+    /// <returns>扫描结果，含同步后的账号数量</returns>
+    [HttpPost("scan")]
+    public async Task<ActionResult> Scan()
+    {
+        var list = await _pppManager.ScanAndSyncAsync();
+        return Ok(new { success = true, count = list.Count });
+    }
 }

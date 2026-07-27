@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
+using Rainbow.Entity;
 
 namespace Rainbow.Services;
 
@@ -102,6 +104,10 @@ public class WindowsFirewallAdapter : IFirewallAdapter
     /// <param name="mac">设备 MAC 地址</param>
     /// <returns>始终 false（平台不支持）</returns>
     public Task<Boolean> UnblockMacAsync(String mac) => Task.FromResult(false);
+
+    /// <summary>扫描系统防火墙规则（Windows netsh 暂不支持结构化扫描返回空列表）</summary>
+    /// <returns>空列表（平台暂不支持）</returns>
+    public Task<IList<FirewallRule>> ScanRulesAsync() => Task.FromResult<IList<FirewallRule>>([]);
 
     private static async Task<Boolean> RunNetshAsync(String arguments)
     {

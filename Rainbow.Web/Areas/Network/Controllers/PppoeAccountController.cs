@@ -55,11 +55,12 @@ public class PppoeAccountController : EntityController<PppoeAccount>
     protected override IEnumerable<PppoeAccount> Search(Pager p)
     {
         var autoReconnect = p["autoReconnect"]?.ToBoolean();
+        var connected = p["connected"]?.ToBoolean();
         var enable = p["enable"]?.ToBoolean();
 
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();
 
-        return PppoeAccount.Search(autoReconnect, enable, start, end, p["Q"], p);
+        return PppoeAccount.Search(autoReconnect, connected, enable, start, end, p["Q"], p);
     }
 }
