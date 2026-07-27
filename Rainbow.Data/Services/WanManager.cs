@@ -69,13 +69,18 @@ public class WanManager
 
                 // 查找是否已存在
                 var exists = WanInterface.Find(WanInterface._.Name == name);
+                // PPPoE 接口自动识别
+                var kind = ni.NetworkInterfaceType == NetworkInterfaceType.Ppp
+                    || name.StartsWith("ppp", StringComparison.OrdinalIgnoreCase)
+                    ? WanKinds.PPPoE : WanKinds.DHCP;
+
                 if (exists == null)
                 {
                     exists = new WanInterface
                     {
                         Name = name,
                         IP = ip,
-                        Kind = WanKinds.DHCP,
+                        Kind = kind,
                         Enable = true,
                         Weight = 1,
                     };
@@ -90,6 +95,12 @@ public class WanManager
                     if (ip != null && exists.IP != ip)
                     {
                         exists.IP = ip;
+                    }
+                    // 修正已有 ppp 接口的类型（如从 DHCP 更正为 PPPoE）
+                    if (exists.Kind != kind)
+                    {
+                        exists.Kind = kind;
+                        Log.Info("WAN扫描：修正网口 {0} 类型 {1}→{2}", name, exists.Kind, kind);
                     }
                     exists.LastSyncTime = DateTime.Now;
                     exists.Update();

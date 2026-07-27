@@ -333,10 +333,10 @@ function SidebarNavItem({
         <div
           className={cn(
             'grid transition-all duration-200 ease-out',
-            isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+            isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none',
           )}
         >
-          <div className="overflow-hidden">
+          <div className={cn(isExpanded ? 'overflow-visible' : 'overflow-hidden')}>
             <div className="ml-9 mt-0.5 space-y-0.5 pb-0.5">
               {item.children!.map((child) => (
                 <NavLink

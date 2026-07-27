@@ -78,4 +78,24 @@ public class FirewallControllerTests
         Assert.NotNull(result);
         Assert.Equal(200, result.StatusCode);
     }
+
+    [Fact(DisplayName = "Firewall_Scan_扫描系统规则入库")]
+    public async Task Scan_ReturnsResult()
+    {
+        var controller = new FirewallController(CreateManager());
+        var result = await controller.ScanAsync();
+
+        var objResult = result.Result as OkObjectResult;
+        Assert.NotNull(objResult);
+        Assert.Equal(200, objResult.StatusCode);
+    }
+
+    [Fact(DisplayName = "Firewall_GetScanStatus_未扫描返回404")]
+    public void GetScanStatus_NotScanned_ReturnsNotFound()
+    {
+        var controller = new FirewallController(CreateManager());
+        var result = controller.GetScanStatus();
+
+        Assert.IsType<NotFoundObjectResult>(result);
+    }
 }

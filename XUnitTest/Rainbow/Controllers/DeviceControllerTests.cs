@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using NewLife.Log;
 using Rainbow.Entity;
 using Rainbow.Services;
 using Rainbow.Web.Controllers;
@@ -20,15 +21,19 @@ class StubOsAdapter : IOSAdapter
 
 public class DeviceControllerTests
 {
+    private static ShellExecutor CreateShell() => new(new SudoWhitelist(""), new ShellAuditLogger());
+    private static IDhcpDnsAdapter CreateDnsAdapter() => new DnsmasqAdapter(CreateShell());
+
     private static DeviceController CreateController() =>
         new(new DeviceBlockService(new FakeFirewallAdapter()), new OuiLookupService(),
-            new DeviceRefreshService(new StubNetworkInterfaceManager(), new StubOsAdapter()),
+            new DeviceRefreshService(new StubNetworkInterfaceManager(), new StubOsAdapter(),
+                new HostnameEnricherService(new DnsmasqManager(CreateShell(), CreateDnsAdapter()), CreateShell())),
             new StubNetworkInterfaceManager());
     [Fact(DisplayName = "Device_GetDevices_返回设备列表")]
     public void GetDevices_ReturnsList()
     {
         var controller = CreateController();
-        var result = controller.GetDevices().Result as OkObjectResult;
+        var result = controller.GetDevices() as OkObjectResult;
 
         Assert.NotNull(result);
         Assert.Equal(200, result.StatusCode);
@@ -123,5 +128,26 @@ public class DeviceControllerTests
         var result = controller.GetPolicies(99999);
 
         Assert.IsType<NotFoundObjectResult>(result);
+    }
+
+    [Fact(DisplayName = "Device_GetSelfDevice_返回本机设备")]
+    public async Task GetSelfDevice_ReturnsDevice()
+    {
+        var controller = CreateController();
+        var result = await controller.GetSelfDevice();
+
+        var objResult = result.Result as OkObjectResult;
+        Assert.NotNull(objResult);
+        Assert.Equal(200, objResult.StatusCode);
+    }
+
+    [Fact(DisplayName = "Device_Refresh_触发全量刷新返回列表")]
+    public async Task RefreshDevices_ReturnsDeviceList()
+    {
+        var controller = CreateController();
+        var result = await controller.RefreshDevices() as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
     }
 }
