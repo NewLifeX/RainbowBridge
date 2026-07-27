@@ -320,4 +320,87 @@ public class DeviceHistoryTrackerTests : IDisposable
         var devices = Device.FindAll(Device._.Mac == testMac);
         Assert.Single(devices);
     }
+
+    [Fact(DisplayName = "DeviceHistoryTracker_超时离线_LastSeen过期标记离线并删除DeviceOnline")]
+    public void TimeoutOffline_MarksDeviceOffline()
+    {
+        var testMac = $"TEST_{Guid.NewGuid():N}"[..17];
+        var testIp = $"10.0.{Random.Shared.Next(1, 255)}.{Random.Shared.Next(1, 255)}";
+
+        // 创建 Device 记录（模拟已在线设备）
+        var device = new Device
+        {
+            Name = "timeout-test-device",
+            Mac = testMac,
+            IP = testIp,
+            Online = true,
+            Enable = true,
+            Kind = 0,
+            LastOnline = DateTime.Now.AddMinutes(-10),
+        };
+        device.Insert();
+
+        // 创建 DeviceOnline 记录，LastSeen 在 3 分钟前（超过 2 分钟阈值）
+        var online = new DeviceOnline
+        {
+            IP = testIp,
+            Mac = testMac,
+            DeviceId = device.Id,
+            IsOnline = true,
+            FirstSeen = DateTime.Now.AddMinutes(-30),
+            LastSeen = DateTime.Now.AddMinutes(-3),
+        };
+        online.Insert();
+
+        // 执行超时离线检测
+        _tracker.CheckOfflineByTimeout();
+
+        // 验证 Device.Online 已设为 false
+        var updated = Device.FindById(device.Id);
+        Assert.NotNull(updated);
+        Assert.False(updated.Online);
+
+        // 验证 DeviceOnline 记录已被删除
+        var deleted = DeviceOnline.FindByIP(testIp);
+        Assert.Null(deleted);
+
+        // 验证 Offline 历史记录已创建
+        var offlineHistory = DeviceHistory.Find(
+            DeviceHistory._.Mac == testMac & DeviceHistory._.Action == "Offline");
+        Assert.NotNull(offlineHistory);
+        Assert.True(offlineHistory.Duration > 0, "在线时长应大于 0");
+    }
+
+    [Fact(DisplayName = "DeviceHistoryTracker_超时离线_无过期记录不处理")]
+    public void TimeoutOffline_NoStaleRecords_NoAction()
+    {
+        var testMac = $"TEST_{Guid.NewGuid():N}"[..17];
+        var testIp = $"10.0.{Random.Shared.Next(1, 255)}.{Random.Shared.Next(1, 255)}";
+
+        // 创建 DeviceOnline 记录，LastSeen 在 1 分钟前（未超过 2 分钟阈值）
+        var online = new DeviceOnline
+        {
+            IP = testIp,
+            Mac = testMac,
+            IsOnline = true,
+            FirstSeen = DateTime.Now.AddMinutes(-5),
+            LastSeen = DateTime.Now.AddMinutes(-1),
+        };
+        online.Insert();
+
+        // 执行超时离线检测
+        _tracker.CheckOfflineByTimeout();
+
+        // 验证 DeviceOnline 记录仍存在
+        var stillExists = DeviceOnline.FindByIP(testIp);
+        Assert.NotNull(stillExists);
+        Assert.True(stillExists.IsOnline);
+    }
+
+    [Fact(DisplayName = "DeviceHistoryTracker_超时离线_无在线记录不抛异常")]
+    public void TimeoutOffline_EmptyTable_NoThrow()
+    {
+        var ex = Record.Exception(() => _tracker.CheckOfflineByTimeout());
+        Assert.Null(ex);
+    }
 }

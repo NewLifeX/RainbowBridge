@@ -24,10 +24,17 @@ public class DeviceHistoryTracker
         _ouiLookup = ouiLookup ?? new OuiLookupService();
     }
 
+    /// <summary>离线超时阈值。LastSeen 超过此时间未更新即判定为离线</summary>
+    static readonly TimeSpan OfflineThreshold = TimeSpan.FromMinutes(2);
+
     /// <summary>启动追踪，默认每 30 秒检查一次</summary>
     public void Start()
     {
         if (_timer != null) return;
+
+        // 启动后立即清理一次存量过期数据（防止重启后旧设备永久在线）
+        try { CheckOfflineByTimeout(); }
+        catch (Exception ex) { XTrace.WriteLine("DeviceHistoryTracker.Start 初始清理异常: {0}", ex); }
 
         _timer = new TimerX(CheckAndRecord, null, 10_000, 30_000) { Async = true };
         XTrace.WriteLine("DeviceHistoryTracker: 已启动，每 30 秒检查设备上下线变化");
@@ -142,6 +149,94 @@ public class DeviceHistoryTracker
             foreach (var key in staleKeys)
             {
                 _lastSnapshots.TryRemove(key, out _);
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+
+        // 每轮检测离线超时（LastSeen 超过阈值仍未更新 → 离线）
+        CheckOfflineByTimeout();
+    }
+
+    /// <summary>基于 LastSeen 超时判定离线。查找 DeviceOnline 中超过阈值未更新的记录，标记离线并清理</summary>
+    /// <remarks>
+    /// 每轮定时检查调用。与 CheckAndRecord 互补——后者依赖 IP 从 DeviceOnline 结果中消失，
+    /// 但由于 DeviceOnline 记录不会自动删除，该路径长期无效。本方法通过 LastSeen 时间戳做超时判定，
+    /// 是离线的核心检测手段。
+    /// </remarks>
+    public void CheckOfflineByTimeout()
+    {
+        try
+        {
+            var now = DateTime.Now;
+            var cutoff = now.Add(-OfflineThreshold);
+
+            // 查找 LastSeen 过期且仍标记为 IsOnline 的记录
+            var staleList = DeviceOnline.FindAll(DeviceOnline._.IsOnline == true & DeviceOnline._.LastSeen < cutoff);
+            if (staleList == null || staleList.Count == 0) return;
+
+            XTrace.WriteLine("DeviceHistoryTracker.CheckOfflineByTimeout: 发现 {0} 个超時设备待标记离线", staleList.Count);
+
+            foreach (var online in staleList)
+            {
+                try
+                {
+                    // 计算本次在线时长（FirstSeen → LastSeen）
+                    var duration = online.FirstSeen.Year > 2000
+                        ? (Int32)(online.LastSeen - online.FirstSeen).TotalSeconds
+                        : 0;
+                    if (duration < 0) duration = 0;
+
+                    // 写入 Offline 事件到 DeviceHistory
+                    var history = new DeviceHistory
+                    {
+                        DeviceId = online.DeviceId > 0 ? online.DeviceId : 0,
+                        Mac = online.Mac,
+                        IP = online.IP,
+                        Action = "Offline",
+                        Duration = duration,
+                        HostName = online.HostName,
+                        Interface = online.Interface,
+                        Time = now
+                    };
+                    history.Insert();
+
+                    // 更新 Device 离线状态
+                    if (online.DeviceId > 0)
+                    {
+                        var device = Device.FindById(online.DeviceId);
+                        if (device != null)
+                        {
+                            device.Online = false;
+                            device.LastOnline = now;
+                            device.Save();
+                        }
+                    }
+                    else if (!online.Mac.IsNullOrEmpty())
+                    {
+                        var device = Device.FindByMac(online.Mac);
+                        if (device != null)
+                        {
+                            device.Online = false;
+                            device.LastOnline = now;
+                            device.Save();
+
+                            // 回写 DeviceId 供后续关联
+                            online.DeviceId = device.Id;
+                        }
+                    }
+
+                    // 删除过期 DeviceOnline 记录（用户选择：超时后删除）
+                    online.Delete();
+
+                    XTrace.WriteLine("  ✓ {0} ({1}) → 离线，在线时长 {2} 秒", online.Mac, online.IP, duration);
+                }
+                catch (Exception ex)
+                {
+                    XTrace.WriteLine("DeviceHistoryTracker.CheckOfflineByTimeout 处理 {0} 异常: {1}", online.Mac, ex);
+                }
             }
         }
         catch (Exception ex)

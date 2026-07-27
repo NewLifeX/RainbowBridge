@@ -22,6 +22,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="XUnitTest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="NewLife.Core" Version="11.17.2026.701" />
     <PackageReference Include="NewLife.XCode" Version="11.27.2026.601" />
   </ItemGroup>

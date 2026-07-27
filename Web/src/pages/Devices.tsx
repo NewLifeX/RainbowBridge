@@ -12,6 +12,7 @@ import {
 } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { Button, Badge } from '@/components/atoms'
+import { formatRelativeTime } from '@/lib/utils'
 import { DataTable, type DataColumn, type SortState } from '@/components/common/DataTable'
 import { Icon } from '@/components/common/Icon'
 import { GroupPanel } from '@/components/common/GroupPanel'
@@ -343,9 +344,13 @@ export function Devices() {
       className: 'whitespace-nowrap',
       render: (d) => (
         <div className="flex items-center gap-1.5">
-          <Badge variant={d.online ? 'success' : 'default'}>
-            {d.online ? '在线' : '离线'}
-          </Badge>
+          {d.online ? (
+            <Badge variant="success">在线</Badge>
+          ) : (
+            <span title={d.lastOnline ? `最后在线: ${formatRelativeTime(d.lastOnline)}` : '未曾在线'}>
+              <Badge variant="default">离线</Badge>
+            </span>
+          )}
           {!d.enable && <Badge variant="danger">已拉黑</Badge>}
         </div>
       ),
