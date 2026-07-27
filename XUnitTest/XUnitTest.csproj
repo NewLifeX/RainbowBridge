@@ -38,9 +38,10 @@
     <ProjectReference Include="..\Rainbow.Web\Rainbow.Web.csproj" />
   </ItemGroup>
 
-  <!-- 复制 Rainbow.config 到输出目录供 XCode 加载连接字符串 -->
+  <!-- 复制配置文件到输出目录。Rainbow.config 供 XCode 加载连接字符串；appsettings.json 供 ASP.NET Core 启动配置（E2E 测试） -->
   <ItemGroup>
     <None Update="Rainbow.config" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
