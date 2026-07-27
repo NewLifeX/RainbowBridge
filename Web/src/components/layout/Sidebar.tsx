@@ -49,6 +49,7 @@ const navItems: NavItem[] = [
     icon: 'shield',
     children: [
       { to: '/firewall', label: '防火墙' },
+      { to: '/firewall/family', label: '家庭管控' },
       { to: '/firewall/dns', label: 'DNS 管控' },
     ],
   },

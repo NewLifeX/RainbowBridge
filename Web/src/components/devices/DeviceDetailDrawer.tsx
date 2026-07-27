@@ -8,6 +8,8 @@ import {
   getDeviceGroups,
   getMembers,
   updateDeviceDetail,
+  blockDevice,
+  unblockDevice,
   type Device,
   type DeviceGroup,
   type Member,
@@ -89,6 +91,7 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [blocking, setBlocking] = useState(false)
   const [form, setForm] = useState<DeviceForm>({
     name: '',
     memberId: 0,
@@ -171,6 +174,27 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
       setSaving(false)
     }
   }, [deviceId, form, onSaved, onClose])
+
+  // 拉黑/解封设备
+  const handleBlock = useCallback(async () => {
+    if (!device?.mac) return
+    setBlocking(true)
+    try {
+      if (device.enable) {
+        await blockDevice(device.mac)
+        showToast('success', '设备已拉黑，网络已阻断')
+      } else {
+        await unblockDevice(device.mac)
+        showToast('success', '设备已解封，网络已恢复')
+      }
+      onSaved()
+      onClose()
+    } catch {
+      showToast('error', device.enable ? '拉黑失败' : '解封失败')
+    } finally {
+      setBlocking(false)
+    }
+  }, [device, onSaved, onClose])
 
   const open = deviceId != null
 
@@ -345,15 +369,13 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
             </Button>
             <div className="flex-1" />
             {device.enable ? (
-              <Button variant="danger" size="sm" onClick={() => {
-                // 拉黑操作 — 留待后续集成
-                showToast('info', '可在列表中拉黑设备')
-                onClose()
-              }}>
-                拉黑设备
+              <Button variant="danger" size="sm" onClick={handleBlock} disabled={blocking} loading={blocking}>
+                {blocking ? '处理中…' : '拉黑设备'}
               </Button>
             ) : (
-              <Badge variant="danger">已拉黑</Badge>
+              <Button variant="primary" size="sm" onClick={handleBlock} disabled={blocking} loading={blocking}>
+                {blocking ? '处理中…' : '解封设备'}
+              </Button>
             )}
           </div>
         </div>

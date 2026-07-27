@@ -9,6 +9,7 @@ import { Devices } from './pages/Devices'
 import { WanPage } from './pages/WanPage'
 import { NetworkPage } from './pages/NetworkPage'
 import { FirewallPage } from './pages/FirewallPage'
+import { FamilyPage } from './pages/FamilyPage'
 import { PppoePage } from './pages/PppoePage'
 import { DhcpPage } from './pages/DhcpPage'
 import { DnsPage } from './pages/DnsPage'
@@ -90,6 +91,7 @@ export default function App() {
             <Route path="/network/qos" element={<QosPage />} />
             <Route path="/network/connections" element={<Connections />} />
             <Route path="/firewall" element={<FirewallPage />} />
+            <Route path="/firewall/family" element={<FamilyPage />} />
             <Route path="/firewall/dns" element={<DnsPage />} />
             <Route path="/members" element={<MembersPage />} />
             <Route path="/stats" element={<StatsPage />} />
