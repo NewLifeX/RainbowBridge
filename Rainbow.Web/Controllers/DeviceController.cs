@@ -513,8 +513,8 @@ public class DeviceDetailDto
 {
     public Int32? MemberId { get; set; }
     public Int32? Kind { get; set; }
-    public String Icon { get; set; }
+    public String? Icon { get; set; }
     public Int32? GroupId { get; set; }
     public Boolean? StaticIP { get; set; }
-    public String Remark { get; set; }
+    public String? Remark { get; set; }
 }
