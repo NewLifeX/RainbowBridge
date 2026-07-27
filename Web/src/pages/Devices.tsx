@@ -15,6 +15,7 @@ import { Button, Badge } from '@/components/atoms'
 import { DataTable, type DataColumn, type SortState } from '@/components/common/DataTable'
 import { Icon } from '@/components/common/Icon'
 import { GroupPanel } from '@/components/common/GroupPanel'
+import { useDebounce } from '@/hooks/useDebounce'
 import {
   getDevices,
   getDeviceGroups,
@@ -22,8 +23,10 @@ import {
   refreshDevices,
   updateDeviceDetail,
   updateName,
+  getDeviceGroupStats,
   type Device,
   type DeviceGroup,
+  type DeviceGroupStats,
 } from '@/lib/api'
 import { showToast } from '@/stores/toastStore'
 
@@ -58,6 +61,16 @@ export function Devices() {
   // 分组选择：null=全部设备，0=未分组，>0=具体分组ID
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null)
 
+  // 搜索（服务端，400ms 防抖）
+  const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search, 400)
+
+  // 分组统计（来自 group-stats API）
+  const [groupStats, setGroupStats] = useState<DeviceGroupStats | null>(null)
+
+  // API 响应 stat 缓存（用于 Tab 计数）
+  const [apiStat, setApiStat] = useState<{ online: number; offline: number; blocked: number; total: number } | null>(null)
+
   // 服务器端排序状态
   const [sort, setSort] = useState<SortState>({ key: '', dir: null })
 
@@ -68,6 +81,7 @@ export function Devices() {
 
   const handleGroupSelect = useCallback((groupId: number | null) => {
     setSelectedGroupId(groupId)
+    setPage(1)
   }, [])
 
   // 指针传感器：5px 移动阈值防止误触
@@ -75,70 +89,91 @@ export function Devices() {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
   )
 
-  // 保存排序与分页引用于异步回调，不触发 useCallback 重建
-  const pageRef = useRef(page)
-  pageRef.current = page
+  // 保存排序引用，避免 fetchData 重建导致轮询失效
   const sortRef = useRef(sort)
   sortRef.current = sort
 
-  /** 估算总记录数：服务端 totalCount 为 0 时用启发式回退 */
-  const estimateTotal = (tc: number, dataLen: number, pg: number) =>
-    tc > 0 ? tc
-      : dataLen === pageSize ? pg * pageSize + 1
-      : (pg - 1) * pageSize + dataLen
+  // 当前筛选参数引用（供列渲染回调中调用 fetchData 使用）
+  const filterRef = useRef({ statusTab, selectedGroupId, debouncedSearch })
+  filterRef.current = { statusTab, selectedGroupId, debouncedSearch }
+  const pageRef = useRef(page)
+  pageRef.current = page
 
-  /** 从 API 加载设备和分组数据（服务器端分页） */
-  const fetchData = useCallback(async (pg?: number) => {
-    const p = pg ?? pageRef.current
-    const s = sortRef.current
+  /** 从 API 加载设备和分组数据（服务器端分页+筛选+排序） */
+  const fetchData = useCallback(async (pg: number, st: StatusTab, gid: number | null, srch: string, srt: SortState) => {
     try {
-      const [resp, grps] = await Promise.all([
-        getDevices(p, pageSize, s.key || undefined, s.dir === 'desc'),
-        getDeviceGroups(),
-      ])
+      const onlineParam = st === 'online' ? true : st === 'offline' ? false : undefined
+      const groupIdParam = gid != null ? gid : undefined
+
+      const resp = await getDevices(
+        pg, pageSize,
+        srt.key || undefined, srt.dir === 'desc',
+        groupIdParam, onlineParam, srch || undefined,
+      )
       setDevices(resp.data)
-      setTotalCount(estimateTotal(resp.page?.totalCount ?? 0, resp.data.length, p))
+      setTotalCount(resp.page?.totalCount ?? resp.data.length)
+      if (resp.stat) setApiStat(resp.stat as { online: number; offline: number; blocked: number; total: number })
+    } catch { /* 静默 */ }
+  }, [])
+
+  /** 便捷重取：使用当前筛选条件重新加载当前页（供列渲染回调使用） */
+  const refetchCurrent = useCallback(() => {
+    const f = filterRef.current
+    fetchData(pageRef.current, f.statusTab, f.selectedGroupId, f.debouncedSearch, sortRef.current)
+  }, [fetchData])
+
+  /** 加载分组列表 + 分组统计 */
+  const fetchGroupsAndStats = useCallback(async () => {
+    try {
+      const [grps, stats] = await Promise.all([
+        getDeviceGroups(),
+        getDeviceGroupStats(),
+      ])
       setGroups(grps.data)
+      setGroupStats(stats)
     } catch { /* 静默 */ }
   }, [])
 
   /**
    * 全量刷新：触发 ARP 采集 + 本机注册，等待 ~1000ms 获取最新数据。
-   * - 1000ms 内完成 → 直接展示最新数据
-   * - 超时 → 展示已有缓存数据，后台静默继续刷新
    */
   const fetchDataWithRefresh = useCallback(async () => {
     setLoading(true)
+    setRefreshing(true)
+
+    // 先加载分组和已有数据
+    await fetchGroupsAndStats()
+
+    const s = sortRef.current
+    const onlineParam = statusTab === 'online' ? true : statusTab === 'offline' ? false : undefined
+    const groupIdParam = selectedGroupId != null ? selectedGroupId : undefined
 
     // 先加载已有数据（快速展示）
     try {
-      const [resp, grps] = await Promise.all([
-        getDevices(1, pageSize, sortRef.current.key || undefined, sortRef.current.dir === 'desc'),
-        getDeviceGroups(),
-      ])
+      const resp = await getDevices(1, pageSize, s.key || undefined, s.dir === 'desc', groupIdParam, onlineParam, debouncedSearch || undefined)
       setDevices(resp.data)
-      setTotalCount(estimateTotal(resp.page?.totalCount ?? 0, resp.data.length, 1))
-      setGroups(grps.data)
+      setTotalCount(resp.page?.totalCount ?? resp.data.length)
+      if (resp.stat) setApiStat(resp.stat as { online: number; offline: number; blocked: number; total: number })
     } catch { /* 静默 */ }
-    setPage(1)
 
     // 触发后台 ARP 采集 + 本机注册，最多等 1200ms
-    setRefreshing(true)
     try {
       const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200))
-      const refreshed = await Promise.race([refreshDevices(1, pageSize, sortRef.current.key || undefined, sortRef.current.dir === 'desc'), timeout])
-
+      const refreshed = await Promise.race([
+        refreshDevices(1, pageSize, s.key || undefined, s.dir === 'desc', groupIdParam, onlineParam, debouncedSearch || undefined),
+        timeout,
+      ])
       if (refreshed) {
-        // 刷新在超时前完成 → 直接展示最新数据
         setDevices(refreshed.data)
-        setTotalCount(estimateTotal(refreshed.page?.totalCount ?? 0, refreshed.data.length, 1))
+        setTotalCount(refreshed.page?.totalCount ?? refreshed.data.length)
+        if (refreshed.stat) setApiStat(refreshed.stat as { online: number; offline: number; blocked: number; total: number })
       }
-      // 超时：已有数据已在前面设置，后台继续刷新
     } catch { /* 静默 */ }
 
     setRefreshing(false)
     setLoading(false)
-  }, [])
+    setPage(1)
+  }, [fetchGroupsAndStats, statusTab, selectedGroupId, debouncedSearch])
 
   // 轮询设备流量
   const fetchTraffic = useCallback(async () => {
@@ -167,28 +202,35 @@ export function Devices() {
   /** 处理分页变化 */
   const handlePageChange = useCallback((newPage: number) => {
     setPage(newPage)
-    fetchData(newPage)
-  }, [fetchData])
-
-  // 轮询引用，确保定时器始终调用最新的 fetchData
-  const fetchDataRef = useRef(fetchData)
-  fetchDataRef.current = fetchData
+    fetchData(newPage, statusTab, selectedGroupId, debouncedSearch, sortRef.current)
+  }, [fetchData, statusTab, selectedGroupId, debouncedSearch])
 
   useEffect(() => {
-    // 首次加载：触发全量刷新（ARP 采集 + 本机注册 + ~1000ms 等待）
+    // 首次加载：加载分组+统计，触发全量刷新
+    fetchGroupsAndStats()
     fetchDataWithRefresh()
-    // 定时轮训：仅读取已有数据（不触发采集）
-    const t1 = setInterval(() => fetchDataRef.current(pageRef.current), 10000)
+    // 定时轮询：仅读取已有数据（不触发采集），保持当前筛选条件
+    const t1 = setInterval(() => {
+      const f = filterRef.current
+      fetchData(pageRef.current, f.statusTab, f.selectedGroupId, f.debouncedSearch, sortRef.current)
+    }, 10000)
     const t2 = setInterval(fetchTraffic, 3000)
     fetchTraffic()
     return () => { clearInterval(t1); clearInterval(t2) }
-  }, [fetchDataWithRefresh, fetchTraffic])
+  }, [fetchDataWithRefresh, fetchTraffic, fetchGroupsAndStats, fetchData])
 
-  // 排序变化时重新拉取第 1 页数据（不触发 ARP 刷新）
+  // 排序变化时重新拉取第 1 页数据
+  useEffect(() => {
+    if (!sort.key) return
+    setPage(1)
+    fetchData(1, statusTab, selectedGroupId, debouncedSearch, sort)
+  }, [sort.key, sort.dir])
+
+  // Tab、分组、搜索（防抖后）变化时重新拉取第 1 页数据
   useEffect(() => {
     setPage(1)
-    if (sort.key) fetchData(1)
-  }, [sort.key, sort.dir])
+    fetchData(1, statusTab, selectedGroupId, debouncedSearch, sortRef.current)
+  }, [statusTab, selectedGroupId, debouncedSearch])
 
   // 分组名称映射
   const groupNameMap = useMemo(() => {
@@ -197,43 +239,18 @@ export function Devices() {
     return map
   }, [groups])
 
-  // 筛选或分组变化时重置页码
-  useEffect(() => {
-    setPage(1)
-  }, [statusTab, selectedGroupId])
-
-  // 各状态设备计数（在线/离线来自当前页统计；总数来自服务端 totalCount）
+  // 各状态设备计数（使用服务端 stat，随分组联动）
   const statusCounts = useMemo(() => {
-    let online = 0, offline = 0, blocked = 0
+    if (apiStat) return { online: apiStat.online, offline: apiStat.offline, all: apiStat.total }
+    // 回退：无 stat 时用当前页估算
+    let online = 0, offline = 0
     for (const d of devices) {
-      if (!d.enable) blocked++
-      else if (d.online) online++
+      if (!d.enable) continue
+      if (d.online) online++
       else offline++
     }
     return { online, offline, all: totalCount }
-  }, [devices, totalCount])
-
-  // 按当前 tab + 分组过滤设备
-  const filteredDevices = useMemo(() => {
-    let list = devices
-    // 按在线/离线分类
-    switch (statusTab) {
-      case 'online':
-        list = list.filter((d) => d.online && d.enable)
-        break
-      case 'offline':
-        list = list.filter((d) => !d.online && d.enable)
-        break
-    }
-    // 按分组过滤
-    if (selectedGroupId != null) {
-      list = list.filter((d) => {
-        const gid = d.groupID ?? 0
-        return selectedGroupId === 0 ? gid === 0 : gid === selectedGroupId
-      })
-    }
-    return list
-  }, [devices, statusTab, selectedGroupId])
+  }, [apiStat, devices, totalCount])
 
   // 拖拽开始
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -259,11 +276,13 @@ export function Devices() {
     try {
       await updateDeviceDetail(deviceId, { groupId: groupId > 0 ? groupId : 0 })
       showToast('success', `已移至 ${groupName ?? '未分组'}`)
-      await fetchData()
-    } catch {
+      await fetchData(page, statusTab, selectedGroupId, debouncedSearch, sortRef.current)
+      await fetchGroupsAndStats()
+    } catch (e) {
+      console.error('[DragEnd] 移动设备失败:', e)
       showToast('error', '移动失败')
     }
-  }, [fetchData])
+  }, [fetchData, fetchGroupsAndStats, page, statusTab, selectedGroupId, debouncedSearch])
 
   const columns: DataColumn<Device>[] = useMemo(() => [
     {
@@ -312,7 +331,7 @@ export function Devices() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     updateName(d.mac, editingNameValue)
-                      .then(() => { setEditingNameId(null); fetchData() })
+                      .then(() => { setEditingNameId(null); refetchCurrent() })
                       .catch(() => showToast('error', '保存失败'))
                   }
                   if (e.key === 'Escape') setEditingNameId(null)
@@ -351,7 +370,7 @@ export function Devices() {
       sortable: true,
       render: (d) => (
         <span className="text-xs text-[var(--color-text-tertiary)]">
-          {d.groupID != null && d.groupID > 0 ? (groupNameMap.get(d.groupID) ?? '-') : '未分组'}
+          {d.groupId != null && d.groupId > 0 ? (groupNameMap.get(d.groupId) ?? '-') : '未分组'}
         </span>
       ),
     },
@@ -364,7 +383,7 @@ export function Devices() {
           checked={d.staticIP}
           onChange={(e) => {
             updateDeviceDetail(d.id, { staticIp: e.target.checked })
-              .then(() => fetchData())
+              .then(() => refetchCurrent())
               .catch(() => showToast('error', '操作失败'))
           }}
           className="w-4 h-4 accent-[var(--color-brand-500)] cursor-pointer"
@@ -418,7 +437,7 @@ export function Devices() {
           : <span className="text-[var(--color-text-tertiary)]">-</span>
       },
     },
-  ], [groupNameMap, fetchData, speedMap, editingNameId, editingNameValue])
+  ], [groupNameMap, refetchCurrent, speedMap, editingNameId, editingNameValue])
 
   return (
     <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -430,7 +449,10 @@ export function Devices() {
             devices={devices}
             selectedGroupId={selectedGroupId}
             onGroupSelect={handleGroupSelect}
-            onRefresh={fetchData}
+            onRefresh={fetchGroupsAndStats}
+            groupStats={groupStats?.groups.map(g => ({ groupId: g.groupId, online: g.online, total: g.total }))}
+            ungroupedStat={groupStats ? { online: groupStats.ungrouped.online, total: groupStats.ungrouped.total } : undefined}
+            globalStat={groupStats ? { online: groupStats.global.online, total: groupStats.global.total } : undefined}
           />
         </aside>
 
@@ -477,11 +499,12 @@ export function Devices() {
           </div>
 
           <DataTable
-            data={filteredDevices}
+            data={devices}
             columns={columns}
             rowKey={(d) => d.id}
-            searchFields={['mac', 'ip', 'hostName', 'name']}
             searchPlaceholder="搜索 MAC / IP / 主机名 / 别名…"
+            search={search}
+            onSearchChange={setSearch}
             loading={loading}
             emptyText="暂无设备数据（需在 Debian 环境运行）"
             sort={sort}

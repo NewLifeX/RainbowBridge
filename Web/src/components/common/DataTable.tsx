@@ -63,6 +63,10 @@ interface DataTableProps<T> {
   page?: number
   /** 服务端分页页变化回调 */
   onPageChange?: (page: number) => void
+  /** 外部控制的搜索文本（服务端搜索模式）。提供时禁用内部搜索 state */
+  search?: string
+  /** 外部搜索文本变化回调 */
+  onSearchChange?: (search: string) => void
 }
 
 /** 通用数据表格 —— 组合模式：查询栏 → 工具栏 → 表格 → 分页器。支持批量选择 */
@@ -85,9 +89,14 @@ export function DataTable<T>({
   totalCount,
   page,
   onPageChange,
+  search: externalSearch,
+  onSearchChange,
 }: DataTableProps<T>) {
-  // 搜索
-  const [search, setSearch] = useState('')
+  // 搜索 — 支持外部受控模式（服务端搜索）
+  const [internalSearch, setInternalSearch] = useState('')
+  const isExternalSearch = externalSearch !== undefined && onSearchChange !== undefined
+  const search = isExternalSearch ? externalSearch : internalSearch
+  const setSearch = isExternalSearch ? onSearchChange : setInternalSearch
   // 排序：支持内部/外部两种模式
   const [internalSort, setInternalSort] = useState<SortState>({ key: '', dir: null })
   const sort = externalSort ?? internalSort

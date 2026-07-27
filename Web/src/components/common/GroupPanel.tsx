@@ -17,10 +17,16 @@ interface GroupPanelProps {
   onGroupSelect?: (groupId: number | null) => void
   /** 分组变更后刷新回调 */
   onRefresh?: () => void
+  /** 外部提供的分组在线/离线统计（来自 group-stats API） */
+  groupStats?: { groupId: number; online: number; total: number }[]
+  /** 未分组设备的在线/总数 */
+  ungroupedStat?: { online: number; total: number }
+  /** 全局设备的在线/总数 */
+  globalStat?: { online: number; total: number }
 }
 
 /** 分组面板：树形展示设备分组，支持拖拽设备到分组，点击分组过滤设备 */
-export function GroupPanel({ groups, devices, className, selectedGroupId, onGroupSelect, onRefresh }: GroupPanelProps) {
+export function GroupPanel({ groups, devices, className, selectedGroupId, onGroupSelect, onRefresh, groupStats, ungroupedStat, globalStat }: GroupPanelProps) {
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set())
   const [showAddDialog, setShowAddDialog] = useState(false)
   const [newGroupName, setNewGroupName] = useState('')
@@ -28,13 +34,20 @@ export function GroupPanel({ groups, devices, className, selectedGroupId, onGrou
   const [renamingId, setRenamingId] = useState<number | null>(null)
   const [renameValue, setRenameValue] = useState('')
 
-  // 构建设备计数映射（含未分组）
+  // 构建设备计数映射（含未分组）— 优先使用外部统计
   const groupDeviceCounts = useMemo(() => {
     const map = new Map<number, number>()
+    // 如果提供了外部统计，直接使用
+    if (groupStats?.length) {
+      for (const gs of groupStats) map.set(gs.groupId, gs.total)
+      if (ungroupedStat) map.set(0, ungroupedStat.total)
+      return map
+    }
+    // 回退：从 devices 计算
     let ungrouped = 0
     for (const d of devices) {
-      if (d.groupID != null && d.groupID > 0) {
-        map.set(d.groupID, (map.get(d.groupID) ?? 0) + 1)
+      if (d.groupId != null && d.groupId > 0) {
+        map.set(d.groupId, (map.get(d.groupId) ?? 0) + 1)
       } else {
         ungrouped++
       }
@@ -172,7 +185,9 @@ export function GroupPanel({ groups, devices, className, selectedGroupId, onGrou
                 <span className="flex-1 text-left truncate">{group.name}</span>
                 {count > 0 && (
                   <span className="text-xs text-[var(--color-text-tertiary)] bg-[var(--color-surface-2)] px-1.5 py-0.5 rounded-full">
-                    {count}
+                    {groupStats
+                      ? `${groupStats.find(gs => gs.groupId === group.id)?.online ?? 0}/${count}`
+                      : count}
                   </span>
                 )}
                 {/* 操作图标：hover 时显示 */}
@@ -268,7 +283,7 @@ export function GroupPanel({ groups, devices, className, selectedGroupId, onGrou
           <span className="flex-1 text-left truncate">未分组</span>
           {(groupDeviceCounts.get(0) ?? 0) > 0 && (
             <span className="text-xs text-[var(--color-text-tertiary)] bg-[var(--color-surface-2)] px-1.5 py-0.5 rounded-full">
-              {groupDeviceCounts.get(0)}
+              {ungroupedStat ? `${ungroupedStat.online}/${ungroupedStat.total}` : groupDeviceCounts.get(0)}
             </span>
           )}
         </button>
@@ -288,7 +303,7 @@ export function GroupPanel({ groups, devices, className, selectedGroupId, onGrou
         <Icon name="devices" size="sm" className="text-[var(--color-text-tertiary)] shrink-0" />
         <span className="flex-1 text-left truncate">全部设备</span>
         <span className="text-xs text-[var(--color-text-tertiary)] bg-[var(--color-surface-2)] px-1.5 py-0.5 rounded-full">
-          {devices.length}
+          {globalStat ? `${globalStat.online}/${globalStat.total}` : devices.length}
         </span>
       </button>
     </div>

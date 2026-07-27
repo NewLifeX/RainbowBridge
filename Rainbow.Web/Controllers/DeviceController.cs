@@ -32,28 +32,37 @@ public class DeviceController : ControllerBase
         _interfaceManager = interfaceManager;
     }
 
-    /// <summary>获取设备分页列表（合并 DeviceOnline 实时快照）。遵循 Cube WebAPI 统一响应格式</summary>
+    /// <summary>获取设备分页列表（合并 DeviceOnline 实时快照）。所有筛选/排序/分页均在服务端执行。遵循 Cube WebAPI 统一响应格式</summary>
     /// <param name="pageIndex">页码，从 1 开始</param>
     /// <param name="pageSize">每页大小，默认 20，最大 200</param>
     /// <param name="sort">排序字段</param>
     /// <param name="desc">是否降序</param>
+    /// <param name="groupId">分组筛选，0=未分组，null=全部</param>
+    /// <param name="online">在线状态筛选</param>
+    /// <param name="search">模糊搜索（MAC/IP/主机名/别名）</param>
     /// <returns>统一格式的 API 响应 { code, data, page, stat }</returns>
     [HttpGet]
     public ActionResult GetDevices(
         [FromQuery] Int32 pageIndex = 1,
         [FromQuery] Int32 pageSize = 20,
         [FromQuery] String sort = null,
-        [FromQuery] Boolean desc = false)
+        [FromQuery] Boolean desc = false,
+        [FromQuery] Int32? groupId = null,
+        [FromQuery] Boolean? online = null,
+        [FromQuery] String search = null)
     {
         if (pageIndex < 1) pageIndex = 1;
         if (pageSize < 1) pageSize = 20;
         if (pageSize > 200) pageSize = 200;
 
+        // 构建筛选条件
+        var exp = BuildDeviceFilter(groupId, online, search);
+
         // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
         if (sort.EqualIgnoreCase("IP"))
             sort = "IP2Int,IP";
         var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = sort, Desc = desc, RetrieveTotalCount = true };
-        var list = Device.FindAll(null, pager);
+        var list = Device.FindAll(exp, pager);
 
         // 懒填充厂商信息
         foreach (var device in list)
@@ -64,13 +73,8 @@ public class DeviceController : ControllerBase
 
         var merged = MergeDeviceOnline(list);
 
-        // 统计信息
-        var stat = new
-        {
-            total = pager.TotalCount,
-            online = Device.FindCount(Device._.Online == true),
-            blocked = Device.FindCount(Device._.Enable == false),
-        };
+        // 统计信息（反映当前筛选范围）
+        var stat = BuildDeviceStat(exp);
 
         return this.OkPage(merged, pager, stat);
     }
@@ -212,6 +216,63 @@ public class DeviceController : ControllerBase
         return Ok(new { success = true, unblockedCount = count });
     }
 
+    /// <summary>获取各分组的设备统计明细（在线/离线/拉黑），含未分组和全局汇总</summary>
+    /// <remarks>
+    /// 返回每分组的在线/离线/拉黑设备数，供前端 GroupPanel 展示"孩子 5/8"格式。
+    /// 校验关系：Σ groups.total + ungrouped.total = global.total
+    /// </remarks>
+    /// <returns>分组统计 { groups, ungrouped, global }</returns>
+    [HttpGet("group-stats")]
+    public ActionResult GetGroupStats()
+    {
+        var allGroups = DeviceGroup.FindAll();
+        var groups = new List<Object>(allGroups.Count);
+
+        foreach (var gp in allGroups)
+        {
+            var groupExp = Device._.GroupId == gp.Id;
+            var online = Device.FindCount(groupExp & Device._.Online == true & Device._.Enable == true);
+            var offline = Device.FindCount(groupExp & Device._.Online == false & Device._.Enable == true);
+            var blocked = Device.FindCount(groupExp & Device._.Enable == false);
+            groups.Add(new
+            {
+                groupId = gp.Id,
+                name = gp.Name,
+                online,
+                offline,
+                blocked,
+                total = online + offline + blocked,
+            });
+        }
+
+        // 未分组设备：GroupId IS NULL 或 GroupId == 0
+        var ungroupedExp = Device._.GroupId.IsNull() | Device._.GroupId == 0;
+        var ungroupedOnline = Device.FindCount(ungroupedExp & Device._.Online == true & Device._.Enable == true);
+        var ungroupedOffline = Device.FindCount(ungroupedExp & Device._.Online == false & Device._.Enable == true);
+        var ungroupedBlocked = Device.FindCount(ungroupedExp & Device._.Enable == false);
+        var ungrouped = new
+        {
+            online = ungroupedOnline,
+            offline = ungroupedOffline,
+            blocked = ungroupedBlocked,
+            total = ungroupedOnline + ungroupedOffline + ungroupedBlocked,
+        };
+
+        // 全局汇总
+        var globalOnline = Device.FindCount(Device._.Online == true & Device._.Enable == true);
+        var globalOffline = Device.FindCount(Device._.Online == false & Device._.Enable == true);
+        var globalBlocked = Device.FindCount(Device._.Enable == false);
+        var global = new
+        {
+            online = globalOnline,
+            offline = globalOffline,
+            blocked = globalBlocked,
+            total = globalOnline + globalOffline + globalBlocked,
+        };
+
+        return Ok(new { groups, ungrouped, global });
+    }
+
     /// <summary>获取/刷新本机 Rainbow 服务器设备信息</summary>
     /// <remarks>
     /// 触发 DeviceRefreshService.RefreshLocalAsync() 采集本机网口信息，
@@ -234,6 +295,9 @@ public class DeviceController : ControllerBase
     /// <param name="pageSize">每页大小，默认 20，最大 200</param>
     /// <param name="sort">排序字段</param>
     /// <param name="desc">是否降序</param>
+    /// <param name="groupId">分组筛选，0=未分组，null=全部</param>
+    /// <param name="online">在线状态筛选</param>
+    /// <param name="search">模糊搜索（MAC/IP/主机名/别名）</param>
     /// <remarks>
     /// 前端页面加载时调用此接口，触发 ARP 表采集写入 DeviceOnline 表，
     /// DeviceHistoryTracker 随后自动创建/更新 Device 记录。
@@ -245,7 +309,10 @@ public class DeviceController : ControllerBase
         [FromQuery] Int32 pageIndex = 1,
         [FromQuery] Int32 pageSize = 20,
         [FromQuery] String sort = null,
-        [FromQuery] Boolean desc = false)
+        [FromQuery] Boolean desc = false,
+        [FromQuery] Int32? groupId = null,
+        [FromQuery] Boolean? online = null,
+        [FromQuery] String search = null)
     {
         if (pageIndex < 1) pageIndex = 1;
         if (pageSize < 1) pageSize = 20;
@@ -273,12 +340,15 @@ public class DeviceController : ControllerBase
             retries++;
         }
 
+        // 构建筛选条件
+        var exp = BuildDeviceFilter(groupId, online, search);
+
         IList<Device> list;
         // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
         if (sort.EqualIgnoreCase("IP"))
             sort = "IP2Int,IP";
         var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = sort, Desc = desc, RetrieveTotalCount = true };
-        list = Device.FindAll(null, pager);
+        list = Device.FindAll(exp, pager);
 
         // 懒填充厂商信息
         foreach (var device in list)
@@ -290,15 +360,54 @@ public class DeviceController : ControllerBase
         // 加载 DeviceOnline 实时快照并合并
         var merged = MergeDeviceOnline(list);
 
-        // 统计信息
-        var stat = new
-        {
-            total = pager.TotalCount,
-            online = Device.FindCount(Device._.Online == true),
-            blocked = Device.FindCount(Device._.Enable == false),
-        };
+        // 统计信息（反映当前筛选范围）
+        var stat = BuildDeviceStat(exp);
 
         return this.OkPage(merged, pager, stat);
+    }
+
+    /// <summary>构建设备筛选条件（分组/在线状态/模糊搜索）</summary>
+    /// <param name="groupId">分组筛选，0=未分组，null=全部</param>
+    /// <param name="online">在线状态筛选</param>
+    /// <param name="search">模糊搜索关键词</param>
+    /// <returns>XCode 查询表达式，无筛选条件时返回 null</returns>
+    private static Expression BuildDeviceFilter(Int32? groupId, Boolean? online, String search)
+    {
+        var exp = new WhereExpression();
+
+        if (groupId.HasValue)
+        {
+            if (groupId.Value == 0)
+                exp &= Device._.GroupId.IsNull() | Device._.GroupId == 0;
+            else
+                exp &= Device._.GroupId == groupId.Value;
+        }
+
+        if (online.HasValue)
+        {
+            if (online.Value)
+                exp &= Device._.Online == true;
+            else
+                exp &= Device._.Online == false;
+        }
+
+        if (!search.IsNullOrEmpty())
+            exp &= Device._.Mac.Contains(search) | Device._.IP.Contains(search) | Device._.HostName.Contains(search) | Device._.Name.Contains(search);
+
+        return exp;
+    }
+
+    /// <summary>构建设备统计信息（反映当前筛选范围）</summary>
+    /// <param name="exp">筛选条件表达式</param>
+    /// <returns>匿名统计对象 { total, online, offline, blocked }</returns>
+    private static Object BuildDeviceStat(Expression exp)
+    {
+        var total = Device.FindCount(exp);
+        var online = Device.FindCount(exp & Device._.Online == true & Device._.Enable == true);
+        var offline = Device.FindCount(exp & Device._.Online == false & Device._.Enable == true);
+        var blocked = Device.FindCount(exp & Device._.Enable == false);
+
+        return new { total, online, offline, blocked };
     }
 
     /// <summary>合并 DeviceOnline 实时快照到设备列表</summary>

@@ -60,6 +60,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   }
 
   if (!res.ok) {
+    console.error(`[API] ${options?.method || 'GET'} ${path} → ${res.status}`, await res.clone().text())
     if (res.status === 401) {
       redirectToLogin()
       throw new Error('Unauthorized')
@@ -104,12 +105,15 @@ export function getSystemInfo() { return get<SystemInfo>('/system/info'); }
 export function getTraffic() { return get<TrafficItem[]>('/system/traffic'); }
 
 // ── 设备 ──
-export function getDevices(pageIndex = 1, pageSize = 20, sort?: string, desc?: boolean) {
+export function getDevices(pageIndex = 1, pageSize = 20, sort?: string, desc?: boolean, groupId?: number, online?: boolean, search?: string) {
   const params = new URLSearchParams()
   params.set('pageIndex', pageIndex.toString())
   params.set('pageSize', pageSize.toString())
   if (sort) params.set('sort', sort)
   if (desc) params.set('desc', 'true')
+  if (groupId != null) params.set('groupId', groupId.toString())
+  if (online != null) params.set('online', online.toString())
+  if (search) params.set('search', search)
   return get<ApiResponse<Device[]>>(`/devices?${params}`)
 }
 export function getOnlineDevices() { return get<ApiResponse<Device[]>>('/devices/online'); }
@@ -123,13 +127,25 @@ export function updateDeviceDetail(id: number, detail: { memberId?: number; kind
 /** 获取/刷新本机 Rainbow 服务器设备信息 */
 export function getSelfDevice() { return get<Device>('/devices/self'); }
 /** 触发全量终端刷新（ARP 采集 + 本机注册），返回设备分页列表 */
-export function refreshDevices(pageIndex = 1, pageSize = 20, sort?: string, desc?: boolean) {
+export function refreshDevices(pageIndex = 1, pageSize = 20, sort?: string, desc?: boolean, groupId?: number, online?: boolean, search?: string) {
   const params = new URLSearchParams()
   params.set('pageIndex', pageIndex.toString())
   params.set('pageSize', pageSize.toString())
   if (sort) params.set('sort', sort)
   if (desc) params.set('desc', 'true')
+  if (groupId != null) params.set('groupId', groupId.toString())
+  if (online != null) params.set('online', online.toString())
+  if (search) params.set('search', search)
   return post<ApiResponse<Device[]>>(`/devices/refresh?${params}`)
+}
+
+/** 获取各分组设备统计明细（在线/离线/拉黑） */
+export function getDeviceGroupStats() { return get<DeviceGroupStats>('/devices/group-stats'); }
+
+export interface DeviceGroupStats {
+  groups: { groupId: number; name: string; online: number; offline: number; blocked: number; total: number }[]
+  ungrouped: { online: number; offline: number; blocked: number; total: number }
+  global: { online: number; offline: number; blocked: number; total: number }
 }
 
 // ── 设备分组 ──
@@ -348,7 +364,7 @@ export function exportLogs(format: 'csv' | 'json' = 'csv', action?: string, days
 export interface SystemStats { cpuUsage: number; memoryUsage: number; diskUsage: number; uptimeSeconds: number; connectionCount: number; rxSpeed: number; txSpeed: number; }
 export interface SystemInfo { os: string; hostName: string; kernelVersion: string; isLinux: boolean; platform?: string; capabilities?: Record<string, boolean>; osVersion?: string; dotNetVersion?: string; }
 export interface TrafficItem { name: string; rawName?: string; rxSpeed: number; txSpeed: number; rxBytes: number; txBytes: number; }
-export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupID?: number; memberID?: number; memberName?: string; connections?: number; rxBytes?: number; txBytes?: number; interfaceName: string; }
+export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupId?: number; memberId?: number; memberName?: string; connections?: number; rxBytes?: number; txBytes?: number; interfaceName: string; }
 export interface DeviceGroup { id: number; name: string; parentId: number; remark?: string; }
 export interface WanInterface { id: number; name: string; displayName?: string; kind: number; ip: string; gateway: string; weight: number; isDefault: boolean; enable: boolean; rxSpeed: number; txSpeed: number; }
 export interface PppoeStatus { isConnected: boolean; publicIp: string; connectedSeconds: number; localIp: string; remoteIp: string; interfaceName: string; }
