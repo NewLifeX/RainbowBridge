@@ -19,7 +19,7 @@ const KIND_OPTIONS = [
   { value: '2', label: '静态IP' },
 ]
 
-const EMPTY_FORM = { name: '', kind: 0, ip: '', gateway: '', weight: 1 }
+const EMPTY_FORM = { name: '', kind: 0, ip: '', gateway: '', weight: 1, displayName: '' }
 
 export function WanPage() {
   const [wans, setWans] = useState<WanInterface[]>([])
@@ -40,7 +40,7 @@ export function WanPage() {
 
   const openEdit = (w: WanInterface) => {
     setEditingId(w.id)
-    setForm({ name: w.name, kind: w.kind, ip: w.ip, gateway: w.gateway, weight: w.weight })
+    setForm({ name: w.name, kind: w.kind, ip: w.ip, gateway: w.gateway, weight: w.weight, displayName: w.displayName || '' })
     setShowModal(true)
   }
 
@@ -70,7 +70,15 @@ export function WanPage() {
   }
 
   const columns: DataColumn<WanInterface>[] = [
-    { key: 'name', label: '接口', sortable: true },
+    {
+      key: 'name', label: '接口', sortable: true,
+      render: (r) => (
+        <div>
+          <span className="font-medium">{r.displayName || r.name}</span>
+          {r.displayName && <span className="text-[var(--color-text-tertiary)] ml-1.5 text-xs">{r.name}</span>}
+        </div>
+      ),
+    },
     {
       key: 'kind', label: '类型', sortable: true,
       render: (r) => <Badge variant="primary">{KIND_OPTIONS[r.kind]?.label || `类型${r.kind}`}</Badge>,
@@ -125,6 +133,15 @@ export function WanPage() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="eth0"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">显示名称（可选）</label>
+            <input
+              className="w-full px-3 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-sm"
+              value={form.displayName}
+              onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+              placeholder="主路由"
             />
           </div>
           <div>

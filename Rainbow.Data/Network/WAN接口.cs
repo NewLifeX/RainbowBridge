@@ -40,6 +40,14 @@ public partial class WanInterface
     [BindColumn("Name", "名称。如 eth0, ppp0", "", Master = true)]
     public String? Name { get => _Name; set { if (OnPropertyChanging("Name", value)) { _Name = value; OnPropertyChanged("Name"); } } }
 
+    private String? _DisplayName;
+    /// <summary>显示名称。用户自定义别名，为空时显示Name</summary>
+    [DisplayName("显示名称")]
+    [Description("显示名称。用户自定义别名，为空时显示Name")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("DisplayName", "显示名称。用户自定义别名，为空时显示Name", "")]
+    public String? DisplayName { get => _DisplayName; set { if (OnPropertyChanging("DisplayName", value)) { _DisplayName = value; OnPropertyChanged("DisplayName"); } } }
+
     private Rainbow.Entity.Models.WanKinds _Kind;
     /// <summary>接入类型。0DHCP/1PPPoE/2Static</summary>
     [DisplayName("接入类型")]
@@ -204,6 +212,7 @@ public partial class WanInterface
         {
             "Id" => _Id,
             "Name" => _Name,
+            "DisplayName" => _DisplayName,
             "Kind" => _Kind,
             "IP" => _IP,
             "Ip6" => _Ip6,
@@ -230,6 +239,7 @@ public partial class WanInterface
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "Name": _Name = Convert.ToString(value); break;
+                case "DisplayName": _DisplayName = Convert.ToString(value); break;
                 case "Kind": _Kind = (Rainbow.Entity.Models.WanKinds)value.ToInt(); break;
                 case "IP": _IP = Convert.ToString(value); break;
                 case "Ip6": _Ip6 = Convert.ToString(value); break;
@@ -325,6 +335,9 @@ public partial class WanInterface
         /// <summary>名称。如 eth0, ppp0</summary>
         public static readonly Field Name = FindByName("Name");
 
+        /// <summary>显示名称。用户自定义别名，为空时显示Name</summary>
+        public static readonly Field DisplayName = FindByName("DisplayName");
+
         /// <summary>接入类型。0DHCP/1PPPoE/2Static</summary>
         public static readonly Field Kind = FindByName("Kind");
 
@@ -390,6 +403,9 @@ public partial class WanInterface
 
         /// <summary>名称。如 eth0, ppp0</summary>
         public const String Name = "Name";
+
+        /// <summary>显示名称。用户自定义别名，为空时显示Name</summary>
+        public const String DisplayName = "DisplayName";
 
         /// <summary>接入类型。0DHCP/1PPPoE/2Static</summary>
         public const String Kind = "Kind";

@@ -117,7 +117,8 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
           <span className={`flex-shrink-0 text-xl ${iface.status === 'Up' ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}`}>
             {iface.status === 'Up' ? '●' : '○'}
           </span>
-          <h3 className="font-semibold text-[var(--color-text-primary)] truncate">{iface.name}</h3>
+          <h3 className="font-semibold text-[var(--color-text-primary)] truncate">{iface.displayName || iface.name}</h3>
+          {iface.displayName && <span className="text-xs text-[var(--color-text-tertiary)] ml-1">{iface.name}</span>}
           {!iface.isPhysical && (
             <Badge variant="default">虚拟</Badge>
           )}

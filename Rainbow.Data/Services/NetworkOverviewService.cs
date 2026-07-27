@@ -7,6 +7,7 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using NewLife;
+using Rainbow.Entity;
 using Rainbow.Entity.Models;
 
 namespace Rainbow.Services;
@@ -29,6 +30,8 @@ public class InterfaceDetail
 {
     /// <summary>网口名</summary>
     public String Name { get; set; } = "";
+    /// <summary>显示名称。用户自定义别名，为空时显示Name</summary>
+    public String? DisplayName { get; set; }
     /// <summary>MAC 地址</summary>
     public String Mac { get; set; } = "";
     /// <summary>状态 Up/Down</summary>
@@ -114,11 +117,17 @@ public class NetworkOverviewService
         // 从 ipconfig /all 解析 DHCP/DNS 详情
         var ipConfigDetails = await ParseIpConfigAsync();
 
+        // 加载 WanInterface 的显示名称映射 (Name → DisplayName)
+        var wanDisplayNames = WanInterface.FindAll()
+            .Where(w => !w.DisplayName.IsNullOrEmpty())
+            .ToDictionary(w => w.Name, w => w.DisplayName, StringComparer.OrdinalIgnoreCase);
+
         foreach (var iface in interfaces)
         {
             var detail = new InterfaceDetail
             {
                 Name = iface.Name,
+                DisplayName = wanDisplayNames.TryGetValue(iface.Name, out var dn) ? dn : null,
                 Mac = iface.Mac,
                 Status = iface.Status,
                 SpeedMbps = iface.Speed,

@@ -105,8 +105,8 @@ export function updateDeviceGroup(id: number, group: { name?: string; parentId?:
 
 // ── 多 WAN ──
 export function getWanInterfaces() { return get<WanInterface[]>('/wan'); }
-export function addWanInterface(data: { name: string; kind: number; ip?: string; gateway?: string; weight?: number }) { return post<{ success: boolean; id: number }>('/wan', data); }
-export function updateWanInterface(id: number, data: { name?: string; kind?: number; ip?: string; gateway?: string; weight?: number; enable?: boolean }) { return put<{ success: boolean }>(`/wan/${id}`, data); }
+export function addWanInterface(data: { name: string; kind: number; ip?: string; gateway?: string; weight?: number; displayName?: string }) { return post<{ success: boolean; id: number }>('/wan', data); }
+export function updateWanInterface(id: number, data: { name?: string; kind?: number; ip?: string; gateway?: string; weight?: number; enable?: boolean; displayName?: string }) { return put<{ success: boolean }>(`/wan/${id}`, data); }
 export function deleteWanInterface(id: number) { return del<{ success: boolean }>(`/wan/${id}`); }
 
 // ── PPPoE ──
@@ -224,6 +224,7 @@ export interface NetworkStats {
 
 export interface InterfaceDetail {
   name: string
+  displayName?: string
   mac: string
   status: string
   speedMbps: number
@@ -310,7 +311,7 @@ export interface SystemInfo { os: string; hostName: string; kernelVersion: strin
 export interface TrafficItem { name: string; rxSpeed: number; txSpeed: number; rxBytes: number; txBytes: number; }
 export interface Device { id: number; mac: string; ip: string; hostName: string; name: string; online: boolean; enable: boolean; staticIP: boolean; lastOnline: string; vendor?: string; kind?: number; owner?: string; groupID?: number; connections?: number; rxBytes?: number; txBytes?: number; }
 export interface DeviceGroup { id: number; name: string; parentId: number; remark?: string; }
-export interface WanInterface { id: number; name: string; kind: number; ip: string; gateway: string; weight: number; isDefault: boolean; enable: boolean; rxSpeed: number; txSpeed: number; }
+export interface WanInterface { id: number; name: string; displayName?: string; kind: number; ip: string; gateway: string; weight: number; isDefault: boolean; enable: boolean; rxSpeed: number; txSpeed: number; }
 export interface PppoeStatus { isConnected: boolean; publicIp: string; connectedSeconds: number; localIp: string; remoteIp: string; interfaceName: string; }
 export interface PppoeAccount { id: number; name: string; password?: string; interface_: string; serviceName?: string; autoReconnect: boolean; reconnectDelay: number; enable: boolean; connected: boolean; publicIP?: string; connectTime?: string; uptime: number; }
 export interface DhcpPool { id: number; interfaceName: string; startIp: string; endIp: string; netmask?: string; gateway: string; dns: string; enable: boolean; }

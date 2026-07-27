@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using NewLife;
 using Rainbow.Entity;
 using Rainbow.Services;
 
@@ -36,7 +37,7 @@ public class WanController : ControllerBase
         var result = list.Select(wan =>
         {
             var stats = netStats.FirstOrDefault(n => n.InterfaceName == wan.Name);
-            return new { wan.Id, wan.Name, wan.Kind, ip = wan.IP, gateway = wan.Gateway, wan.Weight, wan.RouteTable, wan.IsDefault, wan.Enable, rxSpeed = stats?.RxSpeed ?? 0L, txSpeed = stats?.TxSpeed ?? 0L };
+            return new { wan.Id, wan.Name, displayName = wan.DisplayName, wan.Kind, ip = wan.IP, gateway = wan.Gateway, wan.Weight, wan.RouteTable, wan.IsDefault, wan.Enable, rxSpeed = stats?.RxSpeed ?? 0L, txSpeed = stats?.TxSpeed ?? 0L };
         });
         return Ok(result);
     }
@@ -65,7 +66,7 @@ public class WanController : ControllerBase
     {
         var entity = WanInterface.FindById(id);
         if (entity == null) return NotFound();
-        entity.Name = wan.Name; entity.Kind = wan.Kind; entity.IP = wan.IP; entity.Ip6 = wan.Ip6; entity.Netmask = wan.Netmask; entity.Gateway = wan.Gateway; entity.Weight = wan.Weight; entity.RouteTable = wan.RouteTable; entity.IsDefault = wan.IsDefault; entity.Enable = wan.Enable;
+        entity.Name = wan.Name; entity.DisplayName = wan.DisplayName; entity.Kind = wan.Kind; entity.IP = wan.IP; entity.Ip6 = wan.Ip6; entity.Netmask = wan.Netmask; entity.Gateway = wan.Gateway; entity.Weight = wan.Weight; entity.RouteTable = wan.RouteTable; entity.IsDefault = wan.IsDefault; entity.Enable = wan.Enable;
         entity.Update();
         return Ok(new { success = true });
     }

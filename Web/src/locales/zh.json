@@ -58,8 +58,6 @@
     "dnsBlockStats": "DNS拦截统计",
     "todayBlocked": "今日拦截",
     "quickActions": "快捷操作",
-    "blockAll": "一键断网",
-    "saveFirewall": "保存防火墙",
     "adminPanel": "后台管理"
   },
   "devices": {

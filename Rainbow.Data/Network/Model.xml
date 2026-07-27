@@ -82,6 +82,7 @@
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Master="True" Length="20" Description="名称。如 eth0, ppp0" />
+        <Column Name="DisplayName" DataType="String" Length="50" Description="显示名称。用户自定义别名，为空时显示Name" />
         <Column Name="Kind" DataType="Int32" Description="接入类型。0DHCP/1PPPoE/2Static" Type="Rainbow.Entity.Models.WanKinds" />
         <Column Name="IP" DataType="String" Length="45" Description="IPv4地址" />
         <Column Name="Ip6" DataType="String" Length="45" Description="IPv6地址" />

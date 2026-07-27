@@ -58,8 +58,6 @@
     "dnsBlockStats": "DNS Block Stats",
     "todayBlocked": "Blocked Today",
     "quickActions": "Quick Actions",
-    "blockAll": "Block All",
-    "saveFirewall": "Save Firewall",
     "adminPanel": "Admin Panel"
   },
   "devices": {

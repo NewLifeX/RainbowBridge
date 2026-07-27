@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import {
   getSystemStats, getTraffic, getWanInterfaces, getOnlineDevices, getDnsBlockStats,
-  saveFirewallRules, type SystemStats, type TrafficItem, type WanInterface, type Device, type DnsBlockCategory,
+  type SystemStats, type TrafficItem, type WanInterface, type Device, type DnsBlockCategory,
 } from '../lib/api';
 import { Icon, EmptyState, Skeleton } from '@/components/common';
-import { showToast } from '@/stores/toastStore';
 
 // 格式化流量速率
 function fmtSpeed(bytesPerSec: number): string {
@@ -123,25 +122,49 @@ export function Dashboard() {
     const history = trafficHistory.current;
     const keepTime = now - 60000; // 保留最近 60 秒
 
+    // 同时追踪 rx（下载）和 tx（上传）两个方向
     for (const item of data) {
-      const key = `tx_${item.name}`;
-      if (!history.has(key)) history.set(key, []);
-      const arr = history.get(key)!;
-      arr.push([now, item.txSpeed]);
-      // 清理旧数据
-      while (arr.length > 0 && arr[0][0] < keepTime) arr.shift();
+      for (const dir of ['rx', 'tx'] as const) {
+        const key = `${dir}_${item.name}`;
+        if (!history.has(key)) history.set(key, []);
+        const arr = history.get(key)!;
+        const speed = dir === 'rx' ? item.rxSpeed : item.txSpeed;
+        arr.push([now, speed]);
+        // 清理旧数据
+        while (arr.length > 0 && arr[0][0] < keepTime) arr.shift();
+      }
     }
+
+    // 读取 CSS 变量获取当前主题色
+    const root = document.documentElement;
+    const rxColor = getComputedStyle(root).getPropertyValue('--color-info').trim() || '#06b6d4';
+    const txColor = getComputedStyle(root).getPropertyValue('--color-chart-1').trim() || '#5b5bff';
 
     const series: echarts.SeriesOption[] = [];
     for (const item of data) {
-      const key = `tx_${item.name}`;
+      // 下载曲线 (rx)
+      const rxKey = `rx_${item.name}`;
+      series.push({
+        name: `${item.name} ↓`,
+        type: 'line',
+        smooth: true,
+        symbol: 'none',
+        lineStyle: { color: rxColor, width: 2 },
+        itemStyle: { color: rxColor },
+        areaStyle: { color: rxColor, opacity: 0.08 },
+        data: history.get(rxKey) ?? [],
+      });
+      // 上传曲线 (tx)
+      const txKey = `tx_${item.name}`;
       series.push({
         name: `${item.name} ↑`,
         type: 'line',
         smooth: true,
         symbol: 'none',
-        areaStyle: { opacity: 0.05 },
-        data: history.get(key) ?? [],
+        lineStyle: { color: txColor, width: 2 },
+        itemStyle: { color: txColor },
+        areaStyle: { color: txColor, opacity: 0.08 },
+        data: history.get(txKey) ?? [],
       });
     }
 
@@ -179,22 +202,6 @@ export function Dashboard() {
           快捷操作
         </h2>
         <div className="flex flex-wrap gap-3">
-          <QuickAction icon="block" label="一键断网" variant="danger"
-            onClick={async () => {
-              try {
-                await saveFirewallRules();
-                showToast('success', '防火墙规则已保存，断网策略已生效');
-              } catch { showToast('error', '操作失败，请检查系统状态'); }
-            }}
-          />
-          <QuickAction icon="save" label="保存防火墙" variant="secondary"
-            onClick={async () => {
-              try {
-                await saveFirewallRules();
-                showToast('success', '防火墙规则已持久化');
-              } catch { showToast('error', '保存失败'); }
-            }}
-          />
           <QuickAction icon="sync" label="刷新数据" variant="ghost"
             onClick={() => window.location.reload()}
           />
@@ -246,7 +253,8 @@ export function Dashboard() {
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-[var(--color-text-primary)]">{w.name}</span>
+                        <span className="font-medium text-[var(--color-text-primary)]">{w.displayName || w.name}</span>
+                        {w.displayName && <span className="text-[10px] text-[var(--color-text-tertiary)] ml-1">{w.name}</span>}
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--color-surface-2)] text-[var(--color-text-tertiary)]">{wanKindLabel(w.kind)}</span>
                       </div>
                       {w.ip && <div className="text-xs text-[var(--color-text-tertiary)] mt-0.5">{w.ip}</div>}
