@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text;
@@ -64,6 +66,20 @@ public partial class Device : Entity<Device>
 
         // 建议先调用基类方法，基类方法会做一些统一处理
         if (!base.Valid(method)) return false;
+
+        // IP变更时自动更新IP2Int，用于正确数字序排序
+        if (Dirtys[nameof(IP)])
+        {
+            if (!IP.IsNullOrEmpty() && IPAddress.TryParse(IP, out var addr) && addr.AddressFamily == AddressFamily.InterNetwork)
+            {
+                var buf = addr.GetAddressBytes();
+                IP2Int = ((Int64)buf[0] << 24) | ((Int64)buf[1] << 16) | ((Int64)buf[2] << 8) | buf[3];
+            }
+            else
+            {
+                IP2Int = 0;
+            }
+        }
 
         // 在新插入数据或者修改了指定字段时进行修正
 

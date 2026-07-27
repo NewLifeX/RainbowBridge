@@ -60,6 +60,14 @@ public partial class Device
     [BindColumn("IP", "IP地址。IPv4/IPv6", "")]
     public String? IP { get => _IP; set { if (OnPropertyChanging("IP", value)) { _IP = value; OnPropertyChanged("IP"); } } }
 
+    private Int64 _IP2Int;
+    /// <summary>IP整数。IP地址转为整数值，仅用于排序</summary>
+    [DisplayName("IP整数")]
+    [Description("IP整数。IP地址转为整数值，仅用于排序")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("IP2Int", "IP整数。IP地址转为整数值，仅用于排序", "")]
+    public Int64 IP2Int { get => _IP2Int; set { if (OnPropertyChanging("IP2Int", value)) { _IP2Int = value; OnPropertyChanged("IP2Int"); } } }
+
     private String? _HostName;
     /// <summary>主机名。DHCP上报的主机名</summary>
     [DisplayName("主机名")]
@@ -240,6 +248,7 @@ public partial class Device
             "Name" => _Name,
             "Mac" => _Mac,
             "IP" => _IP,
+            "IP2Int" => _IP2Int,
             "HostName" => _HostName,
             "Kind" => _Kind,
             "Vendor" => _Vendor,
@@ -270,6 +279,7 @@ public partial class Device
                 case "Name": _Name = Convert.ToString(value); break;
                 case "Mac": _Mac = Convert.ToString(value); break;
                 case "IP": _IP = Convert.ToString(value); break;
+                case "IP2Int": _IP2Int = value.ToLong(); break;
                 case "HostName": _HostName = Convert.ToString(value); break;
                 case "Kind": _Kind = (Rainbow.Entity.Models.DeviceKinds)value.ToInt(); break;
                 case "Vendor": _Vendor = Convert.ToString(value); break;
@@ -435,6 +445,9 @@ public partial class Device
         /// <summary>IP地址。IPv4/IPv6</summary>
         public static readonly Field IP = FindByName("IP");
 
+        /// <summary>IP整数。IP地址转为整数值，仅用于排序</summary>
+        public static readonly Field IP2Int = FindByName("IP2Int");
+
         /// <summary>主机名。DHCP上报的主机名</summary>
         public static readonly Field HostName = FindByName("HostName");
 
@@ -512,6 +525,9 @@ public partial class Device
 
         /// <summary>IP地址。IPv4/IPv6</summary>
         public const String IP = "IP";
+
+        /// <summary>IP整数。IP地址转为整数值，仅用于排序</summary>
+        public const String IP2Int = "IP2Int";
 
         /// <summary>主机名。DHCP上报的主机名</summary>
         public const String HostName = "HostName";

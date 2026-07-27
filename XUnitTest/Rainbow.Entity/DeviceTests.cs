@@ -1,4 +1,5 @@
 using Rainbow.Entity;
+using XCode;
 using Xunit;
 
 namespace XUnitTest.Rainbow.Entity;
@@ -16,6 +17,43 @@ public class DeviceTests : IDisposable
 
         // 记录以便清理
         _inserted.Add(d);
+    }
+
+    [Theory(DisplayName = "IP2Int_转换测试")]
+    [InlineData("10.0.0.9", 167772169)]
+    [InlineData("10.0.0.10", 167772170)]
+    [InlineData("192.168.1.1", 3232235777)]
+    [InlineData("0.0.0.0", 0)]
+    [InlineData("255.255.255.255", 4294967295)]
+    [InlineData(null, 0)]
+    [InlineData("", 0)]
+    [InlineData("::1", 0)]
+    [InlineData("fe80::1", 0)]
+    public void IP2Int_Conversion(String? ip, Int64 expected)
+    {
+        var d = new Device { Mac = "BB:CC:" + DateTime.Now.Millisecond.ToString("X4"), IP = ip };
+        // 触发 Valid 自动计算 IP2Int
+        d.Valid(DataMethod.Insert);
+
+        Assert.Equal(expected, d.IP2Int);
+    }
+
+    [Fact(DisplayName = "IP2Int_IP变更自动更新")]
+    public void IP2Int_AutoUpdate()
+    {
+        var d = new Device { Mac = "CC:DD:" + DateTime.Now.Millisecond.ToString("X4"), IP = "10.0.0.1" };
+        d.Valid(DataMethod.Insert);
+        Assert.Equal(167772161, d.IP2Int);
+
+        // 修改IP，IP2Int 应自动更新
+        d.IP = "192.168.1.100";
+        d.Valid(DataMethod.Update);
+        Assert.Equal(3232235876, d.IP2Int);
+
+        // 改为IPv6，IP2Int 应变为 0
+        d.IP = "::1";
+        d.Valid(DataMethod.Update);
+        Assert.Equal(0, d.IP2Int);
     }
 
     public void Dispose()

@@ -22,6 +22,7 @@ public class DeviceController : EntityController<Device>
 
         //ListFields.RemoveField("Id", "Creator");
         ListFields.RemoveCreateField().RemoveRemarkField();
+        ListFields.RemoveField("IP2Int");
 
         //{
         //    var df = ListFields.GetField("Code") as ListField;
@@ -64,6 +65,10 @@ public class DeviceController : EntityController<Device>
 
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();
+
+        // IP排序改用IP2Int主排+IP字符串辅排，实现正确数字序
+        if (p.Sort.EqualIgnoreCase("IP"))
+            p.Sort = "IP2Int,IP";
 
         return Device.Search(kind, memberId, groupId, online, enable, updateTime, staticIP, start, end, p["Q"], p);
     }
