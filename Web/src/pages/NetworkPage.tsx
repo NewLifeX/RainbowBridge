@@ -100,10 +100,10 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
     3: 'warning',
   }
 
-  // 带宽占用率（相对于链路速率）
-  const maxSpeed = iface.speedMbps > 0 ? iface.speedMbps * 125_000 : 0
-  const rxPercent = maxSpeed > 0 ? Math.min((iface.rxSpeed / maxSpeed) * 100, 100) : 0
-  const txPercent = maxSpeed > 0 ? Math.min((iface.txSpeed / maxSpeed) * 100, 100) : 0
+  // 带宽占用率（相对于链路速率）；speedMbps=0 时按 1000 Mbps 估算
+  const maxSpeed = (iface.speedMbps > 0 ? iface.speedMbps : 1000) * 125_000
+  const rxPercent = Math.min((iface.rxSpeed / maxSpeed) * 100, 100)
+  const txPercent = Math.min((iface.txSpeed / maxSpeed) * 100, 100)
 
   // 立方根映射：将 0~100% 真实利用率映射到视觉显示比例，使低利用率（如 0.001%）也有可见宽度
   const rxDisplay = rxPercent > 0 ? Math.cbrt(rxPercent / 100) * 100 : 0
@@ -176,7 +176,7 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
             <Icon name="speed" size="xs" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
             <span className="text-xs text-[var(--color-text-tertiary)]">速率</span>
             <span className="font-mono text-sm text-[var(--color-text-primary)]">
-              {iface.speedMbps} Mbps
+              {iface.speedMbps > 0 ? `${iface.speedMbps} Mbps` : '1000 Mbps*'}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -239,25 +239,6 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
           </div>
         </div>
       )}
-    </div>
-  )
-}
-
-// ── 次要信息条目 ──
-
-function InfoItem({ icon, label, value, mono }: {
-  icon: string
-  label: string
-  value: React.ReactNode
-  mono?: boolean
-}) {
-  return (
-    <div className="flex items-center gap-1.5 min-w-0">
-      <Icon name={icon} size="xs" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
-      <span className="text-xs text-[var(--color-text-tertiary)] whitespace-nowrap">{label}</span>
-      <div className={`text-xs text-[var(--color-text-primary)] truncate ${mono ? 'font-mono' : ''}`}>
-        {value}
-      </div>
     </div>
   )
 }
