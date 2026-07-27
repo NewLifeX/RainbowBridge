@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Rainbow.Web;
 using Rainbow.Entity;
 using Rainbow.Services;
 using Rainbow.Web.Controllers;
@@ -20,11 +21,13 @@ public class DnsBlacklistControllerTests
     public void GetList_NoFilter_ReturnsList()
     {
         var controller = CreateController();
-        var result = controller.GetList().Result as OkObjectResult;
+        var result = controller.GetList() as JsonResult;
 
         Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
-        Assert.IsAssignableFrom<IList<DnsBlacklist>>(result.Value);
+        var resp = result.Value as ApiResponse;
+        Assert.NotNull(resp);
+        Assert.Equal(0, resp.Code);
+        Assert.NotNull(resp.Data);
     }
 
     [Fact(DisplayName = "DnsBlacklist_GetCategories_返回分类摘要")]
@@ -77,9 +80,11 @@ public class DnsBlacklistControllerTests
     public void GetList_ByCategory_ReturnsFiltered()
     {
         var controller = CreateController();
-        var result = controller.GetList(category: "广告").Result as OkObjectResult;
+        var result = controller.GetList(category: "广告") as JsonResult;
 
         Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var resp = result.Value as ApiResponse;
+        Assert.NotNull(resp);
+        Assert.Equal(0, resp.Code);
     }
 }

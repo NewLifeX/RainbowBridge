@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using NewLife.Log;
+using Rainbow.Web;
 using Rainbow.Entity;
 using Rainbow.Services;
 using Rainbow.Web.Controllers;
@@ -33,10 +34,12 @@ public class DeviceControllerTests
     public void GetDevices_ReturnsList()
     {
         var controller = CreateController();
-        var result = controller.GetDevices(null, false) as OkObjectResult;
+        var result = controller.GetDevices() as JsonResult;
 
         Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var resp = result.Value as ApiResponse;
+        Assert.NotNull(resp);
+        Assert.Equal(0, resp.Code);
     }
 
     [Fact(DisplayName = "Device_GetDevice_不存在返回NotFound")]
@@ -145,9 +148,11 @@ public class DeviceControllerTests
     public async Task RefreshDevices_ReturnsDeviceList()
     {
         var controller = CreateController();
-        var result = await controller.RefreshDevices(null, false) as OkObjectResult;
+        var result = await controller.RefreshDevices() as JsonResult;
 
         Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var resp = result.Value as ApiResponse;
+        Assert.NotNull(resp);
+        Assert.Equal(0, resp.Code);
     }
 }
