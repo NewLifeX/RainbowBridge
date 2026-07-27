@@ -372,7 +372,9 @@ export function Devices() {
       render: (d) => {
         // 优先用 DeviceOnline 持久化的连接数（每分钟同步），回退到实时 speedMap
         const count = d.connections ?? speedMap.get(d.mac)?.connCount
-        return d.online && count != null ? <span>{count}</span> : <span className="text-[var(--color-text-tertiary)]">-</span>
+        return d.online && count != null
+          ? <a href={`/network/connections?deviceId=${d.id}`} className="hover:underline text-[var(--color-brand-500)]">{count}</a>
+          : <span className="text-[var(--color-text-tertiary)]">-</span>
       },
     },
   ], [groupNameMap, fetchData, speedMap, editingNameId, editingNameValue])

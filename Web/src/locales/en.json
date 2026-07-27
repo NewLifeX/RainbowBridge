@@ -36,6 +36,7 @@
     "vlan": "VLAN",
     "routes": "Static Routes",
     "qos": "QoS",
+    "connections": "Connections",
     "firewall": "Firewall",
     "dns": "DNS Control",
     "wireguard": "WireGuard",

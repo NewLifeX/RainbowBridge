@@ -194,7 +194,9 @@ export function Dashboard() {
         <StatCard label="CPU" value={`${stats.cpuUsage.toFixed(1)}%`} color="var(--color-chart-1)" />
         <StatCard label="内存" value={`${stats.memoryUsage.toFixed(1)}%`} color="var(--color-chart-2)" />
         <StatCard label="磁盘" value={`${stats.diskUsage.toFixed(1)}%`} color="var(--color-chart-3)" />
-        <StatCard label="连接数" value={`${stats.connectionCount}`} color="var(--color-chart-4)" />
+        <a href="/network/connections" className="block">
+          <StatCard label="连接数" value={`${stats.connectionCount}`} color="var(--color-chart-4)" />
+        </a>
       </div>
 
       {/* 快捷操作 */}

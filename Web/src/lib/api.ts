@@ -358,6 +358,57 @@ export function addQosRule(r: Partial<QosRule>) { return post('/qos/rules', r) }
 export function updateQosRule(id: number, r: Partial<QosRule>) { return put(`/qos/rules/${id}`, r) }
 export function deleteQosRule(id: number) { return del(`/qos/rules/${id}`) }
 
+// ── 网络连接 ──
+export interface NetworkConnection {
+  id: number
+  sourceIP: string
+  sourcePort: number
+  destIP: string
+  destPort: number
+  protocol: string
+  status: string
+  rxBytes: number
+  txBytes: number
+  rxPackets: number
+  txPackets: number
+  sourceDeviceId: number
+  sourceDeviceName?: string
+  destDeviceId: number
+  destDeviceName?: string
+}
+
+export interface ConnectionQueryResult {
+  data: NetworkConnection[]
+  total: number
+  page: number
+  size: number
+}
+
+export function getConnections(params: {
+  sourceIp?: string
+  destIp?: string
+  protocol?: string
+  status?: string
+  deviceId?: number
+  page?: number
+  size?: number
+  sort?: string
+  desc?: boolean
+}): Promise<ConnectionQueryResult> {
+  const sp = new URLSearchParams()
+  if (params.sourceIp) sp.set('sourceIp', params.sourceIp)
+  if (params.destIp) sp.set('destIp', params.destIp)
+  if (params.protocol) sp.set('protocol', params.protocol)
+  if (params.status) sp.set('status', params.status)
+  if (params.deviceId) sp.set('deviceId', params.deviceId.toString())
+  if (params.page) sp.set('page', params.page.toString())
+  if (params.size) sp.set('size', params.size.toString())
+  if (params.sort) sp.set('sort', params.sort)
+  if (params.desc) sp.set('desc', 'true')
+  const qs = sp.toString()
+  return get<ConnectionQueryResult>(`/connections${qs ? `?${qs}` : ''}`)
+}
+
 // ── 负载均衡 ──
 export function setLoadBalanceMode(mode: string) { return post(`/wan/balance?mode=${mode}`) }
 export function triggerFailoverCheck() { return post('/wan/failover/check') }

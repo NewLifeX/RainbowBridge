@@ -36,6 +36,7 @@
     "vlan": "VLAN",
     "routes": "静态路由",
     "qos": "QoS限速",
+    "connections": "网络连接",
     "firewall": "防火墙",
     "dns": "DNS管控",
     "wireguard": "WireGuard",

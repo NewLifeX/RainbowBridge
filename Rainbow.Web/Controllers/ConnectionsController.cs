@@ -1,0 +1,350 @@
+using System.Runtime.InteropServices;
+using Microsoft.AspNetCore.Mvc;
+using NewLife;
+using NewLife.Log;
+using Rainbow.Entity;
+using XCode;
+
+namespace Rainbow.Web.Controllers;
+
+/// <summary>网络连接管理 API。实时读取 /proc/net/nf_conntrack 获取当前活跃连接，支持后端分页排序</summary>
+[ApiController]
+[Route("api/connections")]
+public class ConnectionsController : ControllerBase
+{
+    /// <summary>连接数据 DTO</summary>
+    public class ConnectionDTO
+    {
+        /// <summary>编号（行序号，非持久化）</summary>
+        public Int32 Id { get; set; }
+        /// <summary>来源IP。发起连接的内网IP</summary>
+        public String SourceIP { get; set; } = "";
+        /// <summary>来源端口</summary>
+        public Int32 SourcePort { get; set; }
+        /// <summary>目的IP。外部目标IP</summary>
+        public String DestIP { get; set; } = "";
+        /// <summary>目的端口</summary>
+        public Int32 DestPort { get; set; }
+        /// <summary>协议。tcp/udp/icmp</summary>
+        public String Protocol { get; set; } = "";
+        /// <summary>连接状态。ESTABLISHED/TIME_WAIT/CLOSE_WAIT等</summary>
+        public String Status { get; set; } = "";
+        /// <summary>接收字节数。外部→内部方向</summary>
+        public Int64 RxBytes { get; set; }
+        /// <summary>发送字节数。内部→外部方向</summary>
+        public Int64 TxBytes { get; set; }
+        /// <summary>接收包数</summary>
+        public Int64 RxPackets { get; set; }
+        /// <summary>发送包数</summary>
+        public Int64 TxPackets { get; set; }
+        /// <summary>来源设备编号</summary>
+        public Int32 SourceDeviceId { get; set; }
+        /// <summary>来源设备名称。从 Device 表冗余获取</summary>
+        public String? SourceDeviceName { get; set; }
+        /// <summary>目的设备编号</summary>
+        public Int32 DestDeviceId { get; set; }
+        /// <summary>目的设备名称。从 Device 表冗余获取</summary>
+        public String? DestDeviceName { get; set; }
+    }
+
+    private static String _conntrackPath = "/proc/net/nf_conntrack";
+
+    /// <summary>
+    /// 获取当前活跃网络连接列表。实时读取 /proc/net/nf_conntrack，支持分页、排序、筛选。
+    /// 在 Windows/macOS 等无 conntrack 的环境返回空列表。
+    /// </summary>
+    /// <param name="sourceIp">筛选来源IP（模糊匹配）</param>
+    /// <param name="destIp">筛选目的IP（模糊匹配）</param>
+    /// <param name="protocol">筛选协议 tcp/udp/icmp</param>
+    /// <param name="status">筛选状态 ESTABLISHED/TIME_WAIT 等</param>
+    /// <param name="deviceId">按设备筛选（匹配来源或目的设备）</param>
+    /// <param name="page">页码，从1开始。默认1</param>
+    /// <param name="size">每页条数。默认50，最大200</param>
+    /// <param name="sort">排序字段。支持 sourceIP/destIP/protocol/status/rxBytes/txBytes/rxPackets/txPackets/sourcePort/destPort</param>
+    /// <param name="desc">是否降序。默认false</param>
+    /// <returns>分页结果 { data, total, page, size }</returns>
+    [HttpGet]
+    public ActionResult GetConnections(
+        String? sourceIp,
+        String? destIp,
+        String? protocol,
+        String? status,
+        Int32 deviceId,
+        Int32 page = 1,
+        Int32 size = 50,
+        String? sort = null,
+        Boolean desc = false)
+    {
+        // 限制参数范围
+        if (page < 1) page = 1;
+        if (size < 1) size = 50;
+        if (size > 200) size = 200;
+
+        // 1. 读取并解析 conntrack
+        var list = ParseConntrack();
+
+        // 2. 筛选
+        if (!sourceIp.IsNullOrEmpty())
+            list = list.Where(e => e.SourceIP.Contains(sourceIp, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (!destIp.IsNullOrEmpty())
+            list = list.Where(e => e.DestIP.Contains(destIp, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (!protocol.IsNullOrEmpty())
+            list = list.Where(e => e.Protocol.EqualIgnoreCase(protocol)).ToList();
+        if (!status.IsNullOrEmpty())
+            list = list.Where(e => e.Status.EqualIgnoreCase(status)).ToList();
+        if (deviceId > 0)
+            list = list.Where(e => e.SourceDeviceId == deviceId || e.DestDeviceId == deviceId).ToList();
+
+        // 3. 排序
+        if (!sort.IsNullOrEmpty())
+        {
+            var key = sort.ToLower();
+            list = (key, desc) switch
+            {
+                ("sourceip", false) => list.OrderBy(e => e.SourceIP).ThenBy(e => e.SourcePort).ToList(),
+                ("sourceip", true) => list.OrderByDescending(e => e.SourceIP).ThenByDescending(e => e.SourcePort).ToList(),
+                ("destip", false) => list.OrderBy(e => e.DestIP).ThenBy(e => e.DestPort).ToList(),
+                ("destip", true) => list.OrderByDescending(e => e.DestIP).ThenByDescending(e => e.DestPort).ToList(),
+                ("sourceport", false) => list.OrderBy(e => e.SourcePort).ThenBy(e => e.SourceIP).ToList(),
+                ("sourceport", true) => list.OrderByDescending(e => e.SourcePort).ThenByDescending(e => e.SourceIP).ToList(),
+                ("destport", false) => list.OrderBy(e => e.DestPort).ThenBy(e => e.DestIP).ToList(),
+                ("destport", true) => list.OrderByDescending(e => e.DestPort).ThenByDescending(e => e.DestIP).ToList(),
+                ("protocol", false) => list.OrderBy(e => e.Protocol).ThenBy(e => e.SourceIP).ToList(),
+                ("protocol", true) => list.OrderByDescending(e => e.Protocol).ThenByDescending(e => e.SourceIP).ToList(),
+                ("status", false) => list.OrderBy(e => e.Status).ThenBy(e => e.SourceIP).ToList(),
+                ("status", true) => list.OrderByDescending(e => e.Status).ThenByDescending(e => e.SourceIP).ToList(),
+                ("rxbytes", false) => list.OrderBy(e => e.RxBytes).ToList(),
+                ("rxbytes", true) => list.OrderByDescending(e => e.RxBytes).ToList(),
+                ("txbytes", false) => list.OrderBy(e => e.TxBytes).ToList(),
+                ("txbytes", true) => list.OrderByDescending(e => e.TxBytes).ToList(),
+                ("rxpackets", false) => list.OrderBy(e => e.RxPackets).ToList(),
+                ("rxpackets", true) => list.OrderByDescending(e => e.RxPackets).ToList(),
+                ("txpackets", false) => list.OrderBy(e => e.TxPackets).ToList(),
+                ("txpackets", true) => list.OrderByDescending(e => e.TxPackets).ToList(),
+                _ => list.OrderBy(e => e.SourceIP).ThenBy(e => e.SourcePort).ToList(),
+            };
+        }
+        else
+        {
+            list = list.OrderBy(e => e.SourceIP).ThenBy(e => e.SourcePort).ToList();
+        }
+
+        // 4. 分页
+        var total = list.Count;
+        var paged = list.Skip((page - 1) * size).Take(size).ToList();
+
+        // 5. 重新编号（从 (page-1)*size+1 开始）
+        var idx = (page - 1) * size + 1;
+        foreach (var item in paged)
+        {
+            item.Id = idx++;
+        }
+
+        return Ok(new
+        {
+            data = paged,
+            total,
+            page,
+            size
+        });
+    }
+
+    /// <summary>解析 /proc/net/nf_conntrack 为连接记录列表</summary>
+    private static List<ConnectionDTO> ParseConntrack()
+    {
+        var result = new List<ConnectionDTO>();
+
+        try
+        {
+            if (!System.IO.File.Exists(_conntrackPath))
+                return result;
+
+            // 构建设备 IP→(DeviceId, DeviceName) 映射，一次性缓存
+            var ipMap = BuildDeviceIpMap();
+
+            foreach (var line in System.IO.File.ReadLines(_conntrackPath))
+            {
+                var dto = ParseConntrackLine(line, ipMap);
+                if (dto != null)
+                    result.Add(dto);
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteLine("读取 conntrack 失败: {0}", ex.Message);
+        }
+
+        return result;
+    }
+
+    /// <summary>构建 IP→设备信息的映射字典</summary>
+    private static Dictionary<String, (Int32 deviceId, String? name)> BuildDeviceIpMap()
+    {
+        var map = new Dictionary<String, (Int32, String?)>(StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            // 从 DeviceOnline 获取在线设备的 IP→DeviceId 映射
+            var onlines = DeviceOnline.FindAll(DeviceOnline._.IsOnline == true);
+            foreach (var o in onlines)
+            {
+                if (o.DeviceId > 0 && !o.IP.IsNullOrEmpty() && !map.ContainsKey(o.IP))
+                {
+                    var name = "";
+                    try
+                    {
+                        var dev = Device.FindByKey(o.DeviceId);
+                        if (dev != null) name = dev.Name ?? "";
+                    }
+                    catch
+                    {
+                        // 设备可能已被删除
+                    }
+                    map[o.IP] = (o.DeviceId, name);
+                }
+            }
+
+            // 补充 Device 表中不在线的设备（如静态IP设备）
+            var devices = Device.FindAll(Device._.Enable == true);
+            foreach (var d in devices)
+            {
+                if (!d.IP.IsNullOrEmpty() && !map.ContainsKey(d.IP))
+                {
+                    map[d.IP] = (d.Id, d.Name);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteLine("构建设备IP映射失败: {0}", ex.Message);
+        }
+
+        return map;
+    }
+
+    /// <summary>解析单行 conntrack 记录</summary>
+    /// <param name="line">conntrack 行文本</param>
+    /// <param name="ipMap">IP→设备映射字典</param>
+    /// <returns>连接 DTO，解析失败返回 null</returns>
+    private static ConnectionDTO? ParseConntrackLine(String line, Dictionary<String, (Int32 deviceId, String? name)> ipMap)
+    {
+        // conntrack 行格式示例：
+        // ipv4 2 tcp 6 299 ESTABLISHED src=10.0.0.100 dst=142.250.80.14 sport=52060 dport=443 packets=7 bytes=1024 [UNREPLIED] src=142.250.80.14 dst=10.0.0.100 sport=443 dport=52060 packets=9 bytes=4521 [ASSURED] mark=0 use=1
+        //
+        // 第1段: 网络层协议 (ipv4/ipv6)
+        // 第2段: 网络层协议编号
+        // 第3段: 传输层协议名 (tcp/udp/icmp)
+        // 第4段: 传输层协议编号
+        // 第5段: 超时秒数
+        // 第6段: 连接状态 (ESTABLISHED/TIME_WAIT/CLOSE_WAIT/NONE 等)
+
+        var parts = line.Split(' ');
+        if (parts.Length < 6) return null;
+
+        // 提取协议 (第3段)
+        var protocol = parts[2];
+
+        // 提取状态 (第6段)
+        var status = parts[5];
+
+        // 遍历所有 token 提取 src/dst/sport/dport/packets/bytes
+        // 第一个出现的 src/dst/sport/dport/packets/bytes 为原始方向（internal→external）
+        // 第二个出现的为回复方向（external→internal）
+        String? src1 = null, dst1 = null, src2 = null, dst2 = null;
+        Int32 sport1 = 0, dport1 = 0, sport2 = 0, dport2 = 0;
+        Int64 packets1 = 0, bytes1 = 0, packets2 = 0, bytes2 = 0;
+        var phase = 0; // 0=原始方向, 1=回复方向
+
+        foreach (var token in parts)
+        {
+            if (token.StartsWith("src="))
+            {
+                var val = token[4..];
+                if (phase == 0) src1 = val;
+                else src2 = val;
+            }
+            else if (token.StartsWith("dst="))
+            {
+                var val = token[4..];
+                if (phase == 0) dst1 = val;
+                else dst2 = val;
+            }
+            else if (token.StartsWith("sport="))
+            {
+                if (Int32.TryParse(token[6..], out var port))
+                {
+                    if (phase == 0) sport1 = port;
+                    else sport2 = port;
+                }
+            }
+            else if (token.StartsWith("dport="))
+            {
+                if (Int32.TryParse(token[6..], out var port))
+                {
+                    if (phase == 0) dport1 = port;
+                    else dport2 = port;
+                }
+            }
+            else if (token.StartsWith("packets="))
+            {
+                if (Int64.TryParse(token[8..], out var val))
+                {
+                    if (phase == 0) packets1 = val;
+                    else packets2 = val;
+                }
+            }
+            else if (token.StartsWith("bytes="))
+            {
+                if (Int64.TryParse(token[6..], out var val))
+                {
+                    if (phase == 0) bytes1 = val;
+                    else bytes2 = val;
+                }
+            }
+            else if (token.StartsWith("mark=") || token.StartsWith("use=") || token.StartsWith("zone="))
+            {
+                // 标记字段，忽略
+            }
+            else if (token.StartsWith("["))
+            {
+                // 方向标记 [UNREPLIED] [ASSURED] 等，切换方向
+                if (phase == 0 && src1 != null && dst1 != null)
+                    phase = 1;
+            }
+        }
+
+        if (src1.IsNullOrEmpty() || dst1.IsNullOrEmpty())
+            return null;
+
+        // 原始方向 = 内部→外部（发送 Tx）
+        // 回复方向 = 外部→内部（接收 Rx）
+        // 对于对称连接（如 UDP），两个方向可能都有数据
+        var dto = new ConnectionDTO
+        {
+            SourceIP = src1!,
+            SourcePort = sport1,
+            DestIP = dst1!,
+            DestPort = dport1,
+            Protocol = protocol,
+            Status = status,
+            TxBytes = bytes1,
+            TxPackets = packets1,
+            RxBytes = bytes2,
+            RxPackets = packets2,
+        };
+
+        // 回填设备信息
+        if (ipMap.TryGetValue(dto.SourceIP, out var srcDev))
+        {
+            dto.SourceDeviceId = srcDev.deviceId;
+            dto.SourceDeviceName = srcDev.name;
+        }
+        if (ipMap.TryGetValue(dto.DestIP, out var dstDev))
+        {
+            dto.DestDeviceId = dstDev.deviceId;
+            dto.DestDeviceName = dstDev.name;
+        }
+
+        return dto;
+    }
+}

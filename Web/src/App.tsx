@@ -23,6 +23,7 @@ import { StaticRoutePage } from './pages/StaticRoutePage'
 import { WireGuardPage } from './pages/WireGuardPage'
 import { OpenVpnPage } from './pages/OpenVpnPage'
 import { QosPage } from './pages/QosPage'
+import { Connections } from './pages/Connections'
 
 // ── Auth Context ──
 
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="/network/wireguard" element={<WireGuardPage />} />
             <Route path="/network/openvpn" element={<OpenVpnPage />} />
             <Route path="/network/qos" element={<QosPage />} />
+            <Route path="/network/connections" element={<Connections />} />
             <Route path="/firewall" element={<FirewallPage />} />
             <Route path="/firewall/dns" element={<DnsPage />} />
             <Route path="/members" element={<MembersPage />} />
