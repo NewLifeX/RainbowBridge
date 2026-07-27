@@ -129,14 +129,21 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
         </div>
       </div>
 
-      {/* ── Primary info: IP + 网关 ── */}
+      {/* ── Primary info: IP + MAC + 网关 ── */}
       <div className="px-5 pb-2">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="flex items-center gap-2">
             <Icon name="lan" size="xs" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
             <span className="text-xs text-[var(--color-text-tertiary)]">IP 地址</span>
             <span className="font-mono text-sm font-medium text-[var(--color-text-primary)]">
               {iface.iPv4Addresses.join(', ') || '—'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Icon name="badge" size="xs" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
+            <span className="text-xs text-[var(--color-text-tertiary)]">MAC</span>
+            <span className="font-mono text-sm text-[var(--color-text-primary)]">
+              {iface.mac || '—'}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -149,10 +156,9 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
         </div>
       </div>
 
-      {/* ── Secondary info: MAC / 速率 / DHCP / DNS ── */}
+      {/* ── Secondary info: 速率 / DHCP / DNS ── */}
       <div className="px-5 pb-3">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <InfoItem icon="badge" label="MAC" value={iface.mac || '—'} mono />
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <InfoItem icon="speed" label="速率" value={`${iface.speedMbps} Mbps`} />
           <InfoItem icon="dns" label="DHCP" value={
             iface.dhcpEnabled ? (
