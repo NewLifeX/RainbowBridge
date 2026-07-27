@@ -15,16 +15,20 @@ public class DeviceRefreshService
 {
     private readonly INetworkInterfaceManager _interfaceManager;
     private readonly IOSAdapter _adapter;
+    private readonly HostnameEnricherService _hostnameEnricher;
     private readonly LinuxArpCollector? _linuxArp;
     private readonly WindowsArpScanner? _windowsArp;
 
     /// <summary>构造设备刷新服务</summary>
     /// <param name="interfaceManager">网口管理接口</param>
     /// <param name="adapter">操作系统适配器</param>
-    public DeviceRefreshService(INetworkInterfaceManager interfaceManager, IOSAdapter adapter)
+    /// <param name="hostnameEnricher">主机名富化服务</param>
+    public DeviceRefreshService(INetworkInterfaceManager interfaceManager, IOSAdapter adapter,
+        HostnameEnricherService hostnameEnricher)
     {
         _interfaceManager = interfaceManager;
         _adapter = adapter;
+        _hostnameEnricher = hostnameEnricher;
 
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
             _linuxArp = new LinuxArpCollector();
@@ -133,6 +137,9 @@ public class DeviceRefreshService
 
                 UpsertDeviceOnline(entry.Mac, entry.Ip, entry.Interface, null, 0);
             }
+
+            // ARP 采集完成后，触发主机名富化（DHCP 租约 + mDNS + NetBIOS）
+            await _hostnameEnricher.EnrichAllAsync();
         }
         catch (Exception ex)
         {
