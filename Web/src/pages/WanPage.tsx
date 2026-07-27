@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
-import { Button, Badge } from '@/components/atoms'
+import { Button, Badge, InputField, Select } from '@/components/atoms'
+import type { SelectOption } from '@/components/atoms'
 import { DataTable, type DataColumn } from '@/components/common/DataTable'
 import { Modal } from '@/components/common/Modal'
 import { showToast } from '@/stores/toastStore'
@@ -13,7 +14,7 @@ import {
   type WanInterface,
 } from '@/lib/api'
 
-const KIND_OPTIONS = [
+const KIND_OPTIONS: SelectOption[] = [
   { value: '0', label: 'DHCP' },
   { value: '1', label: 'PPPoE' },
   { value: '2', label: '静态IP' },
@@ -125,66 +126,49 @@ export function WanPage() {
         onClose={() => setShowModal(false)}
         title={editingId != null ? '编辑 WAN 接口' : '新增 WAN 接口'}
       >
-        <div className="space-y-4">
+        <div className="p-6 space-y-5">
+          <InputField
+            label="接口名称"
+            value={form.name}
+            onChange={(v) => setForm({ ...form, name: v })}
+            placeholder="eth0"
+          />
+          <InputField
+            label="显示名称（可选）"
+            value={form.displayName}
+            onChange={(v) => setForm({ ...form, displayName: v })}
+            placeholder="主路由"
+          />
           <div>
-            <label className="block text-sm font-medium mb-1">接口名称</label>
-            <input
-              className="w-full px-3 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-sm"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="eth0"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">显示名称（可选）</label>
-            <input
-              className="w-full px-3 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-sm"
-              value={form.displayName}
-              onChange={(e) => setForm({ ...form, displayName: e.target.value })}
-              placeholder="主路由"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">类型</label>
-            <select
-              className="w-full px-3 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-sm"
+            <label className="block text-xs text-[var(--color-text-secondary)] mb-1">类型</label>
+            <Select
+              options={KIND_OPTIONS}
               value={String(form.kind)}
-              onChange={(e) => setForm({ ...form, kind: Number(e.target.value) })}
-            >
-              {KIND_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">IP 地址</label>
-            <input
-              className="w-full px-3 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-sm"
-              value={form.ip}
-              onChange={(e) => setForm({ ...form, ip: e.target.value })}
-              placeholder="192.168.1.1"
+              onChange={(v) => setForm({ ...form, kind: Number(v) })}
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">网关</label>
-            <input
-              className="w-full px-3 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-sm"
-              value={form.gateway}
-              onChange={(e) => setForm({ ...form, gateway: e.target.value })}
-              placeholder="192.168.1.254"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">权重</label>
-            <input
-              type="number"
-              className="w-full px-3 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-sm"
-              value={form.weight}
-              onChange={(e) => setForm({ ...form, weight: Number(e.target.value) })}
-              min={1}
-              max={100}
-            />
-          </div>
+          <InputField
+            label="IP 地址"
+            value={form.ip}
+            onChange={(v) => setForm({ ...form, ip: v })}
+            placeholder="192.168.1.1"
+          />
+          <InputField
+            label="网关"
+            value={form.gateway}
+            onChange={(v) => setForm({ ...form, gateway: v })}
+            placeholder="192.168.1.254"
+          />
+          <InputField
+            label="权重"
+            type="number"
+            value={String(form.weight)}
+            onChange={(v) => setForm({ ...form, weight: Number(v) })}
+            min={1}
+            max={100}
+          />
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setShowModal(false)}>取消</Button>
+            <Button variant="secondary" onClick={() => setShowModal(false)}>取消</Button>
             <Button variant="primary" onClick={handleSave}>保存</Button>
           </div>
         </div>
