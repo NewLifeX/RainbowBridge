@@ -225,8 +225,8 @@ export function Dashboard() {
         </h2>
         <div ref={chartRef} style={{ height: 280 }} />
         <div className="flex gap-4 mt-2 text-sm text-[var(--color-text-secondary)]">
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[var(--color-info)]" /> 下载 {fmtSpeed(stats.rxSpeed)}/s</span>
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[var(--color-chart-1)]" /> 上传 {fmtSpeed(stats.txSpeed)}/s</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[var(--color-info)]" /> 下载 {fmtSpeed(stats.rxSpeed)}</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[var(--color-chart-1)]" /> 上传 {fmtSpeed(stats.txSpeed)}</span>
         </div>
       </div>
 
@@ -268,8 +268,8 @@ export function Dashboard() {
                       <span className={w.enable ? 'text-[var(--color-success)]' : 'text-[var(--color-text-tertiary)]'}>{w.enable ? '已启用' : '已停用'}</span>
                     </div>
                     <div className="text-xs space-x-2">
-                      <span className="text-[var(--color-info)]">↓{fmtSpeed(w.rxSpeed)}/s</span>
-                      <span className="text-[var(--color-warning)]">↑{fmtSpeed(w.txSpeed)}/s</span>
+                      <span className="text-[var(--color-info)]">↓{fmtSpeed(w.rxSpeed)}</span>
+                      <span className="text-[var(--color-warning)]">↑{fmtSpeed(w.txSpeed)}</span>
                     </div>
                   </div>
                 </div>
