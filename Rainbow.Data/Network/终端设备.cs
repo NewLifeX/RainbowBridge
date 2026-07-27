@@ -65,7 +65,7 @@ public partial class Device
     [DisplayName("IP整数")]
     [Description("IP整数。IP地址转为整数值，仅用于排序")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("IP2Int", "IP整数。IP地址转为整数值，仅用于排序", "")]
+    [BindColumn("IP2Int", "IP整数。IP地址转为整数值，仅用于排序", "", ShowIn = "None", DefaultValue = "0")]
     public Int64 IP2Int { get => _IP2Int; set { if (OnPropertyChanging("IP2Int", value)) { _IP2Int = value; OnPropertyChanged("IP2Int"); } } }
 
     private String? _HostName;
@@ -101,11 +101,11 @@ public partial class Device
     public String? Icon { get => _Icon; set { if (OnPropertyChanging("Icon", value)) { _Icon = value; OnPropertyChanged("Icon"); } } }
 
     private Int32 _MemberId;
-    /// <summary>所属成员。关联Member表，一人可有多台终端</summary>
-    [DisplayName("所属成员")]
-    [Description("所属成员。关联Member表，一人可有多台终端")]
+    /// <summary>所属用户。关联用户档案表，一人可有多台终端</summary>
+    [DisplayName("所属用户")]
+    [Description("所属用户。关联用户档案表，一人可有多台终端")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("MemberId", "所属成员。关联Member表，一人可有多台终端", "")]
+    [BindColumn("MemberId", "所属用户。关联用户档案表，一人可有多台终端", "")]
     public Int32 MemberId { get => _MemberId; set { if (OnPropertyChanging("MemberId", value)) { _MemberId = value; OnPropertyChanged("MemberId"); } } }
 
     private Int32 _GroupId;
@@ -307,11 +307,11 @@ public partial class Device
     #endregion
 
     #region 关联映射
-    /// <summary>所属成员</summary>
+    /// <summary>所属用户</summary>
     [XmlIgnore, IgnoreDataMember, ScriptIgnore]
     public Member? Member => Extends.Get(nameof(Member), k => Member.FindById(MemberId));
 
-    /// <summary>所属成员</summary>
+    /// <summary>所属用户</summary>
     [Map(nameof(MemberId), typeof(Member), "Id")]
     public String? MemberName => Member?.Name;
 
@@ -358,8 +358,8 @@ public partial class Device
         //return Find(_.Mac == mac);
     }
 
-    /// <summary>根据所属成员查找</summary>
-    /// <param name="memberId">所属成员</param>
+    /// <summary>根据所属用户查找</summary>
+    /// <param name="memberId">所属用户</param>
     /// <returns>实体列表</returns>
     public static IList<Device> FindAllByMemberId(Int32 memberId)
     {
@@ -401,7 +401,7 @@ public partial class Device
     #region 高级查询
     /// <summary>高级查询</summary>
     /// <param name="kind">设备种类。0未知/1手机/2电脑/3平板/4电视/5IoT/6其它</param>
-    /// <param name="memberId">所属成员。关联Member表，一人可有多台终端</param>
+    /// <param name="memberId">所属用户。关联用户档案表，一人可有多台终端</param>
     /// <param name="groupId">分组。关联DeviceGroup</param>
     /// <param name="online">在线</param>
     /// <param name="enable">启用。拉黑时禁用</param>
@@ -460,7 +460,7 @@ public partial class Device
         /// <summary>图标。CSS类名或图标URL，如'fa-mobile'</summary>
         public static readonly Field Icon = FindByName("Icon");
 
-        /// <summary>所属成员。关联Member表，一人可有多台终端</summary>
+        /// <summary>所属用户。关联用户档案表，一人可有多台终端</summary>
         public static readonly Field MemberId = FindByName("MemberId");
 
         /// <summary>分组。关联DeviceGroup</summary>
@@ -541,7 +541,7 @@ public partial class Device
         /// <summary>图标。CSS类名或图标URL，如'fa-mobile'</summary>
         public const String Icon = "Icon";
 
-        /// <summary>所属成员。关联Member表，一人可有多台终端</summary>
+        /// <summary>所属用户。关联用户档案表，一人可有多台终端</summary>
         public const String MemberId = "MemberId";
 
         /// <summary>分组。关联DeviceGroup</summary>

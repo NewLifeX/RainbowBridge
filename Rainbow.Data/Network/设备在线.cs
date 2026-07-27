@@ -139,11 +139,11 @@ public partial class DeviceOnline
     public Boolean IsOnline { get => _IsOnline; set { if (OnPropertyChanging("IsOnline", value)) { _IsOnline = value; OnPropertyChanged("IsOnline"); } } }
 
     private Int64 _RxBytes;
-    /// <summary>本日累计接收字节。从iptables计数器累加。异常暴增→大流量下载或视频播放</summary>
+    /// <summary>本日累计接收字节。从iptables/conntrack计数器累加。异常暴增→大流量下载或视频播放</summary>
     [DisplayName("本日累计接收字节")]
-    [Description("本日累计接收字节。从iptables计数器累加。异常暴增→大流量下载或视频播放")]
+    [Description("本日累计接收字节。从iptables/conntrack计数器累加。异常暴增→大流量下载或视频播放")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("RxBytes", "本日累计接收字节。从iptables计数器累加。异常暴增→大流量下载或视频播放", "")]
+    [BindColumn("RxBytes", "本日累计接收字节。从iptables/conntrack计数器累加。异常暴增→大流量下载或视频播放", "")]
     public Int64 RxBytes { get => _RxBytes; set { if (OnPropertyChanging("RxBytes", value)) { _RxBytes = value; OnPropertyChanged("RxBytes"); } } }
 
     private Int64 _TxBytes;
@@ -155,7 +155,7 @@ public partial class DeviceOnline
     public Int64 TxBytes { get => _TxBytes; set { if (OnPropertyChanging("TxBytes", value)) { _TxBytes = value; OnPropertyChanged("TxBytes"); } } }
 
     private Int64 _RxPackets;
-    /// <summary>本日累计接收包数。小包率=RxPackets*512&lt;RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)</summary>
+    /// <summary>本日累计接收包数。小包率=RxPackets*512<RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)</summary>
     [DisplayName("本日累计接收包数")]
     [Description("本日累计接收包数。小包率=RxPackets*512<RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)")]
     [DataObjectField(false, false, false, 0)]
@@ -171,7 +171,7 @@ public partial class DeviceOnline
     public Int64 TxPackets { get => _TxPackets; set { if (OnPropertyChanging("TxPackets", value)) { _TxPackets = value; OnPropertyChanged("TxPackets"); } } }
 
     private Int32 _ConnCount;
-    /// <summary>当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；&gt;500→P2P/BT下载；&gt;2000→疑似DDoS僵尸或挖矿木马</summary>
+    /// <summary>当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马</summary>
     [DisplayName("当前活跃连接数")]
     [Description("当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马")]
     [DataObjectField(false, false, false, 0)]
@@ -389,19 +389,19 @@ public partial class DeviceOnline
         /// <summary>是否在线。LastSeen在2分钟以内=True。用于仪表盘实时在线数统计和告警</summary>
         public static readonly Field IsOnline = FindByName("IsOnline");
 
-        /// <summary>本日累计接收字节。从iptables计数器累加。异常暴增→大流量下载或视频播放</summary>
+        /// <summary>本日累计接收字节。从iptables/conntrack计数器累加。异常暴增→大流量下载或视频播放</summary>
         public static readonly Field RxBytes = FindByName("RxBytes");
 
         /// <summary>本日累计发送字节。上行>下行→P2P上传或直播推流，需关注是否异常</summary>
         public static readonly Field TxBytes = FindByName("TxBytes");
 
-        /// <summary>本日累计接收包数。小包率=RxPackets*512&lt;RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)</summary>
+        /// <summary>本日累计接收包数。小包率=RxPackets*512<RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)</summary>
         public static readonly Field RxPackets = FindByName("RxPackets");
 
         /// <summary>本日累计发送包数</summary>
         public static readonly Field TxPackets = FindByName("TxPackets");
 
-        /// <summary>当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；&gt;500→P2P/BT下载；&gt;2000→疑似DDoS僵尸或挖矿木马</summary>
+        /// <summary>当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马</summary>
         public static readonly Field ConnCount = FindByName("ConnCount");
 
         /// <summary>创建时间</summary>
@@ -458,19 +458,19 @@ public partial class DeviceOnline
         /// <summary>是否在线。LastSeen在2分钟以内=True。用于仪表盘实时在线数统计和告警</summary>
         public const String IsOnline = "IsOnline";
 
-        /// <summary>本日累计接收字节。从iptables计数器累加。异常暴增→大流量下载或视频播放</summary>
+        /// <summary>本日累计接收字节。从iptables/conntrack计数器累加。异常暴增→大流量下载或视频播放</summary>
         public const String RxBytes = "RxBytes";
 
         /// <summary>本日累计发送字节。上行>下行→P2P上传或直播推流，需关注是否异常</summary>
         public const String TxBytes = "TxBytes";
 
-        /// <summary>本日累计接收包数。小包率=RxPackets*512&lt;RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)</summary>
+        /// <summary>本日累计接收包数。小包率=RxPackets*512<RxBytes→大包下载正常；反之为小包应用(DNS/游戏/聊天)</summary>
         public const String RxPackets = "RxPackets";
 
         /// <summary>本日累计发送包数</summary>
         public const String TxPackets = "TxPackets";
 
-        /// <summary>当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；&gt;500→P2P/BT下载；&gt;2000→疑似DDoS僵尸或挖矿木马</summary>
+        /// <summary>当前活跃连接数。来自Linux conntrack，每分钟同步。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马</summary>
         public const String ConnCount = "ConnCount";
 
         /// <summary>创建时间</summary>

@@ -26,7 +26,7 @@ const navItems: NavItem[] = [
     icon: 'devices',
     children: [
       { to: '/devices', label: '设备列表' },
-      { to: '/members', label: '家庭成员' },
+      { to: '/members', label: '用户档案' },
     ],
   },
   {

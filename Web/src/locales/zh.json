@@ -28,7 +28,7 @@
     "dashboard": "仪表盘",
     "network": "网络概览",
     "devices": "终端管理",
-    "members": "家庭成员",
+    "members": "用户档案",
     "wan": "多WAN",
     "pppoe": "PPPoE拨号",
     "dhcp": "DHCP管理",
@@ -144,14 +144,14 @@
   },
   "members": {
     "title": "用户管理",
-    "addMember": "添加成员",
+    "addMember": "添加用户",
     "name": "姓名",
     "displayName": "显示名",
     "mobile": "手机号",
     "role": "角色",
     "quota": "流量配额",
     "deviceCount": "设备数",
-    "editMember": "编辑成员"
+    "editMember": "编辑用户"
   },
   "stats": {
     "title": "数据统计",

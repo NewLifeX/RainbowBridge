@@ -26,13 +26,13 @@ using XCode.Shards;
 
 namespace Rainbow.Entity;
 
-public partial class MemberHourStat : Entity<MemberHourStat>
+public partial class MemberDayStat : Entity<MemberDayStat>
 {
     #region 对象操作
     // 控制最大缓存数量，Find/FindAll查询方法在表行数小于该值时走实体缓存
     private static Int32 MaxCacheCount = 1000;
 
-    static MemberHourStat()
+    static MemberDayStat()
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
@@ -61,7 +61,7 @@ public partial class MemberHourStat : Entity<MemberHourStat>
         //if (method == DataMethod.Insert && !Dirtys[nameof(CreateTime)]) CreateTime = DateTime.Now;
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(MemberId), nameof(StatHour));
+        // CheckExist(method == DataMethod.Insert, nameof(MemberId), nameof(StatDay));
 
         return true;
     }
@@ -73,27 +73,23 @@ public partial class MemberHourStat : Entity<MemberHourStat>
     //    // InitData一般用于当数据表没有数据时添加一些默认数据，该实体类的任何第一次数据库操作都会触发该方法，默认异步调用
     //    if (Meta.Session.Count > 0) return;
 
-    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化MemberHourStat[成员小时统计]数据……");
+    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化MemberDayStat[用户日统计]数据……");
 
-    //    var entity = new MemberHourStat();
+    //    var entity = new MemberDayStat();
     //    entity.MemberId = 0;
-    //    entity.StatHour = DateTime.Now;
+    //    entity.StatDay = DateTime.Now;
     //    entity.DeviceCount = 0;
     //    entity.RxBytes = 0;
     //    entity.TxBytes = 0;
     //    entity.RxBytesMax = 0;
     //    entity.TxBytesMax = 0;
-    //    entity.TotalConns = 0;
     //    entity.TcpRetrans = 0;
-    //    entity.AvgRttMin = 0;
-    //    entity.AvgRttMax = 0;
     //    entity.BlockedCount = 0;
-    //    entity.DnsQueries = 0;
     //    entity.OnlineSeconds = 0;
     //    entity.OfflineCount = 0;
     //    entity.Insert();
 
-    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化MemberHourStat[成员小时统计]数据！");
+    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化MemberDayStat[用户日统计]数据！");
     //}
 
     ///// <summary>已重载。基类先调用Valid(true)验证数据，然后在事务保护内调用OnInsert</summary>
@@ -116,8 +112,8 @@ public partial class MemberHourStat : Entity<MemberHourStat>
 
     #region 高级查询
 
-    // Select Count(Id) as Id,Category From MemberHourStat Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
-    //static readonly FieldCache<MemberHourStat> _CategoryCache = new(nameof(Category))
+    // Select Count(Id) as Id,Category From MemberDayStat Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
+    //static readonly FieldCache<MemberDayStat> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
     //};

@@ -13,14 +13,14 @@ using XCode.DataAccessLayer;
 
 namespace Rainbow.Entity;
 
-/// <summary>家庭成员。家庭网络成员档案，关联设备归属和统计</summary>
+/// <summary>用户档案。网络用户档案，关联设备归属和统计</summary>
 [Serializable]
 [DataObject]
-[Description("家庭成员。家庭网络成员档案，关联设备归属和统计")]
+[Description("用户档案。网络用户档案，关联设备归属和统计")]
 [BindIndex("IU_Member_Name", true, "Name")]
 [BindIndex("IX_Member_Role_Enable", false, "Role,Enable")]
 [BindIndex("IX_Member_UpdateTime", false, "UpdateTime")]
-[BindTable("Member", Description = "家庭成员。家庭网络成员档案，关联设备归属和统计", ConnName = "Rainbow", DbType = DatabaseType.None)]
+[BindTable("Member", Description = "用户档案。网络用户档案，关联设备归属和统计", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class Member
 {
     #region 属性
@@ -224,7 +224,7 @@ public partial class Member
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -240,7 +240,7 @@ public partial class Member
         if (name == null) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Name.EqualIgnoreCase(name));
+        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Name.EqualIgnoreCase(name));
 
         // 单对象缓存
         return Meta.SingleCache.GetItemWithSlaveKey(name) as Member;
@@ -272,7 +272,7 @@ public partial class Member
     #endregion
 
     #region 字段名
-    /// <summary>取得家庭成员字段信息的快捷方式</summary>
+    /// <summary>取得用户档案字段信息的快捷方式</summary>
     public partial class _
     {
         /// <summary>编号</summary>
@@ -326,7 +326,7 @@ public partial class Member
         static Field FindByName(String name) => Meta.Table.FindByName(name)!;
     }
 
-    /// <summary>取得家庭成员字段名称的快捷方式</summary>
+    /// <summary>取得用户档案字段名称的快捷方式</summary>
     public partial class __
     {
         /// <summary>编号</summary>

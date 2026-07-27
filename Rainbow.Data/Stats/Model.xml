@@ -180,10 +180,10 @@
         <Index Columns="DeviceId,StatDay" Unique="True" />
       </Indexes>
     </Table>
-    <Table Name="MemberStat" Description="成员分钟统计。汇总该成员所有设备每分钟行为。用于成员级流量账单和家长控制" ConnName="RainbowStat">
+    <Table Name="MemberStat" Description="用户分钟统计。汇总该用户所有设备每分钟行为。用于用户级流量账单和管控" ConnName="RainbowStat">
       <Columns>
         <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号。雪花ID，按天分表" />
-        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="关联成员。汇总该成员所有Device的DeviceStat" />
+        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="关联用户。汇总该用户所有Device的DeviceStat" />
         <Column Name="DeviceCount" DataType="Int32" Description="当前在线设备数。一人多设备同时在线。突然增加→新设备接入，关注是否未经授权" />
         <Column Name="RxBytes" DataType="Int64" Description="所有设备接收字节汇总。家庭流量账单依据，可设置月度配额告警" />
         <Column Name="TxBytes" DataType="Int64" Description="所有设备发送字节汇总" />
@@ -191,10 +191,10 @@
         <Column Name="TxPackets" DataType="Int64" Description="发送包汇总" />
         <Column Name="TotalConns" DataType="Int32" Description="所有设备总连接数。异常高→某设备可能在跑P2P或被控" />
         <Column Name="NewConnRate" DataType="Int32" Description="每分钟新建连接汇总" />
-        <Column Name="DnsQueries" DataType="Int32" Description="DNS查询汇总。分析该成员的域名访问模式，异常域名可关联到具体成员" />
-        <Column Name="BlockedCount" DataType="Int32" Description="防火墙拦截汇总。反映该成员的安全风险等级：持续高→可能误入钓鱼/恶意网站" />
-        <Column Name="TcpRetrans" DataType="Int32" Description="TCP重传汇总。重传集中在某成员→该成员WiFi环境差。可推送APP提醒靠近路由器" />
-        <Column Name="AvgRtt" DataType="Int32" Description="平均时延。加权平均，反映该成员整体上网流畅度" />
+        <Column Name="DnsQueries" DataType="Int32" Description="DNS查询汇总。分析该用户的域名访问模式，异常域名可关联到具体用户" />
+        <Column Name="BlockedCount" DataType="Int32" Description="防火墙拦截汇总。反映该用户的安全风险等级：持续高→可能误入钓鱼/恶意网站" />
+        <Column Name="TcpRetrans" DataType="Int32" Description="TCP重传汇总。重传集中在某用户→该用户WiFi环境差。可推送APP提醒靠近路由器" />
+        <Column Name="AvgRtt" DataType="Int32" Description="平均时延。加权平均，反映该用户整体上网流畅度" />
         <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="本分钟在线秒数。0-60。60=全程在线；&lt;60=该分钟有设备断网或休眠" />
         <Column Name="StatTime" DataType="DateTime" Description="统计时间" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
@@ -204,15 +204,15 @@
         <Index Columns="StatTime" />
       </Indexes>
     </Table>
-    <Table Name="MemberHourStat" Description="成员小时统计。从MemberStat按小时汇总。用于成员日报和行为趋势" ConnName="RainbowStat">
+    <Table Name="MemberHourStat" Description="用户小时统计。从MemberStat按小时汇总。用于用户日报和行为趋势" ConnName="RainbowStat">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="关联成员" />
+        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="关联用户" />
         <Column Name="StatHour" DataType="DateTime" Description="统计小时" />
         <Column Name="DeviceCount" DataType="Int32" Description="平均在线设备数" />
         <Column Name="RxBytes" DataType="Int64" Description="小时接收字节合计" />
         <Column Name="TxBytes" DataType="Int64" Description="小时发送字节合计" />
-        <Column Name="RxBytesMax" DataType="Int64" Description="分钟接收峰值。定位该成员带宽消耗最大的时刻" />
+        <Column Name="RxBytesMax" DataType="Int64" Description="分钟接收峰值。定位该用户带宽消耗最大的时刻" />
         <Column Name="TxBytesMax" DataType="Int64" Description="分钟发送峰值" />
         <Column Name="TotalConns" DataType="Int32" Description="最大连接数" />
         <Column Name="TcpRetrans" DataType="Int32" Description="TCP重传合计" />
@@ -220,7 +220,7 @@
         <Column Name="AvgRttMax" DataType="Int32" Description="最大时延。抖动=Max-Min&gt;100ms→VoIP/游戏体验差" />
         <Column Name="BlockedCount" DataType="Int32" Description="防火墙拦截合计" />
         <Column Name="DnsQueries" DataType="Int32" Description="DNS查询合计" />
-        <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="小时在线秒数。反映该成员用网时长。异常短→可能外出或断网" />
+        <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="小时在线秒数。反映该用户用网时长。异常短→可能外出或断网" />
         <Column Name="OfflineCount" DataType="Int32" Description="掉线次数合计" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
       </Columns>
@@ -228,19 +228,19 @@
         <Index Columns="MemberId,StatHour" Unique="True" />
       </Indexes>
     </Table>
-    <Table Name="MemberDayStat" Description="成员日统计。从MemberHourStat按天汇总。用于周报和月度流量报告" ConnName="RainbowStat">
+    <Table Name="MemberDayStat" Description="用户日统计。从MemberHourStat按天汇总。用于周报和月度流量报告" ConnName="RainbowStat">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="关联成员" />
+        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="关联用户" />
         <Column Name="StatDay" DataType="DateTime" Description="统计日" />
-        <Column Name="DeviceCount" DataType="Int32" Description="当日活跃设备数。反映该成员有多少设备在使用。突然增加→新设备需关注" />
+        <Column Name="DeviceCount" DataType="Int32" Description="当日活跃设备数。反映该用户有多少设备在使用。突然增加→新设备需关注" />
         <Column Name="RxBytes" DataType="Int64" Description="日接收字节合计" />
         <Column Name="TxBytes" DataType="Int64" Description="日发送字节合计" />
         <Column Name="RxBytesMax" DataType="Int64" Description="小时接收峰值" />
         <Column Name="TxBytesMax" DataType="Int64" Description="小时发送峰值" />
         <Column Name="TcpRetrans" DataType="Int32" Description="TCP重传合计" />
         <Column Name="BlockedCount" DataType="Int32" Description="日防火墙拦截合计" />
-        <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="日在线秒数。异常短→成员今天基本没上网" />
+        <Column Name="OnlineSeconds" DataType="Int32" ItemType="TimeSpan" Description="日在线秒数。异常短→用户今天基本没上网" />
         <Column Name="OfflineCount" DataType="Int32" Description="日掉线次数" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
       </Columns>

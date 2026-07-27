@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <EntityModel xmlns:xs="http://www.w3.org/2001/XMLSchema-instance" xs:schemaLocation="https://newlifex.com https://newlifex.com/Model202509.xsd" Document="https://newlifex.com/xcode/model" ModelVersion="2.0.2026.130" xmlns="https://newlifex.com/Model202509.xsd">
   <Option>
     <!--类名模板。其中{name}替换为Table.Name，如{name}Model/I{name}Dto等-->
@@ -47,12 +47,12 @@
         <Column Name="Name" DataType="String" Length="100" Description="名称。用户自定义的设备名，如'小明的手机'" />
         <Column Name="Mac" DataType="String" Master="True" Length="17" Description="MAC地址。格式 AA:BB:CC:DD:EE:FF" />
         <Column Name="IP" DataType="String" Length="45" Description="IP地址。IPv4/IPv6" />
-        <Column Name="IP2Int" DataType="Int64" DefaultValue="0" Description="IP整数。IP地址转为整数值，仅用于排序" ShowIn="None" />
+        <Column Name="IP2Int" DataType="Int64" ShowIn="None" DefaultValue="0" Description="IP整数。IP地址转为整数值，仅用于排序" />
         <Column Name="HostName" DataType="String" Length="100" Description="主机名。DHCP上报的主机名" />
         <Column Name="Kind" DataType="Int32" Description="设备种类。0未知/1手机/2电脑/3平板/4电视/5IoT/6其它" Type="Rainbow.Entity.Models.DeviceKinds" />
         <Column Name="Vendor" DataType="String" Length="100" Description="厂商。通过MAC前缀识别的设备厂商" />
         <Column Name="Icon" DataType="String" Length="200" Description="图标。CSS类名或图标URL，如'fa-mobile'" />
-        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="所属成员。关联Member表，一人可有多台终端" />
+        <Column Name="MemberId" DataType="Int32" Map="Member@Id@Name" Description="所属用户。关联用户档案表，一人可有多台终端" />
         <Column Name="GroupId" DataType="Int32" Map="DeviceGroup@Id@Name" Description="分组。关联DeviceGroup" />
         <Column Name="Online" DataType="Boolean" Description="在线" />
         <Column Name="LastOnline" DataType="DateTime" Description="最后在线" />
@@ -83,7 +83,7 @@
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Master="True" Length="20" Description="名称。如 eth0, ppp0" />
-        <Column Name="DisplayName" DataType="String" Length="50" Description="显示名称。用户自定义别名，为空时显示Name" />
+        <Column Name="DisplayName" DataType="String" Description="显示名称。用户自定义别名，为空时显示Name" />
         <Column Name="Kind" DataType="Int32" Description="接入类型。0DHCP/1PPPoE/2Static" Type="Rainbow.Entity.Models.WanKinds" />
         <Column Name="IP" DataType="String" Length="45" Description="IPv4地址" />
         <Column Name="Ip6" DataType="String" Length="45" Description="IPv6地址" />
@@ -390,7 +390,7 @@
         <Index Columns="FileName,CreateTime" />
       </Indexes>
     </Table>
-    <Table Name="Member" Description="家庭成员。家庭网络成员档案，关联设备归属和统计">
+    <Table Name="Member" Description="用户档案。网络用户档案，关联设备归属和统计">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Name" DataType="String" Master="True" Description="成员姓名。如'张三'，用于设备归属匹配" />

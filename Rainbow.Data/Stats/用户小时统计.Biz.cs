@@ -26,32 +26,24 @@ using XCode.Shards;
 
 namespace Rainbow.Entity;
 
-public partial class Member : Entity<Member>
+public partial class MemberHourStat : Entity<MemberHourStat>
 {
     #region 对象操作
     // 控制最大缓存数量，Find/FindAll查询方法在表行数小于该值时走实体缓存
     private static Int32 MaxCacheCount = 1000;
 
-    static Member()
+    static MemberHourStat()
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(MonthlyQuota));
+        //df.Add(nameof(MemberId));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
-        Meta.Interceptors.Add(new UserInterceptor { AllowEmpty = false });
         Meta.Interceptors.Add<TimeInterceptor>();
-        Meta.Interceptors.Add(new IPInterceptor { AllowEmpty = false });
 
         // 实体缓存
         // var ec = Meta.Cache;
         // ec.Expire = 60;
-
-        // 单对象缓存
-        var sc = Meta.SingleCache;
-        // sc.Expire = 60;
-        sc.FindSlaveKeyMethod = k => Find(_.Name == k);
-        sc.GetSlaveKeyMethod = e => e.Name;
     }
 
     /// <summary>验证并修补数据，返回验证结果，或者通过抛出异常的方式提示验证失败。</summary>
@@ -66,21 +58,10 @@ public partial class Member : Entity<Member>
         if (!base.Valid(method)) return false;
 
         // 在新插入数据或者修改了指定字段时进行修正
-
-        // 处理当前已登录用户信息，可以由UserInterceptor拦截器代劳
-        /*var user = ManageProvider.User;
-        if (user != null)
-        {
-            if (method == DataMethod.Insert && !Dirtys[nameof(CreateUserId)]) CreateUserId = user.ID;
-            if (!Dirtys[nameof(UpdateUserId)]) UpdateUserId = user.ID;
-        }*/
         //if (method == DataMethod.Insert && !Dirtys[nameof(CreateTime)]) CreateTime = DateTime.Now;
-        //if (!Dirtys[nameof(UpdateTime)]) UpdateTime = DateTime.Now;
-        //if (method == DataMethod.Insert && !Dirtys[nameof(CreateIp)]) CreateIp = ManageProvider.UserHost;
-        //if (!Dirtys[nameof(UpdateIp)]) UpdateIp = ManageProvider.UserHost;
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(Name));
+        // CheckExist(method == DataMethod.Insert, nameof(MemberId), nameof(StatHour));
 
         return true;
     }
@@ -92,20 +73,27 @@ public partial class Member : Entity<Member>
     //    // InitData一般用于当数据表没有数据时添加一些默认数据，该实体类的任何第一次数据库操作都会触发该方法，默认异步调用
     //    if (Meta.Session.Count > 0) return;
 
-    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化Member[家庭成员]数据……");
+    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化MemberHourStat[用户小时统计]数据……");
 
-    //    var entity = new Member();
-    //    entity.Name = "abc";
-    //    entity.DisplayName = "abc";
-    //    entity.Mobile = "abc";
-    //    entity.Email = "abc";
-    //    entity.Avatar = "abc";
-    //    entity.Role = "abc";
-    //    entity.MonthlyQuota = 0;
-    //    entity.Enable = true;
+    //    var entity = new MemberHourStat();
+    //    entity.MemberId = 0;
+    //    entity.StatHour = DateTime.Now;
+    //    entity.DeviceCount = 0;
+    //    entity.RxBytes = 0;
+    //    entity.TxBytes = 0;
+    //    entity.RxBytesMax = 0;
+    //    entity.TxBytesMax = 0;
+    //    entity.TotalConns = 0;
+    //    entity.TcpRetrans = 0;
+    //    entity.AvgRttMin = 0;
+    //    entity.AvgRttMax = 0;
+    //    entity.BlockedCount = 0;
+    //    entity.DnsQueries = 0;
+    //    entity.OnlineSeconds = 0;
+    //    entity.OfflineCount = 0;
     //    entity.Insert();
 
-    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化Member[家庭成员]数据！");
+    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化MemberHourStat[用户小时统计]数据！");
     //}
 
     ///// <summary>已重载。基类先调用Valid(true)验证数据，然后在事务保护内调用OnInsert</summary>
@@ -128,15 +116,15 @@ public partial class Member : Entity<Member>
 
     #region 高级查询
 
-    // Select Count(Id) as Id,Role From Member Where CreateTime>'2020-01-24 00:00:00' Group By Role Order By Id Desc limit 20
-    static readonly FieldCache<Member> _RoleCache = new(nameof(Role))
-    {
-        //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
-    };
+    // Select Count(Id) as Id,Category From MemberHourStat Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
+    //static readonly FieldCache<MemberHourStat> _CategoryCache = new(nameof(Category))
+    //{
+    //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
+    //};
 
-    /// <summary>获取角色列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
-    /// <returns></returns>
-    public static IDictionary<String, String> GetRoleList() => _RoleCache.FindAllName();
+    ///// <summary>获取类别列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
+    ///// <returns></returns>
+    //public static IDictionary<String, String> GetCategoryList() => _CategoryCache.FindAllName();
     #endregion
 
     #region 业务操作

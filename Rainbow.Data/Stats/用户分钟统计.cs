@@ -13,13 +13,13 @@ using XCode.DataAccessLayer;
 
 namespace Rainbow.Entity;
 
-/// <summary>成员分钟统计。汇总该成员所有设备每分钟行为。用于成员级流量账单和家长控制</summary>
+/// <summary>用户分钟统计。汇总该用户所有设备每分钟行为。用于用户级流量账单和管控</summary>
 [Serializable]
 [DataObject]
-[Description("成员分钟统计。汇总该成员所有设备每分钟行为。用于成员级流量账单和家长控制")]
+[Description("用户分钟统计。汇总该用户所有设备每分钟行为。用于用户级流量账单和管控")]
 [BindIndex("IX_MemberStat_MemberId_Id", false, "MemberId,Id")]
 [BindIndex("IX_MemberStat_StatTime", false, "StatTime")]
-[BindTable("MemberStat", Description = "成员分钟统计。汇总该成员所有设备每分钟行为。用于成员级流量账单和家长控制", ConnName = "RainbowStat", DbType = DatabaseType.None)]
+[BindTable("MemberStat", Description = "用户分钟统计。汇总该用户所有设备每分钟行为。用于用户级流量账单和管控", ConnName = "RainbowStat", DbType = DatabaseType.None)]
 public partial class MemberStat
 {
     #region 属性
@@ -32,11 +32,11 @@ public partial class MemberStat
     public Int64 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private Int32 _MemberId;
-    /// <summary>关联成员。汇总该成员所有Device的DeviceStat</summary>
-    [DisplayName("关联成员")]
-    [Description("关联成员。汇总该成员所有Device的DeviceStat")]
+    /// <summary>关联用户。汇总该用户所有Device的DeviceStat</summary>
+    [DisplayName("关联用户")]
+    [Description("关联用户。汇总该用户所有Device的DeviceStat")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("MemberId", "关联成员。汇总该成员所有Device的DeviceStat", "")]
+    [BindColumn("MemberId", "关联用户。汇总该用户所有Device的DeviceStat", "")]
     public Int32 MemberId { get => _MemberId; set { if (OnPropertyChanging("MemberId", value)) { _MemberId = value; OnPropertyChanged("MemberId"); } } }
 
     private Int32 _DeviceCount;
@@ -96,35 +96,35 @@ public partial class MemberStat
     public Int32 NewConnRate { get => _NewConnRate; set { if (OnPropertyChanging("NewConnRate", value)) { _NewConnRate = value; OnPropertyChanged("NewConnRate"); } } }
 
     private Int32 _DnsQueries;
-    /// <summary>DNS查询汇总。分析该成员的域名访问模式，异常域名可关联到具体成员</summary>
+    /// <summary>DNS查询汇总。分析该用户的域名访问模式，异常域名可关联到具体用户</summary>
     [DisplayName("DNS查询汇总")]
-    [Description("DNS查询汇总。分析该成员的域名访问模式，异常域名可关联到具体成员")]
+    [Description("DNS查询汇总。分析该用户的域名访问模式，异常域名可关联到具体用户")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("DnsQueries", "DNS查询汇总。分析该成员的域名访问模式，异常域名可关联到具体成员", "")]
+    [BindColumn("DnsQueries", "DNS查询汇总。分析该用户的域名访问模式，异常域名可关联到具体用户", "")]
     public Int32 DnsQueries { get => _DnsQueries; set { if (OnPropertyChanging("DnsQueries", value)) { _DnsQueries = value; OnPropertyChanged("DnsQueries"); } } }
 
     private Int32 _BlockedCount;
-    /// <summary>防火墙拦截汇总。反映该成员的安全风险等级：持续高→可能误入钓鱼/恶意网站</summary>
+    /// <summary>防火墙拦截汇总。反映该用户的安全风险等级：持续高→可能误入钓鱼/恶意网站</summary>
     [DisplayName("防火墙拦截汇总")]
-    [Description("防火墙拦截汇总。反映该成员的安全风险等级：持续高→可能误入钓鱼/恶意网站")]
+    [Description("防火墙拦截汇总。反映该用户的安全风险等级：持续高→可能误入钓鱼/恶意网站")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("BlockedCount", "防火墙拦截汇总。反映该成员的安全风险等级：持续高→可能误入钓鱼/恶意网站", "")]
+    [BindColumn("BlockedCount", "防火墙拦截汇总。反映该用户的安全风险等级：持续高→可能误入钓鱼/恶意网站", "")]
     public Int32 BlockedCount { get => _BlockedCount; set { if (OnPropertyChanging("BlockedCount", value)) { _BlockedCount = value; OnPropertyChanged("BlockedCount"); } } }
 
     private Int32 _TcpRetrans;
-    /// <summary>TCP重传汇总。重传集中在某成员→该成员WiFi环境差。可推送APP提醒靠近路由器</summary>
+    /// <summary>TCP重传汇总。重传集中在某用户→该用户WiFi环境差。可推送APP提醒靠近路由器</summary>
     [DisplayName("TCP重传汇总")]
-    [Description("TCP重传汇总。重传集中在某成员→该成员WiFi环境差。可推送APP提醒靠近路由器")]
+    [Description("TCP重传汇总。重传集中在某用户→该用户WiFi环境差。可推送APP提醒靠近路由器")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("TcpRetrans", "TCP重传汇总。重传集中在某成员→该成员WiFi环境差。可推送APP提醒靠近路由器", "")]
+    [BindColumn("TcpRetrans", "TCP重传汇总。重传集中在某用户→该用户WiFi环境差。可推送APP提醒靠近路由器", "")]
     public Int32 TcpRetrans { get => _TcpRetrans; set { if (OnPropertyChanging("TcpRetrans", value)) { _TcpRetrans = value; OnPropertyChanged("TcpRetrans"); } } }
 
     private Int32 _AvgRtt;
-    /// <summary>平均时延。加权平均，反映该成员整体上网流畅度</summary>
+    /// <summary>平均时延。加权平均，反映该用户整体上网流畅度</summary>
     [DisplayName("平均时延")]
-    [Description("平均时延。加权平均，反映该成员整体上网流畅度")]
+    [Description("平均时延。加权平均，反映该用户整体上网流畅度")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("AvgRtt", "平均时延。加权平均，反映该成员整体上网流畅度", "")]
+    [BindColumn("AvgRtt", "平均时延。加权平均，反映该用户整体上网流畅度", "")]
     public Int32 AvgRtt { get => _AvgRtt; set { if (OnPropertyChanging("AvgRtt", value)) { _AvgRtt = value; OnPropertyChanged("AvgRtt"); } } }
 
     private Int32 _OnlineSeconds;
@@ -206,11 +206,11 @@ public partial class MemberStat
     #endregion
 
     #region 关联映射
-    /// <summary>关联成员</summary>
+    /// <summary>关联用户</summary>
     [XmlIgnore, IgnoreDataMember, ScriptIgnore]
     public Member? Member => Extends.Get(nameof(Member), k => Member.FindById(MemberId));
 
-    /// <summary>关联成员</summary>
+    /// <summary>关联用户</summary>
     [Map(nameof(MemberId), typeof(Member), "Id")]
     public String? MemberName => Member?.Name;
 
@@ -227,8 +227,8 @@ public partial class MemberStat
         return Find(_.Id == id);
     }
 
-    /// <summary>根据关联成员查找</summary>
-    /// <param name="memberId">关联成员</param>
+    /// <summary>根据关联用户查找</summary>
+    /// <param name="memberId">关联用户</param>
     /// <returns>实体列表</returns>
     public static IList<MemberStat> FindAllByMemberId(Int32 memberId)
     {
@@ -240,7 +240,7 @@ public partial class MemberStat
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="memberId">关联成员。汇总该成员所有Device的DeviceStat</param>
+    /// <param name="memberId">关联用户。汇总该用户所有Device的DeviceStat</param>
     /// <param name="statTime">统计时间</param>
     /// <param name="start">编号开始</param>
     /// <param name="end">编号结束</param>
@@ -272,13 +272,13 @@ public partial class MemberStat
     #endregion
 
     #region 字段名
-    /// <summary>取得成员分钟统计字段信息的快捷方式</summary>
+    /// <summary>取得用户分钟统计字段信息的快捷方式</summary>
     public partial class _
     {
         /// <summary>编号。雪花ID，按天分表</summary>
         public static readonly Field Id = FindByName("Id");
 
-        /// <summary>关联成员。汇总该成员所有Device的DeviceStat</summary>
+        /// <summary>关联用户。汇总该用户所有Device的DeviceStat</summary>
         public static readonly Field MemberId = FindByName("MemberId");
 
         /// <summary>当前在线设备数。一人多设备同时在线。突然增加→新设备接入，关注是否未经授权</summary>
@@ -302,16 +302,16 @@ public partial class MemberStat
         /// <summary>每分钟新建连接汇总</summary>
         public static readonly Field NewConnRate = FindByName("NewConnRate");
 
-        /// <summary>DNS查询汇总。分析该成员的域名访问模式，异常域名可关联到具体成员</summary>
+        /// <summary>DNS查询汇总。分析该用户的域名访问模式，异常域名可关联到具体用户</summary>
         public static readonly Field DnsQueries = FindByName("DnsQueries");
 
-        /// <summary>防火墙拦截汇总。反映该成员的安全风险等级：持续高→可能误入钓鱼/恶意网站</summary>
+        /// <summary>防火墙拦截汇总。反映该用户的安全风险等级：持续高→可能误入钓鱼/恶意网站</summary>
         public static readonly Field BlockedCount = FindByName("BlockedCount");
 
-        /// <summary>TCP重传汇总。重传集中在某成员→该成员WiFi环境差。可推送APP提醒靠近路由器</summary>
+        /// <summary>TCP重传汇总。重传集中在某用户→该用户WiFi环境差。可推送APP提醒靠近路由器</summary>
         public static readonly Field TcpRetrans = FindByName("TcpRetrans");
 
-        /// <summary>平均时延。加权平均，反映该成员整体上网流畅度</summary>
+        /// <summary>平均时延。加权平均，反映该用户整体上网流畅度</summary>
         public static readonly Field AvgRtt = FindByName("AvgRtt");
 
         /// <summary>本分钟在线秒数。0-60。60=全程在线；<60=该分钟有设备断网或休眠</summary>
@@ -326,13 +326,13 @@ public partial class MemberStat
         static Field FindByName(String name) => Meta.Table.FindByName(name)!;
     }
 
-    /// <summary>取得成员分钟统计字段名称的快捷方式</summary>
+    /// <summary>取得用户分钟统计字段名称的快捷方式</summary>
     public partial class __
     {
         /// <summary>编号。雪花ID，按天分表</summary>
         public const String Id = "Id";
 
-        /// <summary>关联成员。汇总该成员所有Device的DeviceStat</summary>
+        /// <summary>关联用户。汇总该用户所有Device的DeviceStat</summary>
         public const String MemberId = "MemberId";
 
         /// <summary>当前在线设备数。一人多设备同时在线。突然增加→新设备接入，关注是否未经授权</summary>
@@ -356,16 +356,16 @@ public partial class MemberStat
         /// <summary>每分钟新建连接汇总</summary>
         public const String NewConnRate = "NewConnRate";
 
-        /// <summary>DNS查询汇总。分析该成员的域名访问模式，异常域名可关联到具体成员</summary>
+        /// <summary>DNS查询汇总。分析该用户的域名访问模式，异常域名可关联到具体用户</summary>
         public const String DnsQueries = "DnsQueries";
 
-        /// <summary>防火墙拦截汇总。反映该成员的安全风险等级：持续高→可能误入钓鱼/恶意网站</summary>
+        /// <summary>防火墙拦截汇总。反映该用户的安全风险等级：持续高→可能误入钓鱼/恶意网站</summary>
         public const String BlockedCount = "BlockedCount";
 
-        /// <summary>TCP重传汇总。重传集中在某成员→该成员WiFi环境差。可推送APP提醒靠近路由器</summary>
+        /// <summary>TCP重传汇总。重传集中在某用户→该用户WiFi环境差。可推送APP提醒靠近路由器</summary>
         public const String TcpRetrans = "TcpRetrans";
 
-        /// <summary>平均时延。加权平均，反映该成员整体上网流畅度</summary>
+        /// <summary>平均时延。加权平均，反映该用户整体上网流畅度</summary>
         public const String AvgRtt = "AvgRtt";
 
         /// <summary>本分钟在线秒数。0-60。60=全程在线；<60=该分钟有设备断网或休眠</summary>

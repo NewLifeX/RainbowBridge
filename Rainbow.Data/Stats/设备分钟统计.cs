@@ -81,11 +81,11 @@ public partial class DeviceStat
     public Int64 TxPackets { get => _TxPackets; set { if (OnPropertyChanging("TxPackets", value)) { _TxPackets = value; OnPropertyChanged("TxPackets"); } } }
 
     private Int32 _ConnCount;
-    /// <summary>当前活跃连接数。来自conntrack。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马</summary>
+    /// <summary>当前活跃连接数。来自Linux nf_conntrack，每分钟采集。设备列表页面的连接数即为此字段每分钟同步到DeviceOnline的ConnCount。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马</summary>
     [DisplayName("当前活跃连接数")]
-    [Description("当前活跃连接数。来自conntrack。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马")]
+    [Description("当前活跃连接数。来自Linux nf_conntrack，每分钟采集。设备列表页面的连接数即为此字段每分钟同步到DeviceOnline的ConnCount。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("ConnCount", "当前活跃连接数。来自conntrack。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马", "")]
+    [BindColumn("ConnCount", "当前活跃连接数。来自Linux nf_conntrack，每分钟采集。设备列表页面的连接数即为此字段每分钟同步到DeviceOnline的ConnCount。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马", "")]
     public Int32 ConnCount { get => _ConnCount; set { if (OnPropertyChanging("ConnCount", value)) { _ConnCount = value; OnPropertyChanged("ConnCount"); } } }
 
     private Int32 _NewConnRate;
@@ -299,7 +299,7 @@ public partial class DeviceStat
         /// <summary>本分钟发送包数</summary>
         public static readonly Field TxPackets = FindByName("TxPackets");
 
-        /// <summary>当前活跃连接数。来自conntrack。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马</summary>
+        /// <summary>当前活跃连接数。来自Linux nf_conntrack，每分钟采集。设备列表页面的连接数即为此字段每分钟同步到DeviceOnline的ConnCount。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马</summary>
         public static readonly Field ConnCount = FindByName("ConnCount");
 
         /// <summary>本分钟新建连接数。正常<100；>300→P2P连接建立；>1000→端口扫描攻击特征，需立即关注</summary>
@@ -350,7 +350,7 @@ public partial class DeviceStat
         /// <summary>本分钟发送包数</summary>
         public const String TxPackets = "TxPackets";
 
-        /// <summary>当前活跃连接数。来自conntrack。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马</summary>
+        /// <summary>当前活跃连接数。来自Linux nf_conntrack，每分钟采集。设备列表页面的连接数即为此字段每分钟同步到DeviceOnline的ConnCount。手机正常50-150；>500→P2P/BT下载；>2000→疑似DDoS僵尸或挖矿木马</summary>
         public const String ConnCount = "ConnCount";
 
         /// <summary>本分钟新建连接数。正常<100；>300→P2P连接建立；>1000→端口扫描攻击特征，需立即关注</summary>

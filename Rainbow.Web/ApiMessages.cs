@@ -82,11 +82,11 @@ public static class ApiMessages
     public static String DeviceNotFound(HttpContext? ctx) =>
         Get(ctx, "设备不存在", "Device not found");
 
-    /// <summary>成员不存在</summary>
+    /// <summary>用户不存在</summary>
     /// <param name="ctx">HTTP 上下文</param>
     /// <returns>本地化错误消息</returns>
     public static String MemberNotFound(HttpContext? ctx) =>
-        Get(ctx, "成员不存在", "Member not found");
+        Get(ctx, "用户不存在", "Member not found");
 
     /// <summary>分组不存在</summary>
     /// <param name="ctx">HTTP 上下文</param>
