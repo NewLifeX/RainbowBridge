@@ -1,9 +1,8 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
-import { Button, Badge } from '@/components/atoms'
+import { Button } from '@/components/atoms'
 import { Icon } from '@/components/common/Icon'
 import { Modal } from '@/components/common/Modal'
 import { showToast } from '@/stores/toastStore'
-import { formatRelativeTime } from '@/lib/utils'
 import {
   getMembers,
   getDevices,
@@ -180,151 +179,203 @@ export function FamilyPage() {
     } catch { showToast('error', '奖励失败') }
   }
 
+  // ── 设备卡片颜色主题 ──
+  const cardTheme = (d: ChildDevice) => {
+    if (d.blocked) return {
+      border: 'border-[var(--color-danger)]/25',
+      bg: 'bg-gradient-to-br from-[color:color-mix(in_srgb,var(--color-danger)_6%,transparent)] to-[color:color-mix(in_srgb,var(--color-danger)_2%,transparent)]',
+      dot: 'bg-[var(--color-danger)]',
+    }
+    if (d.online) return {
+      border: 'border-[var(--color-success)]/20',
+      bg: 'bg-gradient-to-br from-[color:color-mix(in_srgb,var(--color-success)_4%,transparent)] to-transparent',
+      dot: 'bg-[var(--color-success)] animate-pulse',
+    }
+    return {
+      border: 'border-[var(--color-border-subtle)]',
+      bg: 'bg-[var(--color-surface-1)]',
+      dot: 'bg-[var(--color-text-muted)]',
+    }
+  }
+
   return (
     <div>
       {/* ── 标题 ── */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-lg font-bold text-[var(--color-text-primary)]">家庭管控</h1>
-          <span className="text-xs text-[var(--color-text-tertiary)]">管理孩子设备的上网时间与权限</span>
+      <div className="flex items-center gap-4 mb-5">
+        <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--color-brand-500)]/15 to-[var(--color-accent-500)]/15 border border-[var(--color-brand-300)]/20">
+          <Icon name="family_restroom" size="lg" className="text-[var(--color-brand-500)]" />
         </div>
+        <div>
+          <h1 className="text-xl font-bold text-[var(--color-text-primary)] leading-tight">家庭管控</h1>
+          <p className="text-xs text-[var(--color-text-tertiary)] mt-0.5">为孩子的设备设置上网规则，守护健康成长</p>
+        </div>
+        {devices.length > 0 && (
+          <div className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--color-surface-2)] text-xs text-[var(--color-text-secondary)]">
+            <span className="w-2 h-2 rounded-full bg-[var(--color-success)]" />
+            {devices.filter(d => d.online).length} 在线
+            <span className="text-[var(--color-text-muted)]">/</span>
+            {devices.length} 设备
+          </div>
+        )}
       </div>
 
-      {/* ── 说明卡片 ── */}
-      <div className="mb-4 p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]">
-        <div className="flex items-start gap-3">
-          <Icon name="lightbulb" size="lg" className="text-[var(--color-warning)] mt-0.5 shrink-0" />
-          <div className="text-sm text-[var(--color-text-secondary)] space-y-1">
-            <p><strong>家庭管控</strong>通过防火墙+DHCP双重机制管控孩子设备的上网行为：</p>
-            <ul className="list-disc list-inside text-xs space-y-0.5 ml-1 text-[var(--color-text-tertiary)]">
-              <li><strong>立即断网</strong>：通过 iptables MAC 级阻断，设备即时无法上网</li>
-              <li><strong>定时断网</strong>：设置每日断网时间段（如 22:00-07:00），自动启停</li>
-              <li><strong>临时奖励</strong>：先恢复网络，指定时间后自动重新断网</li>
-              <li>孩子的设备需先在<strong>用户档案</strong>中标记角色为「孩子」并关联设备</li>
-            </ul>
+      {/* ── 功能说明卡片 ── */}
+      <div className="mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {([
+          { icon: 'wifi_off', color: 'text-[var(--color-danger)]', bg: 'bg-[var(--color-danger-soft)]', title: '立即断网', desc: '一键阻断设备上网，即时生效' },
+          { icon: 'schedule', color: 'text-[var(--color-info)]', bg: 'bg-[var(--color-info-soft)]', title: '定时规则', desc: '按时间段自动断网/恢复' },
+          { icon: 'star', color: 'text-[var(--color-warning)]', bg: 'bg-[var(--color-warning-soft)]', title: '临时奖励', desc: '按时长奖励上网时间' },
+        ]).map((f) => (
+          <div key={f.title} className="flex items-center gap-3 p-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]">
+            <div className={`flex items-center justify-center w-9 h-9 rounded-lg ${f.bg}`}>
+              <Icon name={f.icon} size="base" className={f.color} />
+            </div>
+            <div>
+              <div className="text-sm font-medium text-[var(--color-text-primary)]">{f.title}</div>
+              <div className="text-[11px] text-[var(--color-text-tertiary)]">{f.desc}</div>
+            </div>
           </div>
-        </div>
+        ))}
       </div>
 
       {/* ── 设备列表 ── */}
       {loading ? (
-        <div className="flex items-center justify-center h-40 text-[var(--color-text-tertiary)] text-sm">加载中…</div>
+        <div className="flex flex-col items-center justify-center py-16 text-[var(--color-text-tertiary)] gap-3">
+          <div className="w-8 h-8 rounded-full border-2 border-[var(--color-brand-300)] border-t-transparent animate-spin" />
+          <span className="text-sm">正在加载设备信息…</span>
+        </div>
       ) : devices.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-40 text-[var(--color-text-tertiary)] text-sm gap-2">
-          <Icon name="child_care" size="xl" className="text-[var(--color-text-muted)]" />
-          <p>暂无孩子设备</p>
-          <p className="text-xs">请先在「用户档案」中为孩子创建成员并关联设备</p>
+        <div className="flex flex-col items-center justify-center py-20 text-[var(--color-text-tertiary)] gap-4">
+          <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-[var(--color-surface-2)]">
+            <Icon name="child_care" size="xl" className="text-[var(--color-text-muted)]" />
+          </div>
+          <div className="text-center">
+            <p className="text-sm font-medium text-[var(--color-text-secondary)]">还没有孩子设备</p>
+            <p className="text-xs mt-1 max-w-xs">
+              请先在 <a href="/members" className="text-[var(--color-brand-500)] hover:underline">用户档案</a> 中为孩子创建成员，然后将设备关联到该成员
+            </p>
+          </div>
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
-          {devices.map((d) => (
-            <div key={d.mac} className={`
-              p-4 rounded-xl border transition-colors
-              ${d.blocked
-                ? 'border-[var(--color-danger)]/30 bg-[color-mix(in_srgb,var(--color-danger)_5%,transparent)]'
-                : d.online
-                  ? 'border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]'
-                  : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-1)] opacity-70'
-              }
-            `}>
-              {/* 头部 */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Icon name={d.online ? 'wifi' : 'wifi_off'} size="sm" className={d.online ? 'text-[var(--color-success)]' : 'text-[var(--color-text-muted)]'} />
-                  <span className="text-sm font-medium text-[var(--color-text-primary)] truncate" title={d.name}>{d.name}</span>
+        <div className="grid gap-4 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+          {devices.map((d) => {
+            const theme = cardTheme(d)
+            return (
+            <div key={d.mac} className={`relative overflow-hidden rounded-2xl border ${theme.border} ${theme.bg} transition-all duration-300 hover:shadow-sm`}>
+              {/* 顶部状态条 */}
+              <div className={`h-1 ${d.blocked ? 'bg-[var(--color-danger)]' : d.online ? 'bg-[var(--color-success)]' : 'bg-[var(--color-text-muted)]/30'}`} />
+
+              <div className="p-4">
+                {/* 头部 */}
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${theme.dot}`} title={d.online ? '在线' : '离线'} />
+                    <div className="min-w-0">
+                      <span className="block text-sm font-semibold text-[var(--color-text-primary)] truncate" title={d.name}>{d.name}</span>
+                      {d.vendor && <span className="block text-[10px] text-[var(--color-text-tertiary)] truncate mt-0.5">{d.vendor}</span>}
+                    </div>
+                  </div>
+                  <div className="shrink-0">
+                    {d.blocked ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--color-danger)] bg-[var(--color-danger-soft)] px-2 py-0.5 rounded-full">
+                        <Icon name="block" size="xs" /> 已断网
+                      </span>
+                    ) : d.online ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--color-success)] bg-[var(--color-success-soft)] px-2 py-0.5 rounded-full">
+                        <Icon name="wifi" size="xs" /> 在线
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--color-text-tertiary)] bg-[var(--color-surface-2)] px-2 py-0.5 rounded-full">
+                        <Icon name="wifi_off" size="xs" /> 离线
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {d.blocked ? (
-                    <span title="设备已被拉黑，无法上网"><Badge variant="danger">已断网</Badge></span>
-                  ) : d.online ? (
-                    <Badge variant="success">在线</Badge>
-                  ) : (
-                    <span title={d.lastOnline ? `最后在线: ${formatRelativeTime(d.lastOnline)}` : '未曾在线'}><Badge variant="default">离线</Badge></span>
+
+                {/* 信息区 */}
+                <div className="space-y-1.5 mb-3 px-2.5 py-2 rounded-xl bg-[var(--color-surface-0)]/60 border border-[var(--color-border-subtle)]">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-[var(--color-text-tertiary)] w-8 shrink-0">👤</span>
+                    <span className="text-[var(--color-text-secondary)] font-medium">{d.memberName}</span>
+                  </div>
+                  {d.ip && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-[var(--color-text-tertiary)] w-8 shrink-0 font-mono text-[10px]">IP</span>
+                      <span className="font-mono text-[var(--color-text-secondary)]">{d.ip}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-[var(--color-text-tertiary)] w-8 shrink-0 font-mono text-[10px]">MAC</span>
+                    <span className="font-mono text-[var(--color-text-secondary)] text-[11px]">{d.mac}</span>
+                  </div>
+                </div>
+
+                {/* 定时状态 */}
+                {d.hasSchedule && d.scheduleStart && d.scheduleEnd && (
+                  <div className="mb-3 flex items-center gap-2 px-2.5 py-2 rounded-xl bg-[var(--color-info-soft)]/50 border border-[var(--color-info)]/15">
+                    <Icon name="schedule" size="sm" className="text-[var(--color-info)] shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-xs font-medium text-[var(--color-info)]">
+                        {d.scheduleStart} — {d.scheduleEnd}
+                      </span>
+                      <span className="text-[10px] text-[var(--color-text-tertiary)] ml-1">每日自动</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* 操作按钮 */}
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant={d.blocked ? 'primary' : 'danger'}
+                    size="sm"
+                    onClick={() => handleBlock(d)}
+                    className="flex-1"
+                    title={d.blocked ? '恢复上网' : '立即断网'}
+                  >
+                    <Icon name={d.blocked ? 'wifi' : 'wifi_off'} size="sm" className="mr-1" />
+                    {d.blocked ? '恢复' : '断网'}
+                  </Button>
+
+                  <Button
+                    variant="soft"
+                    size="sm"
+                    onClick={() => {
+                      setScheduleDevice(d)
+                      setScheduleStart(d.scheduleStart || '22:00')
+                      setScheduleEnd(d.scheduleEnd || '07:00')
+                      setShowScheduleModal(true)
+                    }}
+                    title={d.hasSchedule ? '修改定时' : '定时断网'}
+                  >
+                    <Icon name="schedule" size="sm" />
+                  </Button>
+
+                  {d.hasSchedule && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveSchedule(d)}
+                      title="取消定时断网"
+                    >
+                      <Icon name="close" size="sm" />
+                    </Button>
+                  )}
+
+                  {d.blocked && (
+                    <Button
+                      variant="soft"
+                      size="sm"
+                      onClick={() => { setRewardDevice(d); setRewardMinutes(30) }}
+                      className="text-[var(--color-warning)]"
+                      title="奖励上网时间"
+                    >
+                      <Icon name="star" size="sm" />
+                    </Button>
                   )}
                 </div>
               </div>
-
-              {/* 信息 */}
-              <div className="space-y-1 mb-3 text-xs text-[var(--color-text-tertiary)]">
-                <div className="flex justify-between">
-                  <span>用户</span>
-                  <span className="text-[var(--color-text-secondary)]">{d.memberName}</span>
-                </div>
-                {d.ip && (
-                  <div className="flex justify-between">
-                    <span>IP</span>
-                    <span className="font-mono text-[var(--color-text-secondary)]">{d.ip}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span>MAC</span>
-                  <span className="font-mono text-[var(--color-text-secondary)]">{d.mac}</span>
-                </div>
-                {d.vendor && (
-                  <div className="flex justify-between">
-                    <span>厂商</span>
-                    <span className="truncate max-w-[140px]">{d.vendor}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* 定时断网状态 */}
-              {d.hasSchedule && d.scheduleStart && d.scheduleEnd && (
-                <div className="mb-3 px-2 py-1.5 rounded-lg bg-[var(--color-surface-2)] text-xs flex items-center gap-1.5">
-                  <Icon name="schedule" size="xs" className="text-[var(--color-info)]" />
-                  <span className="text-[var(--color-text-secondary)]">定时断网 {d.scheduleStart} - {d.scheduleEnd}</span>
-                </div>
-              )}
-
-              {/* 操作按钮 */}
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <Button
-                  variant={d.blocked ? 'primary' : 'danger'}
-                  size="sm"
-                  onClick={() => handleBlock(d)}
-                  title={d.blocked ? '恢复该设备上网' : '立即阻断该设备上网'}
-                >
-                  {d.blocked ? '恢复' : '断网'}
-                </Button>
-
-                <Button
-                  variant="soft"
-                  size="sm"
-                  onClick={() => {
-                    setScheduleDevice(d)
-                    setScheduleStart(d.scheduleStart || '22:00')
-                    setScheduleEnd(d.scheduleEnd || '07:00')
-                    setShowScheduleModal(true)
-                  }}
-                  title={d.hasSchedule ? '修改定时断网时间段' : '设置每天自动断网的时间段'}
-                >
-                  {d.hasSchedule ? '修改时段' : '定时'}
-                </Button>
-
-                {d.hasSchedule && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRemoveSchedule(d)}
-                    title="取消定时断网"
-                  >
-                    取消定时
-                  </Button>
-                )}
-
-                {d.blocked && (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => { setRewardDevice(d); setRewardMinutes(30) }}
-                    title="临时奖励：恢复上网一段时间后自动重新断网"
-                  >
-                    奖励
-                  </Button>
-                )}
-              </div>
             </div>
-          ))}
+          )})}
         </div>
       )}
 
