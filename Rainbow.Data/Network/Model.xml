@@ -115,6 +115,10 @@
         <Column Name="AutoReconnect" DataType="Boolean" Description="自动重拨。断线后自动重连" />
         <Column Name="ReconnectDelay" DataType="Int32" Description="重拨间隔。秒，默认30" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
+        <Column Name="Connected" DataType="Boolean" Description="已连接。当前是否在线" />
+        <Column Name="PublicIP" DataType="String" Length="45" Description="公网IP。拨号获取的IP地址" />
+        <Column Name="ConnectTime" DataType="DateTime" Description="连接时间。本次拨号连接时间" />
+        <Column Name="Uptime" DataType="Int64" Description="在线时长。秒" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建用户" Category="扩展" />
         <Column Name="CreateIp" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />

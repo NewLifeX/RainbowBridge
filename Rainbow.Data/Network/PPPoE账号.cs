@@ -87,6 +87,38 @@ public partial class PppoeAccount
     [BindColumn("Enable", "启用", "")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
 
+    private Boolean _Connected;
+    /// <summary>已连接。当前是否在线</summary>
+    [DisplayName("已连接")]
+    [Description("已连接。当前是否在线")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Connected", "已连接。当前是否在线", "")]
+    public Boolean Connected { get => _Connected; set { if (OnPropertyChanging("Connected", value)) { _Connected = value; OnPropertyChanged("Connected"); } } }
+
+    private String? _PublicIP;
+    /// <summary>公网IP。拨号获取的IP地址</summary>
+    [DisplayName("公网IP")]
+    [Description("公网IP。拨号获取的IP地址")]
+    [DataObjectField(false, false, true, 45)]
+    [BindColumn("PublicIP", "公网IP。拨号获取的IP地址", "")]
+    public String? PublicIP { get => _PublicIP; set { if (OnPropertyChanging("PublicIP", value)) { _PublicIP = value; OnPropertyChanged("PublicIP"); } } }
+
+    private DateTime _ConnectTime;
+    /// <summary>连接时间。本次拨号连接时间</summary>
+    [DisplayName("连接时间")]
+    [Description("连接时间。本次拨号连接时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("ConnectTime", "连接时间。本次拨号连接时间", "")]
+    public DateTime ConnectTime { get => _ConnectTime; set { if (OnPropertyChanging("ConnectTime", value)) { _ConnectTime = value; OnPropertyChanged("ConnectTime"); } } }
+
+    private Int64 _Uptime;
+    /// <summary>在线时长。秒</summary>
+    [DisplayName("在线时长")]
+    [Description("在线时长。秒")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Uptime", "在线时长。秒", "")]
+    public Int64 Uptime { get => _Uptime; set { if (OnPropertyChanging("Uptime", value)) { _Uptime = value; OnPropertyChanged("Uptime"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建用户</summary>
     [Category("扩展")]
@@ -167,6 +199,10 @@ public partial class PppoeAccount
             "AutoReconnect" => _AutoReconnect,
             "ReconnectDelay" => _ReconnectDelay,
             "Enable" => _Enable,
+            "Connected" => _Connected,
+            "PublicIP" => _PublicIP,
+            "ConnectTime" => _ConnectTime,
+            "Uptime" => _Uptime,
             "CreateUserId" => _CreateUserId,
             "CreateIp" => _CreateIp,
             "CreateTime" => _CreateTime,
@@ -188,6 +224,10 @@ public partial class PppoeAccount
                 case "AutoReconnect": _AutoReconnect = value.ToBoolean(); break;
                 case "ReconnectDelay": _ReconnectDelay = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
+                case "Connected": _Connected = value.ToBoolean(); break;
+                case "PublicIP": _PublicIP = Convert.ToString(value); break;
+                case "ConnectTime": _ConnectTime = value.ToDateTime(); break;
+                case "Uptime": _Uptime = value.ToLong(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateIp": _CreateIp = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -241,17 +281,19 @@ public partial class PppoeAccount
     #region 高级查询
     /// <summary>高级查询</summary>
     /// <param name="autoReconnect">自动重拨。断线后自动重连</param>
+    /// <param name="connected">已连接。当前是否在线</param>
     /// <param name="enable">启用</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<PppoeAccount> Search(Boolean? autoReconnect, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<PppoeAccount> Search(Boolean? autoReconnect, Boolean? connected, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (autoReconnect != null) exp &= _.AutoReconnect == autoReconnect;
+        if (connected != null) exp &= _.Connected == connected;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -287,6 +329,18 @@ public partial class PppoeAccount
 
         /// <summary>启用</summary>
         public static readonly Field Enable = FindByName("Enable");
+
+        /// <summary>已连接。当前是否在线</summary>
+        public static readonly Field Connected = FindByName("Connected");
+
+        /// <summary>公网IP。拨号获取的IP地址</summary>
+        public static readonly Field PublicIP = FindByName("PublicIP");
+
+        /// <summary>连接时间。本次拨号连接时间</summary>
+        public static readonly Field ConnectTime = FindByName("ConnectTime");
+
+        /// <summary>在线时长。秒</summary>
+        public static readonly Field Uptime = FindByName("Uptime");
 
         /// <summary>创建用户</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -338,6 +392,18 @@ public partial class PppoeAccount
 
         /// <summary>启用</summary>
         public const String Enable = "Enable";
+
+        /// <summary>已连接。当前是否在线</summary>
+        public const String Connected = "Connected";
+
+        /// <summary>公网IP。拨号获取的IP地址</summary>
+        public const String PublicIP = "PublicIP";
+
+        /// <summary>连接时间。本次拨号连接时间</summary>
+        public const String ConnectTime = "ConnectTime";
+
+        /// <summary>在线时长。秒</summary>
+        public const String Uptime = "Uptime";
 
         /// <summary>创建用户</summary>
         public const String CreateUserId = "CreateUserId";

@@ -15,7 +15,7 @@ export function PppoePage() {
   const [loading, setLoading] = useState(true)
   const [connecting, setConnecting] = useState(false)
   const [showAdd, setShowAdd] = useState(false)
-  const [form, setForm] = useState({ interfaceName: '', username: '', password: '' })
+  const [form, setForm] = useState({ interface_: '', name: '', password: '' })
 
   const fetchData = async () => {
     try {
@@ -42,14 +42,18 @@ export function PppoePage() {
   }
 
   const handleAddAccount = async () => {
-    if (!form.interfaceName || !form.username || !form.password) { showToast('warning', '请填写完整信息'); return }
-    try { await addPppoeAccount(form); showToast('success', '账号已添加'); setShowAdd(false); setForm({ interfaceName: '', username: '', password: '' }); await fetchData() }
+    if (!form.interface_ || !form.name || !form.password) { showToast('warning', '请填写完整信息'); return }
+    try { await addPppoeAccount(form); showToast('success', '账号已添加'); setShowAdd(false); setForm({ interface_: '', name: '', password: '' }); await fetchData() }
     catch { showToast('error', '添加失败') }
   }
 
   const accColumns: DataColumn<PppoeAccount>[] = [
-    { key: 'interfaceName', label: '接口', sortable: true },
-    { key: 'username', label: '用户名', sortable: true },
+    { key: 'interface_', label: '接口', sortable: true },
+    { key: 'name', label: '用户名', sortable: true },
+    {
+      key: 'connected', label: '在线', sortable: true,
+      render: (a) => <Badge variant={a.connected ? 'success' : 'default'}>{a.connected ? '在线' : '离线'}</Badge>,
+    },
     {
       key: 'enable', label: '状态', sortable: true,
       render: (a) => <Badge variant={a.enable ? 'success' : 'default'}>{a.enable ? '启用' : '禁用'}</Badge>,
@@ -73,23 +77,23 @@ export function PppoePage() {
       <div className="glass-panel p-5 mb-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">拨号状态</h2>
-          <Badge variant={status?.connected ? 'success' : 'default'}>
-            {status?.connected ? '已连接' : '未连接'}
+          <Badge variant={status?.isConnected ? 'success' : 'default'}>
+            {status?.isConnected ? '已连接' : '未连接'}
           </Badge>
         </div>
-        {status?.connected ? (
+        {status?.isConnected ? (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
             <StatItem label="接口" value={status.interfaceName || '-'} />
-            <StatItem label="IP 地址" value={status.ip || '-'} />
-            <StatItem label="在线时长" value={fmtUptime(status.uptime)} />
+            <StatItem label="IP 地址" value={status.publicIp || '-'} />
+            <StatItem label="在线时长" value={fmtUptime(status.connectedSeconds)} />
             <StatItem label="状态" value="● 在线" />
           </div>
         ) : (
           <p className="text-sm text-[var(--color-text-tertiary)] mb-4">当前未拨号</p>
         )}
         <div className="flex gap-3">
-          <Button variant="primary" size="sm" disabled={connecting || status?.connected} onClick={handleConnect}>连接</Button>
-          <Button variant="secondary" size="sm" disabled={connecting || !status?.connected} onClick={handleDisconnect}>断开</Button>
+          <Button variant="primary" size="sm" disabled={connecting || status?.isConnected} onClick={handleConnect}>连接</Button>
+          <Button variant="secondary" size="sm" disabled={connecting || !status?.isConnected} onClick={handleDisconnect}>断开</Button>
         </div>
       </div>
 
@@ -101,7 +105,7 @@ export function PppoePage() {
         </div>
         <DataTable
           data={accounts} columns={accColumns} rowKey={(a) => a.id}
-          searchFields={['interfaceName', 'username']} searchPlaceholder="搜索接口 / 用户名…"
+          searchFields={['interface_', 'name']} searchPlaceholder="搜索接口 / 用户名…"
           loading={loading} emptyText="暂无宽带账号"
         />
       </div>
@@ -111,8 +115,8 @@ export function PppoePage() {
         <div className="p-6">
           <h3 className="text-sm font-semibold mb-4 text-[var(--color-text-primary)]">添加宽带账号</h3>
           <div className="space-y-3">
-            <InputField label="接口名" value={form.interfaceName} onChange={(v) => setForm((f) => ({ ...f, interfaceName: v }))} placeholder="例如 ppp0" />
-            <InputField label="用户名" value={form.username} onChange={(v) => setForm((f) => ({ ...f, username: v }))} />
+            <InputField label="接口名" value={form.interface_} onChange={(v) => setForm((f) => ({ ...f, interface_: v }))} placeholder="例如 ppp0" />
+            <InputField label="用户名" value={form.name} onChange={(v) => setForm((f) => ({ ...f, name: v }))} />
             <InputField label="密码" value={form.password} onChange={(v) => setForm((f) => ({ ...f, password: v }))} type="password" />
           </div>
           <div className="flex justify-end gap-2 mt-4">

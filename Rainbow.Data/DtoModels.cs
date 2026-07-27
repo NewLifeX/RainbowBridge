@@ -19,6 +19,9 @@ public class PppoeStatus
 
     /// <summary>远端 IP（网关）</summary>
     public String RemoteIp { get; set; } = "";
+
+    /// <summary>PPP 接口名称（如 ppp0）</summary>
+    public String InterfaceName { get; set; } = "";
 }
 
 /// <summary>网络统计信息（非实体）</summary>

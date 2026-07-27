@@ -76,4 +76,14 @@ public class PppoeControllerTests
         Assert.NotNull(result);
         Assert.Equal(200, result.StatusCode);
     }
+
+    [Fact(DisplayName = "PPPoE_Scan_返回扫描结果")]
+    public async Task Scan_ReturnsResult()
+    {
+        var controller = new PppoeController(CreateManager());
+        var result = await controller.Scan() as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+    }
 }

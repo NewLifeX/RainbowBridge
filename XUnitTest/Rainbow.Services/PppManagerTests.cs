@@ -64,4 +64,24 @@ public class PppManagerTests
         });
         Assert.Null(ex);
     }
+
+    [Fact(DisplayName = "PppManager_ScanAndSync_NullShell返回空列表")]
+    public async Task ScanAndSync_NullShell_ReturnsEmpty()
+    {
+        var manager = new PppManager();
+        var list = await manager.ScanAndSyncAsync();
+
+        Assert.NotNull(list);
+        Assert.Empty(list);
+    }
+
+    [Fact(DisplayName = "PppManager_ScanAndSync_WithShell返回列表")]
+    public async Task ScanAndSync_WithShell_ReturnsList()
+    {
+        var manager = new PppManager(new ShellExecutor());
+        var list = await manager.ScanAndSyncAsync();
+
+        Assert.NotNull(list);
+        // Shell 有值但 /etc/ppp/ 可能不存在，不会抛出异常
+    }
 }
