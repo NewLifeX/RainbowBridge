@@ -147,7 +147,7 @@ export function GroupPanel({ groups, devices, className, selectedGroupId, onGrou
               </div>
             ) : (
               <button
-                onClick={(e) => {
+                onClick={() => {
                   if (hasChildren) toggleCollapse(group.id)
                   onGroupSelect?.(group.id)
                 }}

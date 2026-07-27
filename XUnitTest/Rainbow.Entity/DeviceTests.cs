@@ -56,6 +56,31 @@ public class DeviceTests : IDisposable
         Assert.Equal(0, d.IP2Int);
     }
 
+    [Fact(DisplayName = "IP2Int_存量IP2Int=0时回填")]
+    public void IP2Int_BackfillOnZero()
+    {
+        // 模拟存量数据：IP2Int=0 但 IP 有合法 IPv4
+        var d = new Device { Mac = "DD:EE:" + DateTime.Now.Millisecond.ToString("X4"), IP = "192.168.1.1" };
+        // 先故意设 IP2Int=0，模拟 DB 中默认值
+        d.IP2Int = 0;
+        d.Valid(DataMethod.Update);
+
+        // 即使 IP 不是脏数据，IP2Int=0 也应触发计算
+        Assert.Equal(3232235777, d.IP2Int);
+    }
+
+    [Fact(DisplayName = "BackfillIP2Int_无可回填返回0")]
+    public void BackfillIP2Int_NoWork()
+    {
+        // 刚插入的数据 IP2Int 已经正确，无需回填
+        var d = new Device { Mac = "EE:FF:" + DateTime.Now.Millisecond.ToString("X4"), IP = "10.0.0.1" };
+        d.Insert();
+        _inserted.Add(d);
+
+        var count = Device.BackfillIP2Int();
+        Assert.Equal(0, count);
+    }
+
     public void Dispose()
     {
         foreach (var entity in _inserted)

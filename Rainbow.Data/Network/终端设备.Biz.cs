@@ -68,7 +68,8 @@ public partial class Device : Entity<Device>
         if (!base.Valid(method)) return false;
 
         // IP变更时自动更新IP2Int，用于正确数字序排序
-        if (Dirtys[nameof(IP)])
+        // 若IP2Int为0但IP有合法IPv4，也回填（覆盖存量数据）
+        if (Dirtys[nameof(IP)] || (IP2Int == 0 && !IP.IsNullOrEmpty()))
         {
             if (!IP.IsNullOrEmpty() && IPAddress.TryParse(IP, out var addr) && addr.AddressFamily == AddressFamily.InterNetwork)
             {
@@ -163,6 +164,29 @@ public partial class Device : Entity<Device>
     #endregion
 
     #region 业务操作
+
+    /// <summary>回填所有设备的IP2Int字段。新增字段后存量数据为0，调用此方法一次性填充</summary>
+    /// <returns>更新的记录数</returns>
+    public static Int32 BackfillIP2Int()
+    {
+        var list = FindAll(_.IP2Int == 0 & _.IP != "" & _.IP != null);
+        if (list.Count == 0) return 0;
+
+        foreach (var entity in list)
+        {
+            if (!entity.IP.IsNullOrEmpty() && IPAddress.TryParse(entity.IP, out var addr) && addr.AddressFamily == AddressFamily.InterNetwork)
+            {
+                var buf = addr.GetAddressBytes();
+                entity.IP2Int = ((Int64)buf[0] << 24) | ((Int64)buf[1] << 16) | ((Int64)buf[2] << 8) | buf[3];
+            }
+            else
+            {
+                entity.IP2Int = 0;
+            }
+        }
+
+        return list.Update();
+    }
 
     /// <summary>已重载。更新后同步DHCP静态绑定</summary>
     /// <returns></returns>
