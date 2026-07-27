@@ -13,16 +13,16 @@ using XCode.DataAccessLayer;
 
 namespace Rainbow.Entity;
 
-/// <summary>设备在线快照。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表</summary>
+/// <summary>设备在线。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表</summary>
 [Serializable]
 [DataObject]
-[Description("设备在线快照。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表")]
+[Description("设备在线。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表")]
 [BindIndex("IU_DeviceOnline_IP", true, "IP")]
 [BindIndex("IX_DeviceOnline_Mac_IsOnline", false, "Mac,IsOnline")]
 [BindIndex("IX_DeviceOnline_DeviceId_IsOnline", false, "DeviceId,IsOnline")]
 [BindIndex("IX_DeviceOnline_Interface", false, "Interface")]
 [BindIndex("IX_DeviceOnline_LastSeen", false, "LastSeen")]
-[BindTable("DeviceOnline", Description = "设备在线快照。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表", ConnName = "Rainbow", DbType = DatabaseType.None)]
+[BindTable("DeviceOnline", Description = "设备在线。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class DeviceOnline
 {
     #region 属性
@@ -344,7 +344,7 @@ public partial class DeviceOnline
     #endregion
 
     #region 字段名
-    /// <summary>取得设备在线快照字段信息的快捷方式</summary>
+    /// <summary>取得设备在线字段信息的快捷方式</summary>
     public partial class _
     {
         /// <summary>编号。雪花ID，保留历史快照</summary>
@@ -413,7 +413,7 @@ public partial class DeviceOnline
         static Field FindByName(String name) => Meta.Table.FindByName(name)!;
     }
 
-    /// <summary>取得设备在线快照字段名称的快捷方式</summary>
+    /// <summary>取得设备在线字段名称的快捷方式</summary>
     public partial class __
     {
         /// <summary>编号。雪花ID，保留历史快照</summary>

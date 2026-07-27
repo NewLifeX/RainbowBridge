@@ -11,7 +11,7 @@ using static Rainbow.Entity.DeviceOnline;
 
 namespace Rainbow.Web.Areas.Network.Controllers;
 
-/// <summary>设备在线快照。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表</summary>
+/// <summary>设备在线。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表</summary>
 [Menu(20, true, Icon = "fa-table")]
 [NetworkArea]
 public class DeviceOnlineController : EntityController<DeviceOnline>

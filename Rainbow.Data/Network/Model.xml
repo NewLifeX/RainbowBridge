@@ -413,7 +413,7 @@
         <Index Columns="UpdateTime" />
       </Indexes>
     </Table>
-    <Table Name="DeviceOnline" Description="设备在线快照。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表">
+    <Table Name="DeviceOnline" Description="设备在线。每分钟从ARP表同步，记录当前活跃IP与MAC映射，是统计映射的核心枢纽表">
       <Columns>
         <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号。雪花ID，保留历史快照" />
         <Column Name="IP" DataType="String" Length="45" Description="IP地址。当前活跃IP，IPv4/IPv6。统计时优先从此表按IP查DeviceId" />
