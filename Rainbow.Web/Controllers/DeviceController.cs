@@ -515,6 +515,47 @@ public class DeviceController : ControllerBase
         catch { }
         return result;
     }
+
+    #region OUI 厂商库更新
+
+    /// <summary>触发 OUI 厂商数据库在线更新。从 IEEE 官方 oui.txt 下载并解析后写入本地库</summary>
+    /// <remarks>
+    /// 更新过程：
+    /// 1. 从 https://standards-oui.ieee.org/oui.txt 下载 OUI 数据库
+    /// 2. 解析 (base 16) 格式的 MAC 前缀 → 厂商名映射
+    /// 3. 清空旧的在线来源数据（Source=1），批量写入新数据
+    /// 4. 重载内存表，不影响离线回退
+    /// 
+    /// 同步操作，等待下载 + 解析 + 入库完成后返回。网络超时默认 10 秒。
+    /// </remarks>
+    /// <returns>更新结果 { success, count, message }</returns>
+    [HttpPost("oui/update")]
+    public async Task<ActionResult> UpdateOui()
+    {
+        var result = await _ouiLookup.UpdateFromIeeeAsync();
+        if (result.Success)
+            return Ok(new { success = true, count = result.Count, message = result.Message });
+        else
+            return StatusCode(500, new { success = false, message = result.Message });
+    }
+
+    /// <summary>获取 OUI 厂商库统计信息</summary>
+    /// <returns>统计信息 { totalCount, embeddedCount, dbCount, lastUpdateTime, lastUpdateMessage }</returns>
+    [HttpGet("oui/stats")]
+    public ActionResult GetOuiStats()
+    {
+        var stats = _ouiLookup.GetStats();
+        return Ok(new
+        {
+            totalCount = stats.TotalCount,
+            embeddedCount = stats.EmbeddedCount,
+            dbCount = stats.DbCount,
+            lastUpdateTime = stats.LastUpdateTime,
+            lastUpdateMessage = stats.LastUpdateMessage,
+        });
+    }
+
+    #endregion
 }
 
 public class NameDto { public String Name { get; set; } = ""; }

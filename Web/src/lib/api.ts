@@ -120,6 +120,14 @@ export function getOnlineDevices() { return get<ApiResponse<Device[]>>('/devices
 export function updateName(mac: string, name: string) { return put(`/devices/${mac}/name`, { name }); }
 export function blockDevice(mac: string) { return post(`/devices/${mac}/block`); }
 export function unblockDevice(mac: string) { return post(`/devices/${mac}/unblock`); }
+
+// ── 家庭管控 ──
+export function setFamilySchedule(mac: string, schedule: string) { return post<{ success: boolean; message: string }>('/family/schedule', { deviceMac: mac, schedule }); }
+export function getFamilySchedule(mac: string) { return get<{ deviceMac: string; hasSchedule: boolean; start?: string; end?: string }>(`/family/schedule/${mac}`); }
+export function removeFamilySchedule(mac: string) { return del(`/family/schedule/${mac}`); }
+export function familyBlockDevice(mac: string) { return post<{ success: boolean; message: string }>('/family/block', { deviceMac: mac }); }
+export function familyUnblockDevice(mac: string) { return post<{ success: boolean; message: string }>('/family/unblock', { deviceMac: mac }); }
+export function familyReward(mac: string, minutes: number) { return post<{ success: boolean; message: string }>('/family/reward', { deviceMac: mac, minutes }); }
 export function getDevice(id: number) { return get<Device>(`/devices/${id}`); }
 export function getDeviceTraffic() { return get<Record<string, { rxBytes: number; txBytes: number; connCount: number; ip: string }>>('/devices/traffic'); }
 export function updateDeviceDetail(id: number, detail: { name?: string; memberId?: number; kind?: number; icon?: string; groupId?: number; staticIp?: boolean; remark?: string }) { return put(`/devices/${id}/detail`, detail); }
@@ -142,6 +150,12 @@ export function refreshDevices(pageIndex = 1, pageSize = 20, sort?: string, desc
 
 /** 获取各分组设备统计明细（在线/离线/拉黑） */
 export function getDeviceGroupStats() { return get<DeviceGroupStats>('/devices/group-stats'); }
+
+// ── OUI 厂商库 ──
+/** 触发 OUI 厂商数据库在线更新 */
+export function updateOuiDatabase() { return post<{ success: boolean; count: number; message: string }>('/devices/oui/update'); }
+/** 获取 OUI 厂商库统计信息 */
+export function getOuiStats() { return get<{ totalCount: number; embeddedCount: number; dbCount: number; lastUpdateTime: string | null; lastUpdateMessage: string | null }>('/devices/oui/stats'); }
 
 export interface DeviceGroupStats {
   groups: { groupId: number; name: string; online: number; offline: number; blocked: number; total: number }[]
@@ -376,7 +390,7 @@ export interface DnsRule { id: number; domain: string; ip: string; kind: number;
 export interface DnsBlacklistItem { id: number; domain: string; category: string; source: string; enable: boolean; }
 export interface DnsBlockCategory { category: string; count: number; totalHits?: number; }
 export interface DnsBlockDetailedStats { totalHits: number; totalRules: number; categories: Array<{ category: string; ruleCount: number; hitCount: number }>; topDomains: Array<{ domain: string; category: string; hits: number }>; }
-export interface FirewallRule { id: number; kind: number; protocol: string; extPort: number; intIP: string; intPort: number; enable: boolean; chain?: string; action?: string; source?: string; description?: string; lastSyncTime?: string; lastWriteTime?: string; }
+export interface FirewallRule { id: number; kind: number; protocol: string; extPort: number; intIp: string; intPort: number; enable: boolean; chain?: string; action?: string; source?: string; description?: string; lastSyncTime?: string; lastWriteTime?: string; }
 
 // ── IPv6 ──
 export interface IPv6Info { enabled: boolean; wanAddresses: string[]; lanPrefix: string; dhcpv6Enabled: boolean; raEnabled: boolean; }

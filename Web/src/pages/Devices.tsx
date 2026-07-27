@@ -25,6 +25,9 @@ import {
   refreshDevices,
   updateDeviceDetail,
   getDeviceGroupStats,
+  blockDevice,
+  unblockDevice,
+  updateOuiDatabase,
   type Device,
   type DeviceGroup,
   type DeviceGroupStats,
@@ -78,6 +81,27 @@ export function Devices() {
   const [page, setPage] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
   const pageSize = 20
+
+  // OUI 厂商库更新状态
+  const [updatingOui, setUpdatingOui] = useState(false)
+
+  const handleOuiUpdate = useCallback(async () => {
+    setUpdatingOui(true)
+    try {
+      const res = await updateOuiDatabase()
+      if (res.success) {
+        showToast('success', `厂商库更新成功，共 ${res.count} 条`)
+        // 更新后刷新设备列表，Vendor 字段可能已变
+        fetchDataWithRefresh()
+      } else {
+        showToast('error', res.message || '更新失败')
+      }
+    } catch {
+      showToast('error', '厂商库更新失败，请检查网络连接')
+    } finally {
+      setUpdatingOui(false)
+    }
+  }, [])
 
   const handleGroupSelect = useCallback((groupId: number | null) => {
     setSelectedGroupId(groupId)
@@ -390,16 +414,32 @@ export function Devices() {
     {
       key: 'actions',
       label: '',
-      width: 40,
+      width: 80,
       className: 'text-center',
       render: (d) => (
-        <button
-          onClick={() => setSelectedDeviceId(d.id)}
-          className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[var(--color-text-tertiary)] hover:text-[var(--color-brand-500)] hover:bg-[var(--color-surface-2)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/40"
-          title="查看/编辑设备详情"
-        >
-          <Icon name="info" size="sm" />
-        </button>
+        <div className="flex items-center justify-center gap-0.5">
+          <button
+            onClick={async () => {
+              try {
+                if (d.enable) { await blockDevice(d.mac); showToast('success', `已拉黑 ${d.name || d.hostName || d.mac}`) }
+                else { await unblockDevice(d.mac); showToast('success', `已解封 ${d.name || d.hostName || d.mac}`) }
+                const f = filterRef.current
+                fetchData(pageRef.current, f.statusTab, f.selectedGroupId, f.debouncedSearch, sortRef.current)
+              } catch { showToast('error', '操作失败') }
+            }}
+            className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[var(--color-text-tertiary)] hover:text-[var(--color-danger)] hover:bg-[var(--color-surface-2)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/40"
+            title={d.enable ? '拉黑设备（阻断上网）' : '解封设备（恢复上网）'}
+          >
+            <Icon name={d.enable ? 'block' : 'check_circle'} size="sm" />
+          </button>
+          <button
+            onClick={() => setSelectedDeviceId(d.id)}
+            className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[var(--color-text-tertiary)] hover:text-[var(--color-brand-500)] hover:bg-[var(--color-surface-2)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/40"
+            title="查看/编辑设备详情"
+          >
+            <Icon name="info" size="sm" />
+          </button>
+        </div>
       ),
     },
   ], [speedMap])
@@ -434,6 +474,9 @@ export function Devices() {
                   正在刷新终端数据…
                 </span>
               )}
+              <Button variant="soft" size="sm" onClick={handleOuiUpdate} disabled={updatingOui}>
+                {updatingOui ? '更新中…' : '更新厂商库'}
+              </Button>
               <Button variant="soft" size="sm" onClick={fetchDataWithRefresh}>
                 刷新
               </Button>

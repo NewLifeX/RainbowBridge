@@ -1,5 +1,6 @@
 using NewLife;
 using NewLife.Collections;
+using System.Linq;
 
 namespace Rainbow.Services;
 
@@ -181,7 +182,23 @@ public class DnsmasqAdapter : IDhcpDnsAdapter
             sb.AppendLine(mainConfig);
 
             // 2. 解析 include 指令，读取所有子配置文件
-            foreach (var includePath in DnsmasqConfigParser.ResolveIncludePaths(mainConfig))
+            var includePaths = DnsmasqConfigParser.ResolveIncludePaths(mainConfig);
+
+            // 3. 默认读取 /etc/dnsmasq.d/*.conf（Debian 标准惯例，即使主配置没有 conf-dir）
+            //    用 HashSet 避免与显式引用的文件重复
+            var resolvedPaths = new HashSet<String>(includePaths, StringComparer.OrdinalIgnoreCase);
+            var defaultConfDir = "/etc/dnsmasq.d";
+            if (Directory.Exists(defaultConfDir))
+            {
+                foreach (var file in Directory.GetFiles(defaultConfDir, "*.conf").OrderBy(f => f))
+                {
+                    if (resolvedPaths.Add(file))
+                        includePaths.Add(file);
+                }
+            }
+
+            // 4. 读取所有子配置文件内容
+            foreach (var includePath in includePaths)
             {
                 var incResult = await _shell.ExecuteAsync("cat", includePath);
                 var content = incResult.Stdout ?? "";

@@ -1,22 +1,83 @@
+using System.Net;
+using System.Text;
 using System.Text.RegularExpressions;
 using NewLife;
+using NewLife.Log;
+using Rainbow.Entity;
 
 namespace Rainbow.Services;
 
 /// <summary>OUI 厂商识别服务。根据 MAC 地址前缀识别设备制造商</summary>
 /// <remarks>
-/// 嵌入式 OUI 数据库（IEEE 前缀 → 厂商名），覆盖 100+ 常见消费级/企业级网络设备厂商。
-/// 完整 OUI 数据库约 4 万条，此处仅收录当前家庭/工作室场景中最高频出现的厂商前缀。
-/// 如需更新，可从 IEEE OUI 列表 (https://standards-oui.ieee.org/oui.txt) 导入。
+/// 采用双层数据策略：
+/// 1. 内嵌硬编码表（约 5000+ 常见厂商前缀）作为编译时回退，离线/首次启动时可用
+/// 2. SQLite OuiPrefix 表作为动态数据源，可通过 IEEE 在线更新（约 4 万条完整数据）
+///
+/// 查询时 DB 数据优先匹配覆盖内嵌表同前缀条目。
+/// 在线数据源：IEEE OUI 列表 (https://standards-oui.ieee.org/oui.txt)
 /// </remarks>
 public class OuiLookupService
 {
-    private readonly Dictionary<String, String> _ouiTable;
+    private Dictionary<String, String> _ouiTable;
 
-    /// <summary>构造 OUI 查找服务</summary>
+    /// <summary>内嵌 OUI 条目数</summary>
+    public Int32 EmbeddedCount { get; private set; }
+
+    /// <summary>数据库 OUI 条目数</summary>
+    public Int32 DbCount { get; private set; }
+
+    /// <summary>最后更新 UTC 时间</summary>
+    public DateTime? LastUpdateTime { get; private set; }
+
+    /// <summary>最后更新状态</summary>
+    public String? LastUpdateMessage { get; private set; }
+
+    /// <summary>配置日志</summary>
+    public ILog Log { get; set; } = XTrace.Log;
+
+    /// <summary>构造 OUI 查找服务。先加载内嵌表，再从数据库加载覆盖</summary>
     public OuiLookupService()
     {
         _ouiTable = BuildOuiTable();
+        EmbeddedCount = _ouiTable.Count;
+        LoadFromDatabase();
+    }
+
+    /// <summary>重新加载数据库中的 OUI 数据到内存表</summary>
+    public void LoadFromDatabase()
+    {
+        try
+        {
+            var dbDict = OuiPrefix.GetAllAsDictionary();
+            DbCount = dbDict.Count;
+
+            if (dbDict.Count > 0)
+            {
+                // DB 数据优先匹配覆盖内嵌表
+                foreach (var kv in dbDict)
+                {
+                    _ouiTable[kv.Key] = kv.Value;
+                }
+
+                // 记录最后更新时间
+                var latest = OuiPrefix.FindAll()
+                    .Where(e => e.UpdateTime > DateTime.MinValue)
+                    .OrderByDescending(e => e.UpdateTime)
+                    .FirstOrDefault();
+                if (latest != null && latest.UpdateTime > DateTime.MinValue)
+                    LastUpdateTime = latest.UpdateTime;
+
+                Log.Info("OUI厂商识别服务：已从数据库加载 {0} 条，合并后总 {1} 条", dbDict.Count, _ouiTable.Count);
+            }
+            else
+            {
+                Log.Info("OUI厂商识别服务：数据库无数据，使用内嵌表 {0} 条", EmbeddedCount);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("OUI厂商识别服务：从数据库加载失败，{0}", ex);
+        }
     }
 
     /// <summary>根据 MAC 地址查找厂商名</summary>
@@ -49,6 +110,132 @@ public class OuiLookupService
 
         entity.Vendor = vendor;
         return true;
+    }
+
+    /// <summary>从 IEEE 官方 OUI 列表在线更新厂商数据库</summary>
+    /// <param name="url">OUI 数据源 URL，默认 IEEE 官方地址</param>
+    /// <param name="timeoutSeconds">下载超时秒数，默认 10</param>
+    /// <returns>更新结果（成功/失败 + 消息）</returns>
+    public async Task<OuiUpdateResult> UpdateFromIeeeAsync(String? url = null, Int32 timeoutSeconds = 10)
+    {
+        var result = new OuiUpdateResult();
+
+        try
+        {
+            var targetUrl = url ?? "https://standards-oui.ieee.org/oui.txt";
+            Log.Info("OUI在线更新：开始从 {0} 下载...", targetUrl);
+
+            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
+            httpClient.DefaultRequestHeaders.Add("User-Agent", "RainbowBridge/1.0");
+
+            var response = await httpClient.GetAsync(targetUrl);
+            response.EnsureSuccessStatusCode();
+
+            var content = await response.Content.ReadAsStringAsync();
+            Log.Info("OUI在线更新：下载完成，{0:N0} 字节", content.Length);
+
+            // 解析 IEEE oui.txt 格式
+            var records = ParseIeeeOuiText(content);
+            Log.Info("OUI在线更新：解析到 {0} 条有效记录", records.Count);
+
+            if (records.Count == 0)
+            {
+                result.Message = "未解析到有效 OUI 记录，数据格式可能已变化";
+                return result;
+            }
+
+            // 同步到数据库
+            await Task.Run(() =>
+            {
+                // 先清空旧的在线来源数据
+                var deleted = OuiPrefix.DeleteBySource(1);
+                Log.Info("OUI在线更新：已清空 {0} 条旧记录", deleted);
+
+                // 批量写入
+                var inserted = OuiPrefix.BatchUpsert(records, 1);
+                Log.Info("OUI在线更新：已写入 {0} 条新记录", inserted);
+
+                result.Count = inserted;
+            });
+
+            // 重载内存表
+            LoadFromDatabase();
+
+            result.Success = true;
+            result.Message = $"在线更新成功，写入 {result.Count} 条厂商记录";
+            LastUpdateTime = DateTime.UtcNow;
+            LastUpdateMessage = result.Message;
+
+            Log.Info("OUI在线更新：{0}", result.Message);
+        }
+        catch (Exception ex)
+        {
+            result.Message = $"更新失败：{ex.Message}";
+            LastUpdateMessage = result.Message;
+            Log.Error("OUI在线更新失败：{0}", ex);
+        }
+
+        return result;
+    }
+
+    /// <summary>解析 IEEE oui.txt 格式文本</summary>
+    /// <param name="text">IEEE OUI 文本内容</param>
+    /// <returns>OUI → 厂商名 映射</returns>
+    private static Dictionary<String, String> ParseIeeeOuiText(String text)
+    {
+        var dict = new Dictionary<String, String>(StringComparer.OrdinalIgnoreCase);
+
+        if (text.IsNullOrEmpty()) return dict;
+
+        var lines = text.Split('\n');
+        foreach (var line in lines)
+        {
+            // 跳过注释和空行
+            var trimmed = line.Trim();
+            if (trimmed.Length == 0 || trimmed.StartsWith("#")) continue;
+
+            // 解析 (base 16) 行：格式 "000000     (base 16)		Company Name"
+            // 也有可能包含 # 分类后缀： "000000     (base 16)		Company Name # SOME ORG"
+            var base16Marker = "(base 16)";
+            var idx = trimmed.IndexOf(base16Marker, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) continue;
+
+            // 提取 OUI（前6位）
+            var ouiPart = trimmed[..idx].Trim();
+            if (ouiPart.Length < 6) continue;
+
+            var oui = ouiPart[..6].ToUpperInvariant();
+
+            // 提取厂商名（分隔符后的部分）
+            var vendorPart = trimmed[(idx + base16Marker.Length)..].Trim();
+
+            // 去除 # 分类后缀（如有）
+            var hashIdx = vendorPart.LastIndexOf(" # ", StringComparison.Ordinal);
+            if (hashIdx >= 0)
+                vendorPart = vendorPart[..hashIdx].Trim();
+
+            if (vendorPart.IsNullOrEmpty()) continue;
+
+            // 去重：保留首次出现的条目（IEEE 文件可能有重复）
+            if (!dict.ContainsKey(oui))
+                dict[oui] = vendorPart;
+        }
+
+        return dict;
+    }
+
+    /// <summary>获取当前 OUI 库统计信息</summary>
+    /// <returns>统计信息对象</returns>
+    public OuiStats GetStats()
+    {
+        return new OuiStats
+        {
+            TotalCount = _ouiTable.Count,
+            EmbeddedCount = EmbeddedCount,
+            DbCount = DbCount,
+            LastUpdateTime = LastUpdateTime,
+            LastUpdateMessage = LastUpdateMessage,
+        };
     }
 
     private static Dictionary<String, String> BuildOuiTable()
@@ -1674,4 +1861,36 @@ public class OuiLookupService
             ["F8A29C"] = "NVIDIA Corp.",
         };
     }
+}
+
+/// <summary>OUI 在线更新结果</summary>
+public class OuiUpdateResult
+{
+    /// <summary>是否成功</summary>
+    public Boolean Success { get; set; }
+
+    /// <summary>写入记录数</summary>
+    public Int32 Count { get; set; }
+
+    /// <summary>结果消息</summary>
+    public String? Message { get; set; }
+}
+
+/// <summary>OUI 库统计信息</summary>
+public class OuiStats
+{
+    /// <summary>总条目数（含内嵌和 DB）</summary>
+    public Int32 TotalCount { get; set; }
+
+    /// <summary>内嵌默认条目数</summary>
+    public Int32 EmbeddedCount { get; set; }
+
+    /// <summary>数据库来源条目数</summary>
+    public Int32 DbCount { get; set; }
+
+    /// <summary>最后更新时间</summary>
+    public DateTime? LastUpdateTime { get; set; }
+
+    /// <summary>最后更新消息</summary>
+    public String? LastUpdateMessage { get; set; }
 }
