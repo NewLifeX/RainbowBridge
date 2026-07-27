@@ -28,20 +28,22 @@ public class NetworkController : ControllerBase
     }
 
     /// <summary>获取网络概览（所有网口 + DHCP + DNS + 路由 + 流量一站式视图）</summary>
+    /// <param name="scope">显示范围。auto=智能过滤，all=全部，physical=仅物理</param>
     /// <returns>网络概览数据</returns>
     [HttpGet("overview")]
-    public async Task<ActionResult<NetworkOverview>> GetOverview()
+    public async Task<ActionResult<NetworkOverview>> GetOverview([FromQuery] String scope = "auto")
     {
-        var overview = await _overview.GetOverviewAsync();
+        var overview = await _overview.GetOverviewAsync(scope);
         return Ok(overview);
     }
 
     /// <summary>获取网口列表（含角色分类 WAN/LAN、状态、IP、网关、DNS、DHCP、流量）</summary>
+    /// <param name="scope">显示范围。auto=智能过滤，all=全部，physical=仅物理</param>
     /// <returns>网口详细信息列表</returns>
     [HttpGet("interfaces")]
-    public async Task<ActionResult> GetInterfaces()
+    public async Task<ActionResult> GetInterfaces([FromQuery] String scope = "auto")
     {
-        var overview = await _overview.GetOverviewAsync();
+        var overview = await _overview.GetOverviewAsync(scope);
         return Ok(overview.Interfaces);
     }
 
@@ -55,11 +57,29 @@ public class NetworkController : ControllerBase
     }
 
     /// <summary>获取各网口实时流量速率</summary>
+    /// <param name="scope">显示范围。auto=智能过滤，all=全部，physical=仅物理</param>
     /// <returns>网口流量数据</returns>
     [HttpGet("traffic")]
-    public async Task<ActionResult> GetTraffic()
+    public async Task<ActionResult> GetTraffic([FromQuery] String scope = "auto")
     {
         var stats = await _monitor.GetNetworkStatsAsync();
+
+        // auto 模式过滤掉非物理、无 IP、无流量的虚拟接口
+        if (scope != "all")
+        {
+            // 获取物理网口列表作为过滤依据
+            var interfaces = await _interfaceManager.GetInterfacesAsync();
+            var nameSet = new System.Collections.Generic.HashSet<String>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (var iface in interfaces)
+            {
+                var include = iface.IsPhysical ||
+                    iface.IPv4Addresses.Count > 0 ||
+                    (iface.RxBytes > 0 || iface.TxBytes > 0);
+                if (include) nameSet.Add(iface.Name);
+            }
+            stats = stats.Where(s => nameSet.Contains(s.InterfaceName)).ToList();
+        }
+
         return Ok(stats.Where(s => s.InterfaceName != "lo"));
     }
 

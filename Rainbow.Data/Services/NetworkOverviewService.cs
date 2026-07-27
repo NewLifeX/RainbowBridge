@@ -100,7 +100,8 @@ public class NetworkOverviewService
     }
 
     /// <summary>获取网络概览（所有网口详情 + 路由表 + DNS）</summary>
-    public async Task<NetworkOverview> GetOverviewAsync()
+    /// <param name="scope">显示范围。auto=智能过滤（物理+有IP的虚拟），all=全部，physical=仅物理</param>
+    public async Task<NetworkOverview> GetOverviewAsync(String scope = "auto")
     {
         var overview = new NetworkOverview
         {
@@ -182,6 +183,9 @@ public class NetworkOverviewService
 
             overview.Interfaces.Add(detail);
         }
+
+        // 根据 scope 过滤接口列表
+        overview.Interfaces = FilterInterfaces(overview.Interfaces, scope);
 
         // Linux：DHCP 检测 + DNS 解析器
         if (OperatingSystem.IsLinux())
@@ -310,6 +314,24 @@ public class NetworkOverviewService
             }
             catch { }
         }
+    }
+
+    /// <summary>根据 scope 过滤接口列表</summary>
+    /// <param name="interfaces">接口列表</param>
+    /// <param name="scope">显示范围。auto=智能过滤（物理+有IP的虚拟），all=全部，physical=仅物理</param>
+    /// <returns>过滤后的接口列表</returns>
+    private static List<InterfaceDetail> FilterInterfaces(List<InterfaceDetail> interfaces, String scope)
+    {
+        if (scope.IsNullOrEmpty() || scope == "all") return interfaces;
+
+        return scope switch
+        {
+            "physical" => interfaces.Where(i => i.IsPhysical).ToList(),
+            _ => interfaces.Where(i => i.IsPhysical ||
+                                       i.IPv4Addresses.Count > 0 ||
+                                       (i.RxSpeed > 0 || i.TxSpeed > 0) ||
+                                       i.Role == InterfaceRole.Wan).ToList(),
+        };
     }
 
     /// <summary>判断两个 IP 是否在同一子网（/24 简化判断）</summary>

@@ -28,10 +28,12 @@ export function Dashboard() {
   const [wanList, setWanList] = useState<WanInterface[]>([]);
   const [onlineDevices, setOnlineDevices] = useState<Device[]>([]);
   const [blockStats, setBlockStats] = useState<DnsBlockCategory[]>([]);
+  const [showAllTraffic, setShowAllTraffic] = useState(false);
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
   const resizeHandler = useRef<(() => void) | null>(null);
   const trafficHistory = useRef<Map<string, Array<[number, number]>>>(new Map()); // name -> [ts, txSpeed]
+  const trafficScopeRef = useRef('auto'); // 跨闭包共享当前 scope
 
   // 数据轮询（仅挂载时启动一次）
   useEffect(() => {
@@ -56,7 +58,7 @@ export function Dashboard() {
     // 流量图表: 获取各接口流量
     const fetchTraffic = async () => {
       try {
-        const data = await getTraffic();
+        const data = await getTraffic(trafficScopeRef.current);
         if (data.length > 0) updateChart(data);
       } catch { /* 静默 */ }
     };
@@ -73,6 +75,11 @@ export function Dashboard() {
       chartInstance.current?.dispose();
     };
   }, []);
+
+  // 切换显示全部/自动过滤
+  useEffect(() => {
+    trafficScopeRef.current = showAllTraffic ? 'all' : 'auto';
+  }, [showAllTraffic]);
 
   function updateChart(data: TrafficItem[]) {
     let chart = chartInstance.current;
@@ -232,10 +239,21 @@ export function Dashboard() {
 
       {/* 实时流量图 */}
       <div className="glass-panel p-4 mb-6">
-        <h2 className="text-lg font-semibold mb-3 flex items-center gap-2 text-[var(--color-text-primary)]">
-          <Icon name="timeline" size="base" className="text-[var(--color-brand-500)]" />
-          实时流量
-        </h2>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-semibold flex items-center gap-2 text-[var(--color-text-primary)]">
+            <Icon name="timeline" size="base" className="text-[var(--color-brand-500)]" />
+            实时流量
+          </h2>
+          <button
+            onClick={() => setShowAllTraffic(v => !v)}
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${showAllTraffic
+              ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
+              : 'bg-[var(--color-surface-1)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)]'
+            }`}
+          >
+            {showAllTraffic ? '智能过滤' : '显示全部'}
+          </button>
+        </div>
         <div ref={chartRef} style={{ height: 280 }} />
         <div className="flex gap-4 mt-2 text-sm text-[var(--color-text-secondary)]">
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[var(--color-info)]" /> 下载 {fmtSpeed(stats.rxSpeed)}</span>

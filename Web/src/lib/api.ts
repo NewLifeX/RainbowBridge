@@ -102,7 +102,7 @@ async function del<T = void>(path: string): Promise<T> { return request<T>(path,
 // ── 系统 ──
 export function getSystemStats() { return get<SystemStats>('/system/stats'); }
 export function getSystemInfo() { return get<SystemInfo>('/system/info'); }
-export function getTraffic() { return get<TrafficItem[]>('/system/traffic'); }
+export function getTraffic(scope = 'auto') { return get<TrafficItem[]>(`/system/traffic?scope=${scope}`); }
 
 // ── 设备 ──
 export function getDevices(pageIndex = 1, pageSize = 20, sort?: string, desc?: boolean, groupId?: number, online?: boolean, search?: string) {
@@ -262,10 +262,10 @@ export function checkUpgrade() { return post<UpgradeCheckResult>('/upgrade/check
 export function installUpgrade() { return post<UpgradeInstallResult>('/upgrade/install') }
 
 // ── 网络概览（Windows/Linux 通用） ──
-export function getNetworkOverview() { return get<NetworkOverview>('/network/overview'); }
-export function getNetworkInterfaces() { return get<InterfaceDetail[]>('/network/interfaces'); }
+export function getNetworkOverview(scope = 'auto') { return get<NetworkOverview>(`/network/overview?scope=${scope}`); }
+export function getNetworkInterfaces(scope = 'auto') { return get<InterfaceDetail[]>(`/network/interfaces?scope=${scope}`); }
 export function getNetworkRoutes() { return get<RouteInfo[]>('/network/routes'); }
-export function getNetworkTraffic() { return get<NetworkStats[]>('/network/traffic'); }
+export function getNetworkTraffic(scope = 'auto') { return get<NetworkStats[]>(`/network/traffic?scope=${scope}`); }
 
 export interface NetworkStats {
   interfaceName: string

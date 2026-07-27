@@ -45,6 +45,9 @@ public class WindowsNetworkStatProvider : INetworkStatProvider
             // 仅采集 Up 状态的接口
             if (ni.OperationalStatus != OperationalStatus.Up) continue;
 
+            // 跳过虚拟/过滤驱动（与 WindowsNetworkInterfaceManager.IsPhysicalInterface 保持一致的排除规则）
+            if (IsFilterDriver(ni)) continue;
+
             try
             {
                 var stats = ni.GetIPv4Statistics();
@@ -119,6 +122,31 @@ public class WindowsNetworkStatProvider : INetworkStatProvider
         }
 
         return result;
+    }
+
+    /// <summary>判断是否为虚拟/过滤驱动，排除后不与网口概览的统计重复</summary>
+    /// <param name="ni">网络接口</param>
+    /// <returns>true 表示是过滤驱动，应跳过</returns>
+    private static Boolean IsFilterDriver(NetworkInterface ni)
+    {
+        var desc = (ni.Description ?? "").ToLower();
+
+        // 与 WindowsNetworkInterfaceManager.IsPhysicalInterface 保持一致的排除规则
+        if (desc.Contains("virtual") || desc.Contains("pseudo")) return true;
+        if (desc.Contains("hyper-v") || desc.Contains("vmware") || desc.Contains("virtualbox")) return true;
+        if (desc.Contains("docker") || desc.Contains("vpn")) return true;
+        if (desc.Contains("tap") || desc.Contains("tun")) return true;
+        if (desc.Contains("wfp") || desc.Contains("native mac") || desc.Contains("lightweight")) return true;
+        if (desc.Contains("npcap") || desc.Contains("npf") || desc.Contains("winpcap")) return true;
+        if (desc.Contains("huorong") || desc.Contains("sysdiag") || desc.Contains("hrfwdrv")) return true;
+        if (desc.Contains("qos packet")) return true;
+        if (desc.Contains("wan miniport")) return true;
+        if (desc.Contains("ndis") && (desc.Contains("filter") || desc.Contains("lightweight"))) return true;
+        if (desc.Contains("filter driver") || desc.Contains("lightweight filter")) return true;
+        if (desc.Contains("vethernet") || desc.Contains("pktmon")) return true;
+        if (desc.Contains("bluetooth") || desc.Contains("kernel debug")) return true;
+
+        return false;
     }
 
     /// <summary>获取当前系统总连接数。通过 netstat -an 解析 ESTABLISHED 状态</summary>

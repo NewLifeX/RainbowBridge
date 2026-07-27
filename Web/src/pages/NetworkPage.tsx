@@ -1,18 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getNetworkOverview, type NetworkOverview, type InterfaceDetail } from '@/lib/api'
 import { Badge } from '@/components/atoms'
 import { Icon, DataCard, EmptyState } from '@/components/common'
 import { AppSkeleton } from '@/components/common/AppSkeleton'
 
+type ScopeMode = 'auto' | 'physical' | 'all'
+type RoleFilter = number | null // null=全部
+
 export function NetworkPage() {
   const [overview, setOverview] = useState<NetworkOverview | null>(null)
   const [error, setError] = useState(false)
+  const [scope, setScope] = useState<ScopeMode>('auto')
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>(null)
+  const [statusFilter, setStatusFilter] = useState<string | null>(null)
+  const [searchText, setSearchText] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  useEffect(() => {
-    getNetworkOverview()
+  const loadOverview = (s: ScopeMode) => {
+    setLoading(true)
+    getNetworkOverview(s)
       .then(setOverview)
       .catch(() => setError(true))
-  }, [])
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    loadOverview(scope)
+  }, [scope])
 
   if (error) {
     return <EmptyState preset="error" title="加载失败" description="网络概览接口不可用" />
@@ -20,8 +34,56 @@ export function NetworkPage() {
 
   if (!overview) return <AppSkeleton />
 
-  // 按角色排序：WAN → LAN → Unknown
-  const sorted = [...overview.interfaces].sort((a, b) => a.role - b.role)
+  // 前端过滤（基于当前加载的数据做二次筛选）
+  const filtered = useMemo(() => {
+    let list = overview.interfaces
+
+    // 角色过滤
+    if (roleFilter != null) {
+      list = list.filter(i => i.role === roleFilter)
+    }
+    // 状态过滤
+    if (statusFilter) {
+      list = list.filter(i => i.status === statusFilter)
+    }
+    // 搜索过滤（名称/IP/MAC）
+    if (searchText.trim()) {
+      const q = searchText.trim().toLowerCase()
+      list = list.filter(i =>
+        i.name.toLowerCase().includes(q) ||
+        (i.displayName && i.displayName.toLowerCase().includes(q)) ||
+        i.iPv4Addresses.some(ip => ip.includes(q)) ||
+        i.mac.toLowerCase().includes(q)
+      )
+    }
+    // 按角色排序：WAN → LAN → Unknown
+    return list.sort((a, b) => a.role - b.role)
+  }, [overview, roleFilter, statusFilter, searchText])
+
+  // 筛选按钮样式
+  const scopeBtn = (mode: ScopeMode, label: string) => (
+    <button
+      onClick={() => setScope(mode)}
+      className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${scope === mode
+        ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
+        : 'bg-[var(--color-surface-1)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)]'
+      }`}
+    >
+      {label}
+    </button>
+  )
+
+  const filterBtn = (label: string, active: boolean, onClick: () => void) => (
+    <button
+      onClick={onClick}
+      className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${active
+        ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
+        : 'bg-[var(--color-surface-1)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)]'
+      }`}
+    >
+      {label}
+    </button>
+  )
 
   return (
     <div className="animate-fade-in">
@@ -33,18 +95,74 @@ export function NetworkPage() {
         <div>
           <h1 className="text-xl font-bold text-[var(--color-text-primary)]">网口概览</h1>
           <p className="text-sm text-[var(--color-text-tertiary)]">
-            {overview.hostName} ｜ 接口数：{overview.interfaces.length}
+            {overview.hostName} ｜ 接口数：{filtered.length}/{overview.interfaces.length}
             {overview.dnsResolvers.length > 0 && ` ｜ DNS：${overview.dnsResolvers.join(', ')}`}
           </p>
         </div>
       </div>
 
+      {/* ── 筛选栏 ── */}
+      <div className="flex flex-wrap items-center gap-2 mt-4 mb-2">
+        {/* 范围切换 */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--color-surface-1)]">
+          {scopeBtn('auto', '智能')}
+          {scopeBtn('physical', '仅物理')}
+          {scopeBtn('all', '全部')}
+        </div>
+
+        <div className="w-px h-6 bg-[var(--color-border-subtle)]" />
+
+        {/* 角色过滤 */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--color-surface-1)]">
+          {filterBtn('全部', roleFilter === null, () => setRoleFilter(null))}
+          {filterBtn('WAN', roleFilter === 1, () => setRoleFilter(1))}
+          {filterBtn('LAN', roleFilter === 2, () => setRoleFilter(2))}
+          {filterBtn('未知', roleFilter === 0, () => setRoleFilter(0))}
+        </div>
+
+        <div className="w-px h-6 bg-[var(--color-border-subtle)]" />
+
+        {/* 状态过滤 */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--color-surface-1)]">
+          {filterBtn('全部', statusFilter === null, () => setStatusFilter(null))}
+          {filterBtn('Up', statusFilter === 'Up', () => setStatusFilter('Up'))}
+          {filterBtn('Down', statusFilter === 'Down', () => setStatusFilter('Down'))}
+        </div>
+
+        <div className="w-px h-6 bg-[var(--color-border-subtle)]" />
+
+        {/* 搜索框 */}
+        <div className="relative flex-1 min-w-[160px] max-w-[280px]">
+          <Icon name="search" size="sm" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
+          <input
+            type="text"
+            placeholder="搜索名称/IP/MAC..."
+            value={searchText}
+            onChange={e => setSearchText(e.target.value)}
+            className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg bg-[var(--color-surface-1)] border border-[var(--color-border-subtle)] text-[var(--color-text-primary)] placeholder-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand-500)] transition-colors"
+          />
+          {searchText && (
+            <button
+              onClick={() => setSearchText('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        {loading && <span className="text-xs text-[var(--color-text-tertiary)] ml-1">加载中…</span>}
+      </div>
+
       {/* 网口卡片列表 - 自适应列数 */}
-      <div className="grid gap-4 mt-6" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 420px), 1fr))' }}>
-        {sorted.map((iface) => (
+      <div className="grid gap-4 mt-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 420px), 1fr))' }}>
+        {filtered.map((iface) => (
           <InterfaceCard key={iface.name} iface={iface} />
         ))}
       </div>
+      {filtered.length === 0 && (
+        <EmptyState preset="empty" title="无匹配接口" description="尝试调整筛选条件" />
+      )}
 
       {/* 路由表 */}
       {overview.routes.length > 0 && (

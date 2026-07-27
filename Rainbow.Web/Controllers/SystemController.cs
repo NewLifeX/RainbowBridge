@@ -13,13 +13,15 @@ public class SystemController : ControllerBase
     private readonly MonitorCollector _monitor;
     private readonly IOSAdapter _adapter;
     private readonly ShellExecutor _shell;
+    private readonly INetworkInterfaceManager _interfaceManager;
 
     /// <summary>实例化</summary>
-    public SystemController(MonitorCollector monitor, IOSAdapter adapter, ShellExecutor shell)
+    public SystemController(MonitorCollector monitor, IOSAdapter adapter, ShellExecutor shell, INetworkInterfaceManager interfaceManager)
     {
         _monitor = monitor;
         _adapter = adapter;
         _shell = shell ?? throw new ArgumentNullException(nameof(shell));
+        _interfaceManager = interfaceManager;
     }
 
     /// <summary>获取系统实时统计（CPU/内存/磁盘/连接数/流量速率）</summary>
@@ -57,11 +59,27 @@ public class SystemController : ControllerBase
     }
 
     /// <summary>获取各网口实时流量速率</summary>
+    /// <param name="scope">显示范围。auto=智能过滤，all=全部，physical=仅物理</param>
     /// <returns>各网口 Rx/Tx 速率和累计流量</returns>
     [HttpGet("traffic")]
-    public async Task<IActionResult> GetTraffic()
+    public async Task<IActionResult> GetTraffic([FromQuery] String scope = "auto")
     {
         var netStats = await _monitor.GetNetworkStatsAsync();
+
+        // auto 模式过滤掉非物理、无 IP、无流量的虚拟接口
+        if (scope != "all")
+        {
+            var interfaces = await _interfaceManager.GetInterfacesAsync();
+            var nameSet = new System.Collections.Generic.HashSet<String>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (var iface in interfaces)
+            {
+                var include = iface.IsPhysical ||
+                    iface.IPv4Addresses.Count > 0 ||
+                    (iface.RxBytes > 0 || iface.TxBytes > 0);
+                if (include) nameSet.Add(iface.Name);
+            }
+            netStats = netStats.Where(n => nameSet.Contains(n.InterfaceName)).ToList();
+        }
 
         // 加载 WAN 接口的显示名称映射（如 enp1s0 → 外网）
         var displayNames = Rainbow.Entity.WanInterface.FindAll()

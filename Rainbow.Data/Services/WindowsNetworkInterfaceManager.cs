@@ -147,6 +147,49 @@ public class WindowsNetworkInterfaceManager : INetworkInterfaceManager
         if (name.Contains("tap") || desc.Contains("tap")) return false;
         if (name.Contains("tun") || desc.Contains("tun")) return false;
 
+        // ── Windows 特有虚拟/过滤驱动 ──
+        // WFP（Windows Filtering Platform）NAT 层
+        if (desc.Contains("wfp") || desc.Contains("native mac") || desc.Contains("lightweight")) return false;
+        // Npcap/WinPcap 抓包驱动
+        if (name.Contains("npcap") || desc.Contains("npcap")) return false;
+        if (desc.Contains("npf") || desc.Contains("winpcap")) return false;
+        // 火绒安全软件 NDIS 过滤驱动
+        if (desc.Contains("huorong") || desc.Contains("sysdiag") || desc.Contains("hrfwdrv")) return false;
+        // QoS Packet Scheduler
+        if (desc.Contains("qos packet")) return false;
+        // WAN 迷你端口（IP/IPv6/PPPOE/PPTP/L2TP 等）
+        if (desc.Contains("wan miniport")) return false;
+        // NDIS 过滤驱动（特征：名字含 ndis 或 description 含 filter driver/lightweight filter）
+        if (desc.Contains("ndis") && (desc.Contains("filter") || desc.Contains("lightweight"))) return false;
+        // 通用过滤驱动特征词
+        if (desc.Contains("filter driver") || desc.Contains("lightweight filter")) return false;
+        // vEthernet（Hyper-V 虚拟交换机）
+        if (name.Contains("vethernet") || desc.Contains("vethernet")) return false;
+        // Windows Packet Monitor
+        if (desc.Contains("pktmon")) return false;
+        // 蓝牙网络
+        if (desc.Contains("bluetooth")) return false;
+        // Microsoft Kernel Debug Network Adapter
+        if (desc.Contains("kernel debug")) return false;
+
         return true;
+    }
+
+    /// <summary>判断网口是否应在概览中显示。智能过滤虚拟网口，保留有 IP 的虚拟网口（如 VPN/TUN）</summary>
+    /// <param name="info">网口信息</param>
+    /// <returns>true 表示应显示</returns>
+    private static Boolean ShouldIncludeInterface(NetworkInterfaceInfo info)
+    {
+        // 物理网口 → 保留
+        if (info.IsPhysical) return true;
+
+        // 虚拟网口但有 IPv4 地址 → 保留（可能是 VPN、WireGuard、TUN 等有实际用途的虚拟接口）
+        if (info.IPv4Addresses.Count > 0) return true;
+
+        // 虚拟网口 Up 且有流量 → 保留
+        if (info.Status == "Up" && (info.RxBytes > 0 || info.TxBytes > 0)) return true;
+
+        // 其余虚拟网口（Down、无 IP、无流量）→ 过滤
+        return false;
     }
 }
