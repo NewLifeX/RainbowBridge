@@ -160,11 +160,11 @@ public class DeviceHistoryTracker
         CheckOfflineByTimeout();
     }
 
-    /// <summary>基于 LastSeen 超时判定离线。查找 DeviceOnline 中超过阈值未更新的记录，标记离线并清理</summary>
+    /// <summary>基于 LastSeen 超时判定离线。优先以 conntrack 数据包增量作为在线信号</summary>
     /// <remarks>
-    /// 每轮定时检查调用。与 CheckAndRecord 互补——后者依赖 IP 从 DeviceOnline 结果中消失，
-    /// 但由于 DeviceOnline 记录不会自动删除，该路径长期无效。本方法通过 LastSeen 时间戳做超时判定，
-    /// 是离线的核心检测手段。
+    /// 纯靠 ARP LastSeen 判定在线会导致生产环境大量误离线（ARP 条目 30-60s 过期，
+    /// 但设备仍通过路由器转发流量）。本方法优先以 conntrack 流量作为在线信号——
+    /// 若 conntrack 中仍有该 IP 的数据包增量，则视为在线，仅刷新 LastSeen；无流量时才判离线。
     /// </remarks>
     public void CheckOfflineByTimeout()
     {
@@ -177,12 +177,44 @@ public class DeviceHistoryTracker
             var staleList = DeviceOnline.FindAll(DeviceOnline._.IsOnline == true & DeviceOnline._.LastSeen < cutoff);
             if (staleList == null || staleList.Count == 0) return;
 
-            XTrace.WriteLine("DeviceHistoryTracker.CheckOfflineByTimeout: 发现 {0} 个超時设备待标记离线", staleList.Count);
+            XTrace.WriteLine("DeviceHistoryTracker.CheckOfflineByTimeout: 发现 {0} 个超時设备待处理", staleList.Count);
+
+            // 采集当前 conntrack 累计流量（优先用作在线信号，仅 Linux 有效）
+            Dictionary<String, (Int64 rxBytes, Int64 txBytes)>? conntrackTraffic = null;
+            try { conntrackTraffic = StatCollector.CollectDeviceTrafficFromConntrack(); }
+            catch (Exception ex) { XTrace.WriteLine("DeviceHistoryTracker 采集 conntrack 失败: {0}", ex); }
+
+            var keptOnline = 0;
 
             foreach (var online in staleList)
             {
                 try
                 {
+                    // ── 优先以 conntrack 数据包增量作为在线信号 ──
+                    if (conntrackTraffic != null && !online.IP.IsNullOrEmpty())
+                    {
+                        if (conntrackTraffic.TryGetValue(online.IP, out var cur))
+                        {
+                            // 与 DeviceOnline 中已存储的累计值对比：有增量说明设备仍在收发数据
+                            if (cur.rxBytes > online.RxBytes || cur.txBytes > online.TxBytes)
+                            {
+                                // 设备仍在活跃通信 → 刷新 LastSeen，保持在线
+                                var rxDelta = cur.rxBytes - online.RxBytes;
+                                var txDelta = cur.txBytes - online.TxBytes;
+                                online.LastSeen = now;
+                                online.RxBytes = cur.rxBytes;
+                                online.TxBytes = cur.txBytes;
+                                online.Save();
+                                keptOnline++;
+                                XTrace.WriteLine("  ◇ {0} ({1}) → 有数据包流量（rx+{2:N0}, tx+{3:N0}），保持在线",
+                                    online.Mac, online.IP, rxDelta, txDelta);
+                                continue; // 跳过离线处理
+                            }
+                        }
+                        // IP 不在 conntrack 中 → 确实无流量，继续离线处理
+                    }
+
+                    // ── 无流量增量 → 确认离线 ──
                     // 计算本次在线时长（FirstSeen → LastSeen）
                     var duration = online.FirstSeen.Year > 2000
                         ? (Int32)(online.LastSeen - online.FirstSeen).TotalSeconds
@@ -228,7 +260,7 @@ public class DeviceHistoryTracker
                         }
                     }
 
-                    // 删除过期 DeviceOnline 记录（用户选择：超时后删除）
+                    // 删除过期 DeviceOnline 记录
                     online.Delete();
 
                     XTrace.WriteLine("  ✓ {0} ({1}) → 离线，在线时长 {2} 秒", online.Mac, online.IP, duration);
@@ -238,6 +270,9 @@ public class DeviceHistoryTracker
                     XTrace.WriteLine("DeviceHistoryTracker.CheckOfflineByTimeout 处理 {0} 异常: {1}", online.Mac, ex);
                 }
             }
+
+            if (keptOnline > 0)
+                XTrace.WriteLine("DeviceHistoryTracker.CheckOfflineByTimeout: {0} 个因有数据包流量保持在线", keptOnline);
         }
         catch (Exception ex)
         {
