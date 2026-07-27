@@ -124,8 +124,9 @@ export function Dashboard() {
 
     // 同时追踪 rx（下载）和 tx（上传）两个方向
     for (const item of data) {
+      const rawKey = item.rawName || item.name;
       for (const dir of ['rx', 'tx'] as const) {
-        const key = `${dir}_${item.name}`;
+        const key = `${dir}_${rawKey}`;
         if (!history.has(key)) history.set(key, []);
         const arr = history.get(key)!;
         const speed = dir === 'rx' ? item.rxSpeed : item.txSpeed;
@@ -142,8 +143,9 @@ export function Dashboard() {
 
     const series: echarts.SeriesOption[] = [];
     for (const item of data) {
+      const rawKey = item.rawName || item.name;
       // 下载曲线 (rx)
-      const rxKey = `rx_${item.name}`;
+      const rxKey = `rx_${rawKey}`;
       series.push({
         name: `${item.name} ↓`,
         type: 'line',
@@ -155,7 +157,7 @@ export function Dashboard() {
         data: history.get(rxKey) ?? [],
       });
       // 上传曲线 (tx)
-      const txKey = `tx_${item.name}`;
+      const txKey = `tx_${rawKey}`;
       series.push({
         name: `${item.name} ↑`,
         type: 'line',

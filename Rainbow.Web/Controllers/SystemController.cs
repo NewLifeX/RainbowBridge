@@ -62,11 +62,18 @@ public class SystemController : ControllerBase
     public async Task<IActionResult> GetTraffic()
     {
         var netStats = await _monitor.GetNetworkStatsAsync();
+
+        // 加载 WAN 接口的显示名称映射（如 enp1s0 → 外网）
+        var displayNames = Rainbow.Entity.WanInterface.FindAll()
+            .Where(w => !w.DisplayName.IsNullOrEmpty())
+            .ToDictionary(w => w.Name, w => w.DisplayName!, StringComparer.OrdinalIgnoreCase);
+
         var result = netStats
             .Where(n => n.InterfaceName != "lo")
             .Select(n => new
             {
-                name = n.InterfaceName,
+                name = displayNames.TryGetValue(n.InterfaceName, out var dn) ? dn : n.InterfaceName,
+                rawName = n.InterfaceName,
                 rxSpeed = n.RxSpeed,
                 txSpeed = n.TxSpeed,
                 rxBytes = n.RxBytes,
