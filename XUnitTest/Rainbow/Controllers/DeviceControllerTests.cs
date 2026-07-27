@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using NewLife.Log;
+using NewLife.Web;
 using Rainbow.Web;
 using Rainbow.Entity;
 using Rainbow.Services;
@@ -34,7 +35,7 @@ public class DeviceControllerTests
     public void GetDevices_ReturnsList()
     {
         var controller = CreateController();
-        var result = controller.GetDevices() as JsonResult;
+        var result = controller.GetDevices(new Pager()) as JsonResult;
 
         Assert.NotNull(result);
         var resp = result.Value as ApiResponse;
@@ -148,7 +149,7 @@ public class DeviceControllerTests
     public async Task RefreshDevices_ReturnsDeviceList()
     {
         var controller = CreateController();
-        var result = await controller.RefreshDevices() as JsonResult;
+        var result = await controller.RefreshDevices(new Pager()) as JsonResult;
 
         Assert.NotNull(result);
         var resp = result.Value as ApiResponse;

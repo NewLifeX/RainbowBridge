@@ -33,35 +33,29 @@ public class DeviceController : ControllerBase
     }
 
     /// <summary>获取设备分页列表（合并 DeviceOnline 实时快照）。所有筛选/排序/分页均在服务端执行。遵循 Cube WebAPI 统一响应格式</summary>
-    /// <param name="pageIndex">页码，从 1 开始</param>
-    /// <param name="pageSize">每页大小，默认 20，最大 200</param>
-    /// <param name="sort">排序字段</param>
-    /// <param name="desc">是否降序</param>
+    /// <param name="pager">分页与排序参数（pageIndex/pageSize/sort/desc 自动绑定）</param>
     /// <param name="groupId">分组筛选，0=未分组，null=全部</param>
     /// <param name="online">在线状态筛选</param>
     /// <param name="search">模糊搜索（MAC/IP/主机名/别名）</param>
     /// <returns>统一格式的 API 响应 { code, data, page, stat }</returns>
     [HttpGet]
     public ActionResult GetDevices(
-        [FromQuery] Int32 pageIndex = 1,
-        [FromQuery] Int32 pageSize = 20,
-        [FromQuery] String sort = null,
-        [FromQuery] Boolean desc = false,
+        [FromQuery] Pager pager,
         [FromQuery] Int32? groupId = null,
         [FromQuery] Boolean? online = null,
         [FromQuery] String search = null)
     {
-        if (pageIndex < 1) pageIndex = 1;
-        if (pageSize < 1) pageSize = 20;
-        if (pageSize > 200) pageSize = 200;
+        if (pager.PageIndex < 1) pager.PageIndex = 1;
+        if (pager.PageSize < 1) pager.PageSize = 20;
+        if (pager.PageSize > 200) pager.PageSize = 200;
+        pager.RetrieveTotalCount = true;
 
         // 构建筛选条件
         var exp = BuildDeviceFilter(groupId, online, search);
 
         // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
-        if (sort.EqualIgnoreCase("IP"))
-            sort = "IP2Int,IP";
-        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = sort, Desc = desc, RetrieveTotalCount = true };
+        if (pager.Sort.EqualIgnoreCase("IP"))
+            pager.Sort = "IP2Int,IP";
         var list = Device.FindAll(exp, pager);
 
         // 懒填充厂商信息
@@ -291,10 +285,7 @@ public class DeviceController : ControllerBase
     }
 
     /// <summary>触发全量终端刷新（ARP 表采集 + 本机信息注册），返回设备分页列表（合并 DeviceOnline）</summary>
-    /// <param name="pageIndex">页码，从 1 开始</param>
-    /// <param name="pageSize">每页大小，默认 20，最大 200</param>
-    /// <param name="sort">排序字段</param>
-    /// <param name="desc">是否降序</param>
+    /// <param name="pager">分页与排序参数（pageIndex/pageSize/sort/desc 自动绑定）</param>
     /// <param name="groupId">分组筛选，0=未分组，null=全部</param>
     /// <param name="online">在线状态筛选</param>
     /// <param name="search">模糊搜索（MAC/IP/主机名/别名）</param>
@@ -306,17 +297,15 @@ public class DeviceController : ControllerBase
     /// <returns>统一格式的 API 响应 { code, data, page, stat }</returns>
     [HttpPost("refresh")]
     public async Task<ActionResult> RefreshDevices(
-        [FromQuery] Int32 pageIndex = 1,
-        [FromQuery] Int32 pageSize = 20,
-        [FromQuery] String sort = null,
-        [FromQuery] Boolean desc = false,
+        [FromQuery] Pager pager,
         [FromQuery] Int32? groupId = null,
         [FromQuery] Boolean? online = null,
         [FromQuery] String search = null)
     {
-        if (pageIndex < 1) pageIndex = 1;
-        if (pageSize < 1) pageSize = 20;
-        if (pageSize > 200) pageSize = 200;
+        if (pager.PageIndex < 1) pager.PageIndex = 1;
+        if (pager.PageSize < 1) pager.PageSize = 20;
+        if (pager.PageSize > 200) pager.PageSize = 200;
+        pager.RetrieveTotalCount = true;
 
         // 先触发 ARP 采集写入 DeviceOnline
         await _refreshService.RefreshArpAsync();
@@ -343,12 +332,10 @@ public class DeviceController : ControllerBase
         // 构建筛选条件
         var exp = BuildDeviceFilter(groupId, online, search);
 
-        IList<Device> list;
         // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
-        if (sort.EqualIgnoreCase("IP"))
-            sort = "IP2Int,IP";
-        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = sort, Desc = desc, RetrieveTotalCount = true };
-        list = Device.FindAll(exp, pager);
+        if (pager.Sort.EqualIgnoreCase("IP"))
+            pager.Sort = "IP2Int,IP";
+        var list = Device.FindAll(exp, pager);
 
         // 懒填充厂商信息
         foreach (var device in list)
