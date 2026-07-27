@@ -60,7 +60,7 @@ export function StatsPage() {
 
   useEffect(() => {
     Promise.all([getSystemInfo(), getDnsBlockStats(), getMemberCompare(30)])
-      .then(([i, b, m]) => { setInfo(i); setBlockStats(b); setMemberCompare(m) })
+      .then(([i, b, m]) => { setInfo(i); setBlockStats(b.data); setMemberCompare(m) })
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [])

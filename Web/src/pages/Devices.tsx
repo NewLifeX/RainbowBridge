@@ -61,6 +61,11 @@ export function Devices() {
   // 服务器端排序状态
   const [sort, setSort] = useState<SortState>({ key: '', dir: null })
 
+  // 服务器端分页
+  const [page, setPage] = useState(1)
+  const [totalCount, setTotalCount] = useState(0)
+  const pageSize = 20
+
   const handleGroupSelect = useCallback((groupId: number | null) => {
     setSelectedGroupId(groupId)
   }, [])
@@ -70,14 +75,26 @@ export function Devices() {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
   )
 
-  /** 从 API 加载设备和分组数据 */
-  const fetchData = useCallback(async () => {
+  // 保存排序与分页引用于异步回调，不触发 useCallback 重建
+  const pageRef = useRef(page)
+  pageRef.current = page
+  const sortRef = useRef(sort)
+  sortRef.current = sort
+
+  /** 从 API 加载设备和分组数据（服务器端分页） */
+  const fetchData = useCallback(async (pg?: number) => {
+    const p = pg ?? pageRef.current
+    const s = sortRef.current
     try {
-      const [devs, grps] = await Promise.all([getDevices(sort.key || undefined, sort.dir === 'desc'), getDeviceGroups()])
-      setDevices(devs)
-      setGroups(grps)
+      const [resp, grps] = await Promise.all([
+        getDevices(p, pageSize, s.key || undefined, s.dir === 'desc'),
+        getDeviceGroups(),
+      ])
+      setDevices(resp.data)
+      setTotalCount(resp.page?.totalCount ?? 0)
+      setGroups(grps.data)
     } catch { /* 静默 */ }
-  }, [sort])
+  }, [])
 
   /**
    * 全量刷新：触发 ARP 采集 + 本机注册，等待 ~1000ms 获取最新数据。
@@ -89,20 +106,26 @@ export function Devices() {
 
     // 先加载已有数据（快速展示）
     try {
-      const [devs, grps] = await Promise.all([getDevices(), getDeviceGroups()])
-      setDevices(devs)
-      setGroups(grps)
+      const [resp, grps] = await Promise.all([
+        getDevices(1, pageSize, sortRef.current.key || undefined, sortRef.current.dir === 'desc'),
+        getDeviceGroups(),
+      ])
+      setDevices(resp.data)
+      setTotalCount(resp.page?.totalCount ?? 0)
+      setGroups(grps.data)
     } catch { /* 静默 */ }
+    setPage(1)
 
     // 触发后台 ARP 采集 + 本机注册，最多等 1200ms
     setRefreshing(true)
     try {
       const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200))
-      const refreshed = await Promise.race([refreshDevices(), timeout])
+      const refreshed = await Promise.race([refreshDevices(1, pageSize, sortRef.current.key || undefined, sortRef.current.dir === 'desc'), timeout])
 
       if (refreshed) {
         // 刷新在超时前完成 → 直接展示最新数据
-        setDevices(refreshed)
+        setDevices(refreshed.data)
+        setTotalCount(refreshed.page?.totalCount ?? 0)
       }
       // 超时：已有数据已在前面设置，后台继续刷新
     } catch { /* 静默 */ }
@@ -135,6 +158,12 @@ export function Devices() {
     } catch { /* 静默 */ }
   }, [])
 
+  /** 处理分页变化 */
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(newPage)
+    fetchData(newPage)
+  }, [fetchData])
+
   // 轮询引用，确保定时器始终调用最新的 fetchData
   const fetchDataRef = useRef(fetchData)
   fetchDataRef.current = fetchData
@@ -143,16 +172,17 @@ export function Devices() {
     // 首次加载：触发全量刷新（ARP 采集 + 本机注册 + ~1000ms 等待）
     fetchDataWithRefresh()
     // 定时轮训：仅读取已有数据（不触发采集）
-    const t1 = setInterval(() => fetchDataRef.current(), 10000)
+    const t1 = setInterval(() => fetchDataRef.current(pageRef.current), 10000)
     const t2 = setInterval(fetchTraffic, 3000)
     fetchTraffic()
     return () => { clearInterval(t1); clearInterval(t2) }
   }, [fetchDataWithRefresh, fetchTraffic])
 
-  // 排序变化时重新拉取数据（不触发 ARP 刷新）
+  // 排序变化时重新拉取第 1 页数据（不触发 ARP 刷新）
   useEffect(() => {
-    if (sort.key) fetchData()
-  }, [sort, fetchData])
+    setPage(1)
+    if (sort.key) fetchData(1)
+  }, [sort.key, sort.dir])
 
   // 分组名称映射
   const groupNameMap = useMemo(() => {
@@ -296,7 +326,7 @@ export function Devices() {
     },
     {
       key: 'member',
-      label: '家庭成员',
+      label: '所属用户',
       sortable: true,
       render: (d) => (
         <span className="text-xs text-[var(--color-text-tertiary)]">
@@ -445,6 +475,9 @@ export function Devices() {
             emptyText="暂无设备数据（需在 Debian 环境运行）"
             sort={sort}
             onSortChange={setSort}
+            totalCount={totalCount}
+            page={page}
+            onPageChange={handlePageChange}
           />
         </main>
       </div>

@@ -16,7 +16,7 @@ export function StaticRoutePage() {
   const [form, setForm] = useState(EMPTY)
 
   const fetch = async () => {
-    try { setRoutes(await getStaticRoutes()) } catch { /* */ }
+    try { const resp = await getStaticRoutes(); setRoutes(resp.data) } catch { /* */ }
     setLoading(false)
   }
   useEffect(() => { fetch() }, [])

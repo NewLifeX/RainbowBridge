@@ -2,6 +2,27 @@ import { showToast } from '@/stores/toastStore'
 
 const BASE = '/api'
 
+// ── 统一 API 响应类型（Cube WebAPI 规范） ──
+
+/** 统一 API 响应结构 */
+export interface ApiResponse<T = unknown> {
+  code: number
+  message?: string
+  data: T
+  page?: PageInfo
+  stat?: Record<string, unknown>
+}
+
+/** 分页信息 */
+export interface PageInfo {
+  pageIndex: number
+  pageSize: number
+  totalCount: number
+  pageCount: number
+  sort?: string
+  desc: boolean
+}
+
 /** 未登录时跳转到 Cube 登录页，登录完成后跳回当前地址 */
 function redirectToLogin() {
   // sessionStorage 标记跨页面持久，防止 SSO 回跳后再次 401 导致无限循环
@@ -83,8 +104,15 @@ export function getSystemInfo() { return get<SystemInfo>('/system/info'); }
 export function getTraffic() { return get<TrafficItem[]>('/system/traffic'); }
 
 // ── 设备 ──
-export function getDevices(sort?: string, desc?: boolean) { return get<Device[]>(`/devices${sort ? `?sort=${sort}${desc ? '&desc=true' : ''}` : ''}`); }
-export function getOnlineDevices() { return get<Device[]>('/devices/online'); }
+export function getDevices(pageIndex = 1, pageSize = 20, sort?: string, desc?: boolean) {
+  const params = new URLSearchParams()
+  params.set('pageIndex', pageIndex.toString())
+  params.set('pageSize', pageSize.toString())
+  if (sort) params.set('sort', sort)
+  if (desc) params.set('desc', 'true')
+  return get<ApiResponse<Device[]>>(`/devices?${params}`)
+}
+export function getOnlineDevices() { return get<ApiResponse<Device[]>>('/devices/online'); }
 export function updateName(mac: string, name: string) { return put(`/devices/${mac}/name`, { name }); }
 export function blockDevice(mac: string) { return post(`/devices/${mac}/block`); }
 export function unblockDevice(mac: string) { return post(`/devices/${mac}/unblock`); }
@@ -94,17 +122,24 @@ export function updateDeviceDetail(id: number, detail: { memberId?: number; kind
 // ── 设备刷新 ──
 /** 获取/刷新本机 Rainbow 服务器设备信息 */
 export function getSelfDevice() { return get<Device>('/devices/self'); }
-/** 触发全量终端刷新（ARP 采集 + 本机注册），返回完整设备列表 */
-export function refreshDevices(sort?: string, desc?: boolean) { return post<Device[]>(`/devices/refresh${sort ? `?sort=${sort}${desc ? '&desc=true' : ''}` : ''}`); }
+/** 触发全量终端刷新（ARP 采集 + 本机注册），返回设备分页列表 */
+export function refreshDevices(pageIndex = 1, pageSize = 20, sort?: string, desc?: boolean) {
+  const params = new URLSearchParams()
+  params.set('pageIndex', pageIndex.toString())
+  params.set('pageSize', pageSize.toString())
+  if (sort) params.set('sort', sort)
+  if (desc) params.set('desc', 'true')
+  return post<ApiResponse<Device[]>>(`/devices/refresh?${params}`)
+}
 
 // ── 设备分组 ──
-export function getDeviceGroups() { return get<DeviceGroup[]>('/device-groups'); }
+export function getDeviceGroups() { return get<ApiResponse<DeviceGroup[]>>('/device-groups'); }
 export function addDeviceGroup(group: { name: string; parentId?: number }) { return post('/device-groups', group); }
 export function deleteDeviceGroup(id: number) { return del(`/device-groups/${id}`); }
 export function updateDeviceGroup(id: number, group: { name?: string; parentId?: number }) { return put(`/device-groups/${id}`, group); }
 
 // ── 多 WAN ──
-export function getWanInterfaces() { return get<WanInterface[]>('/wan'); }
+export function getWanInterfaces() { return get<ApiResponse<WanInterface[]>>('/wan'); }
 export function addWanInterface(data: { name: string; kind: number; ip?: string; gateway?: string; weight?: number; displayName?: string }) { return post<{ success: boolean; id: number }>('/wan', data); }
 export function updateWanInterface(id: number, data: { name?: string; kind?: number; ip?: string; gateway?: string; weight?: number; enable?: boolean; displayName?: string }) { return put<{ success: boolean }>(`/wan/${id}`, data); }
 export function deleteWanInterface(id: number) { return del<{ success: boolean }>(`/wan/${id}`); }
@@ -113,14 +148,14 @@ export function deleteWanInterface(id: number) { return del<{ success: boolean }
 export function getPppoeStatus() { return get<PppoeStatus>('/pppoe/status'); }
 export function connectPppoe() { return post('/pppoe/connect'); }
 export function disconnectPppoe() { return post('/pppoe/disconnect'); }
-export function getPppoeAccounts() { return get<PppoeAccount[]>('/pppoe/account'); }
+export function getPppoeAccounts() { return get<ApiResponse<PppoeAccount[]>>('/pppoe/account'); }
 export function addPppoeAccount(acc: { name: string; password: string; interface_: string; enable?: boolean }) { return post('/pppoe/account', { ...acc, interface: acc.interface_ }); }
 export function deletePppoeAccount(id: number) { return del(`/pppoe/account/${id}`); }
 export function scanPppoeConfig() { return post<{ success: boolean; count: number }>('/pppoe/scan'); }
 
 // ── DHCP ──
-export function getDhcpPools() { return get<DhcpPool[]>('/dhcp'); }
-export function getDhcpBindings() { return get<DhcpBinding[]>('/dhcp-bindings'); }
+export function getDhcpPools() { return get<ApiResponse<DhcpPool[]>>('/dhcp'); }
+export function getDhcpBindings() { return get<ApiResponse<DhcpBinding[]>>('/dhcp-bindings'); }
 export function scanDhcpSystem() { return post<{ success: boolean; poolsAdded: number; poolsUpdated: number; bindingsAdded: number; bindingsUpdated: number }>('/dhcp/scan'); }
 export function addDhcpBinding(binding: { mac: string; ip: string; hostName?: string }) { return post('/dhcp-bindings', binding); }
 export function bulkImportDhcpBindings(bindings: Array<{ mac: string; ip: string; hostName?: string }>) { return post<{ success: boolean; added: number; skipped: number; total: number }>('/dhcp-bindings/bulk', bindings); }
@@ -129,13 +164,15 @@ export function deleteDhcpBinding(id: number) { return del(`/dhcp-bindings/${id}
 export function applyDhcpConfig(poolIds?: number[], bindingIds?: number[]) { return post<{ success: boolean }>('/dhcp/apply', { poolIds, bindingIds }); }
 
 // ── DNS ──
-export function getDnsRules() { return get<DnsRule[]>('/dns/rules'); }
+export function getDnsRules() { return get<ApiResponse<DnsRule[]>>('/dns/rules'); }
 export function addDnsRule(rule: { domain: string; ip: string; kind?: number }) { return post('/dns/rules', rule); }
 export function updateDnsRule(id: number, rule: { domain?: string; ip?: string; kind?: number }) { return put(`/dns/rules/${id}`, rule); }
 export function deleteDnsRule(id: number) { return del(`/dns/rules/${id}`); }
 export function applyDnsRules(ids?: number[]) { return post<{ success: boolean }>('/dns/apply', { ids }); }
-export function getDnsBlacklist() { return get<DnsBlacklistItem[]>('/dns/blacklist'); }
-export function getDnsBlockStats() { return get<DnsBlockCategory[]>('/dns/blacklist/categories'); }
+export function getDnsBlacklist(pageIndex = 1, pageSize = 20) {
+  return get<ApiResponse<DnsBlacklistItem[]>>(`/dns/blacklist?pageIndex=${pageIndex}&pageSize=${pageSize}`);
+}
+export function getDnsBlockStats() { return get<ApiResponse<DnsBlockCategory[]>>('/dns/blacklist/categories'); }
 export function getDnsBlockDetailedStats(top?: number) { return get<DnsBlockDetailedStats>(`/dns/blacklist/stats${top ? `?top=${top}` : ''}`); }
 export function addDnsBlacklist(item: { domain: string; category?: string }) { return post('/dns/blacklist', item); }
 export function deleteDnsBlacklist(id: number) { return del(`/dns/blacklist/${id}`); }
@@ -143,11 +180,11 @@ export function deleteDnsBlacklist(id: number) { return del(`/dns/blacklist/${id
 // ── DNS 儿童模式 ──
 export function getChildrenMode() { return get<{ enabled: boolean; whitelistRuleCount: number }>('/dns/children-mode'); }
 export function toggleChildrenMode(enable: boolean) { return post<{ success: boolean; enabled: boolean }>('/dns/children-mode', { enable }); }
-export function getDnsWhitelist() { return get<DnsRule[]>('/dns/whitelist'); }
+export function getDnsWhitelist() { return get<ApiResponse<DnsRule[]>>('/dns/whitelist'); }
 export function addDnsWhitelist(rule: { domain: string; ip: string }) { return post('/dns/whitelist', rule); }
 
 // ── 防火墙 ──
-export function getFirewallRules() { return get<FirewallRule[]>('/firewall/rules'); }
+export function getFirewallRules() { return get<ApiResponse<FirewallRule[]>>('/firewall/rules'); }
 export function addFirewallRule(rule: FirewallRule) { return post('/firewall/rules', rule); }
 export function deleteFirewallRule(id: number) { return del(`/firewall/rules/${id}`); }
 export function saveFirewallRules() { return post('/firewall/save'); }
@@ -266,7 +303,7 @@ export interface RouteInfo {
 export interface Member { id: number; name: string; displayName: string; mobile: string; role: string; monthlyQuota: number; enable: boolean; deviceCount?: number }
 export interface MemberCompareItem { memberId: number; name: string; displayName: string; role: string; totalRxBytes: number; totalTxBytes: number; totalOnlineSeconds: number; totalBlockedCount: number; maxDeviceCount: number; deviceCount: number; monthlyQuota: number; }
 
-export function getMembers() { return get<Member[]>('/members') }
+export function getMembers() { return get<ApiResponse<Member[]>>('/members') }
 export function getMemberCompare(days?: number) { return get<MemberCompareItem[]>(`/members/compare${days ? `?days=${days}` : ''}`) }
 export function addMember(m: { name: string; displayName?: string; mobile?: string; role?: string }) { return post<Member>('/members', m) }
 export function updateMember(id: number, m: { name?: string; displayName?: string; mobile?: string; role?: string; monthlyQuota?: number }) { return put<Member>(`/members/${id}`, m) }
@@ -287,12 +324,12 @@ export interface NetworkLog {
   stderr?: string
 }
 
-export function getLogs(action?: string, page = 1, pageSize = 50) {
+export function getLogs(action?: string, pageIndex = 1, pageSize = 50) {
   const params = new URLSearchParams()
   if (action) params.set('action', action)
-  params.set('page', page.toString())
+  params.set('pageIndex', pageIndex.toString())
   params.set('pageSize', pageSize.toString())
-  return get<NetworkLog[]>(`/logs?${params}`)
+  return get<ApiResponse<NetworkLog[]>>(`/logs?${params}`)
 }
 
 export function exportLogs(format: 'csv' | 'json' = 'csv', action?: string, days = 7) {
@@ -329,13 +366,13 @@ export function toggleIPv6(enable: boolean) { return post('/ipv6/toggle', { enab
 
 // ── VLAN ──
 export interface VlanInfo { id: number; vlanId: number; parentInterface: string; ip: string; netmask: string; enable: boolean; }
-export function getVlans() { return get<VlanInfo[]>('/vlan') }
+export function getVlans() { return get<ApiResponse<VlanInfo[]>>('/vlan') }
 export function addVlan(v: { vlanId: number; parentInterface: string; ip: string; netmask: string }) { return post('/vlan', v) }
 export function deleteVlan(id: number) { return del(`/vlan/${id}`) }
 
 // ── 静态路由 ──
 export interface StaticRoute { id: number; network: string; gateway: string; interface: string; metric: number; enable: boolean; }
-export function getStaticRoutes() { return get<StaticRoute[]>('/routes') }
+export function getStaticRoutes() { return get<ApiResponse<StaticRoute[]>>('/routes') }
 export function addStaticRoute(r: { network: string; gateway: string; interface: string; metric: number }) { return post('/routes', r) }
 export function deleteStaticRoute(id: number) { return del(`/routes/${id}`) }
 
@@ -353,7 +390,7 @@ export function exportOvnConfig() { window.open(`${BASE}/openvpn/export`, '_blan
 
 // ── QoS ──
 export interface QosRule { id: number; name: string; interface: string; direction: string; srcIP: string; dstIP: string; protocol: string; srcPort: number; dstPort: number; bandwidthUp: number; bandwidthDown: number; ceilUp: number; ceilDown: number; queueType: string; priority: number; enable: boolean; remark: string; }
-export function getQosRules() { return get<QosRule[]>('/qos/rules') }
+export function getQosRules() { return get<ApiResponse<QosRule[]>>('/qos/rules') }
 export function addQosRule(r: Partial<QosRule>) { return post('/qos/rules', r) }
 export function updateQosRule(id: number, r: Partial<QosRule>) { return put(`/qos/rules/${id}`, r) }
 export function deleteQosRule(id: number) { return del(`/qos/rules/${id}`) }
@@ -377,11 +414,10 @@ export interface NetworkConnection {
   destDeviceName?: string
 }
 
-export interface ConnectionQueryResult {
+/** 连接列表查询响应（已包装在 ApiResponse 中） */
+export interface ConnectionQueryData {
   data: NetworkConnection[]
-  total: number
-  page: number
-  size: number
+  page: PageInfo
 }
 
 export function getConnections(params: {
@@ -390,23 +426,23 @@ export function getConnections(params: {
   protocol?: string
   status?: string
   deviceId?: number
-  page?: number
-  size?: number
+  pageIndex?: number
+  pageSize?: number
   sort?: string
   desc?: boolean
-}): Promise<ConnectionQueryResult> {
+}): Promise<ApiResponse<NetworkConnection[]>> {
   const sp = new URLSearchParams()
   if (params.sourceIp) sp.set('sourceIp', params.sourceIp)
   if (params.destIp) sp.set('destIp', params.destIp)
   if (params.protocol) sp.set('protocol', params.protocol)
   if (params.status) sp.set('status', params.status)
   if (params.deviceId) sp.set('deviceId', params.deviceId.toString())
-  if (params.page) sp.set('page', params.page.toString())
-  if (params.size) sp.set('size', params.size.toString())
+  if (params.pageIndex) sp.set('pageIndex', params.pageIndex.toString())
+  if (params.pageSize) sp.set('pageSize', params.pageSize.toString())
   if (params.sort) sp.set('sort', params.sort)
   if (params.desc) sp.set('desc', 'true')
   const qs = sp.toString()
-  return get<ConnectionQueryResult>(`/connections${qs ? `?${qs}` : ''}`)
+  return get<ApiResponse<NetworkConnection[]>>(`/connections${qs ? `?${qs}` : ''}`)
 }
 
 // ── 负载均衡 ──

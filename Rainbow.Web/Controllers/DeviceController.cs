@@ -32,18 +32,28 @@ public class DeviceController : ControllerBase
         _interfaceManager = interfaceManager;
     }
 
-    /// <summary>获取所有设备列表（合并 DeviceOnline 实时快照）</summary>
+    /// <summary>获取设备分页列表（合并 DeviceOnline 实时快照）。遵循 Cube WebAPI 统一响应格式</summary>
+    /// <param name="pageIndex">页码，从 1 开始</param>
+    /// <param name="pageSize">每页大小，默认 20，最大 200</param>
     /// <param name="sort">排序字段</param>
     /// <param name="desc">是否降序</param>
-    /// <returns>设备列表</returns>
+    /// <returns>统一格式的 API 响应 { code, data, page, stat }</returns>
     [HttpGet]
-    public ActionResult GetDevices(String sort, Boolean desc)
+    public ActionResult GetDevices(
+        [FromQuery] Int32 pageIndex = 1,
+        [FromQuery] Int32 pageSize = 20,
+        [FromQuery] String sort = null,
+        [FromQuery] Boolean desc = false)
     {
+        if (pageIndex < 1) pageIndex = 1;
+        if (pageSize < 1) pageSize = 20;
+        if (pageSize > 200) pageSize = 200;
+
         // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
         if (sort.EqualIgnoreCase("IP"))
             sort = "IP2Int,IP";
-        var page = new Pager { Sort = sort, Desc = desc };
-        var list = Device.FindAll(null, page);
+        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = sort, Desc = desc };
+        var list = Device.FindAll(null, pager);
 
         // 懒填充厂商信息
         foreach (var device in list)
@@ -52,8 +62,17 @@ public class DeviceController : ControllerBase
                 _ouiLookup.TrySetVendor(device.Mac, device);
         }
 
-        var result = MergeDeviceOnline(list);
-        return Ok(result);
+        var merged = MergeDeviceOnline(list);
+
+        // 统计信息
+        var stat = new
+        {
+            total = pager.TotalCount,
+            online = Device.FindCount(Device._.Online == true),
+            blocked = Device.FindCount(Device._.Enable == false),
+        };
+
+        return this.OkPage(merged, pager, stat);
     }
 
     /// <summary>获取指定设备详情</summary>
@@ -76,7 +95,7 @@ public class DeviceController : ControllerBase
     public ActionResult<IList<Device>> GetOnlineDevices()
     {
         var list = Device.FindAll(Device._.Online == true);
-        return Ok(list);
+        return this.OkData(list);
     }
 
     /// <summary>按所属人查询设备</summary>
@@ -87,7 +106,7 @@ public class DeviceController : ControllerBase
     {
         if (owner.IsNullOrEmpty()) return BadRequest(new { error = "owner 不能为空" });
         var list = Device.FindAll(Device._.MemberId == owner);
-        return Ok(list);
+        return this.OkData(list);
     }
 
     /// <summary>更新设备名称（别名）</summary>
@@ -210,7 +229,9 @@ public class DeviceController : ControllerBase
         return Ok(device);
     }
 
-    /// <summary>触发全量终端刷新（ARP 表采集 + 本机信息注册），返回完整设备列表（合并 DeviceOnline）</summary>
+    /// <summary>触发全量终端刷新（ARP 表采集 + 本机信息注册），返回设备分页列表（合并 DeviceOnline）</summary>
+    /// <param name="pageIndex">页码，从 1 开始</param>
+    /// <param name="pageSize">每页大小，默认 20，最大 200</param>
     /// <param name="sort">排序字段</param>
     /// <param name="desc">是否降序</param>
     /// <remarks>
@@ -218,10 +239,18 @@ public class DeviceController : ControllerBase
     /// DeviceHistoryTracker 随后自动创建/更新 Device 记录。
     /// 建议配合 ~1000ms 异步等待以改善用户体验。
     /// </remarks>
-    /// <returns>设备列表</returns>
+    /// <returns>统一格式的 API 响应 { code, data, page, stat }</returns>
     [HttpPost("refresh")]
-    public async Task<ActionResult> RefreshDevices(String sort, Boolean desc)
+    public async Task<ActionResult> RefreshDevices(
+        [FromQuery] Int32 pageIndex = 1,
+        [FromQuery] Int32 pageSize = 20,
+        [FromQuery] String sort = null,
+        [FromQuery] Boolean desc = false)
     {
+        if (pageIndex < 1) pageIndex = 1;
+        if (pageSize < 1) pageSize = 20;
+        if (pageSize > 200) pageSize = 200;
+
         // 先触发 ARP 采集写入 DeviceOnline
         await _refreshService.RefreshArpAsync();
 
@@ -248,8 +277,8 @@ public class DeviceController : ControllerBase
         // IP排序用IP2Int主排+IP字符串辅排，实现正确数字序
         if (sort.EqualIgnoreCase("IP"))
             sort = "IP2Int,IP";
-        var page = new Pager { Sort = sort, Desc = desc };
-        list = Device.FindAll(null, page);
+        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = sort, Desc = desc };
+        list = Device.FindAll(null, pager);
 
         // 懒填充厂商信息
         foreach (var device in list)
@@ -259,8 +288,17 @@ public class DeviceController : ControllerBase
         }
 
         // 加载 DeviceOnline 实时快照并合并
-        var result = MergeDeviceOnline(list);
-        return Ok(result);
+        var merged = MergeDeviceOnline(list);
+
+        // 统计信息
+        var stat = new
+        {
+            total = pager.TotalCount,
+            online = Device.FindCount(Device._.Online == true),
+            blocked = Device.FindCount(Device._.Enable == false),
+        };
+
+        return this.OkPage(merged, pager, stat);
     }
 
     /// <summary>合并 DeviceOnline 实时快照到设备列表</summary>
@@ -273,7 +311,7 @@ public class DeviceController : ControllerBase
 
         return list.Select(d =>
         {
-            DeviceOnline? o = null;
+            DeviceOnline o = null;
             onlines?.TryGetValue(d.Id, out o);
             return new
             {

@@ -31,7 +31,7 @@ export function WanPage() {
 
   const fetchData = useCallback(async () => {
     setLoading(true)
-    try { setWans(await getWanInterfaces()) } catch { /* 静默 */ }
+    try { const resp = await getWanInterfaces(); setWans(resp.data) } catch { /* 静默 */ }
     setLoading(false)
   }, [])
 

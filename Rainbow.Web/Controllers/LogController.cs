@@ -1,33 +1,34 @@
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
+using NewLife.Web;
 using Rainbow.Entity;
 using XCode;
 
 namespace Rainbow.Web.Controllers;
 
-/// <summary>网络操作日志 API</summary>
+/// <summary>网络操作日志 API。遵循 Cube WebAPI 统一响应格式</summary>
 [ApiController]
 [Route("api/logs")]
 public class LogController : ControllerBase
 {
-    /// <summary>查询操作日志。支持按操作类型、日期范围筛选，分页返回</summary>
+    /// <summary>查询操作日志。支持按操作类型、日期范围筛选，分页返回。遵循 Cube WebAPI 统一响应格式</summary>
+    /// <param name="pageIndex">页码，从 1 开始，默认 1</param>
+    /// <param name="pageSize">每页条数，默认 50，最大 200</param>
     /// <param name="action">按操作类型筛选（如 Shell/Backup）</param>
     /// <param name="startDate">起始日期（含，格式 yyyy-MM-dd，默认 7 天前）</param>
     /// <param name="endDate">结束日期（含，格式 yyyy-MM-dd，默认今天）</param>
-    /// <param name="page">页码，从 1 开始</param>
-    /// <param name="pageSize">每页条数，默认 50，最大 200</param>
-    /// <returns>日志列表（含分页元数据）</returns>
+    /// <returns>统一格式的 API 响应 { code, data, page }</returns>
     [HttpGet]
     public ActionResult GetLogs(
-        [FromQuery] String? action = null,
-        [FromQuery] String? startDate = null,
-        [FromQuery] String? endDate = null,
-        [FromQuery] Int32 page = 1,
-        [FromQuery] Int32 pageSize = 50)
+        [FromQuery] Int32 pageIndex = 1,
+        [FromQuery] Int32 pageSize = 50,
+        [FromQuery] String action = null,
+        [FromQuery] String startDate = null,
+        [FromQuery] String endDate = null)
     {
         if (pageSize > 200) pageSize = 200;
-        if (page < 1) page = 1;
+        if (pageIndex < 1) pageIndex = 1;
 
         var now = DateTime.Now.Date;
 
@@ -44,10 +45,10 @@ public class LogController : ControllerBase
             exp &= NetworkLog._.Action == action;
         exp &= NetworkLog._.CreateTime >= start & NetworkLog._.CreateTime < end;
 
-        var totalCount = NetworkLog.FindCount(exp);
-        var list = NetworkLog.FindAll(exp, NetworkLog._.CreateTime.Desc(), null, (page - 1) * pageSize, pageSize);
+        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize, Sort = "CreateTime", Desc = true };
+        var list = NetworkLog.FindAll(exp, pager);
 
-        return Ok(new { total = totalCount, page, pageSize, items = list });
+        return this.OkPage(list, pager);
     }
 
     /// <summary>导出日志为 CSV</summary>

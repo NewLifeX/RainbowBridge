@@ -24,7 +24,7 @@ export function DhcpPage() {
       ]);
       // 从数据库读取最新数据
       const [p, b] = await Promise.all([getDhcpPools(), getDhcpBindings()])
-      setPools(p); setBindings(b)
+      setPools(p.data); setBindings(b.data)
     } catch { /* 静默 */ }
     setLoading(false)
   }

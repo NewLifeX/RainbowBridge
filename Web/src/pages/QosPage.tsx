@@ -16,7 +16,7 @@ export function QosPage() {
   const [editing, setEditing] = useState<QosRule | null>(null)
   const [form, setForm] = useState(EMPTY)
 
-  const fetch = async () => { try { setRules(await getQosRules()) } catch { /* */ }; setLoading(false) }
+  const fetch = async () => { try { const resp = await getQosRules(); setRules(resp.data) } catch { /* */ }; setLoading(false) }
   useEffect(() => { fetch() }, [])
 
   const openAdd = () => { setEditing(null); setForm(EMPTY); setShowModal(true) }

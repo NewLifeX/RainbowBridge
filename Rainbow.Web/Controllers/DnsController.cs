@@ -22,7 +22,7 @@ public class DnsController : ControllerBase
 
     /// <summary>获取所有 DNS 规则</summary>
     /// <returns>规则列表</returns>
-    [HttpGet("rules")] public ActionResult<IList<DnsRule>> GetRules() => Ok(DnsRule.FindAll());
+    [HttpGet("rules")] public ActionResult<IList<DnsRule>> GetRules() => this.OkData(DnsRule.FindAll());
 
     /// <summary>新增 DNS 规则（劫持/屏蔽/白名单/上游）</summary>
     /// <param name="rule">规则信息</param>
@@ -93,7 +93,7 @@ public class DnsController : ControllerBase
     public ActionResult<IList<DnsRule>> GetWhitelist()
     {
         var list = DnsRule.FindAll(DnsRule._.RuleKind == Rainbow.Entity.Models.RuleKinds.白名单);
-        return Ok(list);
+        return this.OkData(list);
     }
 
     /// <summary>添加白名单域名（教育/学习类）</summary>

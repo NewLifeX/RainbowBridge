@@ -30,7 +30,7 @@ export function DnsPage() {
   const fetchData = async () => {
     try {
       const [r, b, s] = await Promise.all([getDnsRules(), getDnsBlacklist(), getDnsBlockStats()])
-      setRules(r); setBlacklist(b); setBlockStats(s)
+      setRules(r.data); setBlacklist(b.data); setBlockStats(s.data)
     } catch { /* 静默 */ }
     setLoading(false)
   }

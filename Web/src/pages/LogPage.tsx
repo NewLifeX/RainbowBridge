@@ -42,6 +42,7 @@ export function LogPage() {
   const [logs, setLogs] = useState<NetworkLog[]>([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
+  const [totalCount, setTotalCount] = useState(0)
   const [actionFilter, setActionFilter] = useState('')
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const pageSize = 50
@@ -49,8 +50,9 @@ export function LogPage() {
   const fetchLogs = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await getLogs(actionFilter || undefined, page, pageSize)
-      setLogs(data)
+      const resp = await getLogs(actionFilter || undefined, page, pageSize)
+      setLogs(resp.data)
+      setTotalCount(resp.page?.totalCount ?? 0)
     } catch {
       showToast('error', '加载日志失败')
     }
@@ -193,7 +195,7 @@ export function LogPage() {
           {/* 简易分页 */}
           <div className="flex items-center justify-between pt-3">
             <span className="text-xs text-[var(--color-text-tertiary)]">
-              每页 {pageSize} 条
+              共 {totalCount} 条，每页 {pageSize} 条
             </span>
             <div className="flex gap-2">
               <Button
@@ -205,12 +207,12 @@ export function LogPage() {
                 上一页
               </Button>
               <span className="text-sm text-[var(--color-text-secondary)] self-center">
-                第 {page} 页
+                第 {page} / {totalCount > 0 ? Math.ceil(totalCount / pageSize) : 1} 页
               </span>
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={logs.length < pageSize}
+                disabled={page >= Math.ceil(totalCount / pageSize)}
                 onClick={() => setPage(p => p + 1)}
               >
                 下一页

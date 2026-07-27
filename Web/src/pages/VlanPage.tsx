@@ -16,7 +16,7 @@ export function VlanPage() {
   const [form, setForm] = useState(EMPTY)
 
   const fetch = async () => {
-    try { setVlans(await getVlans()) } catch { /* */ }
+    try { const resp = await getVlans(); setVlans(resp.data) } catch { /* */ }
     setLoading(false)
   }
   useEffect(() => { fetch() }, [])

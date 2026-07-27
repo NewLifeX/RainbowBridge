@@ -17,7 +17,7 @@ public class FirewallController : ControllerBase
 
     /// <summary>获取所有防火墙规则</summary>
     /// <returns>规则列表</returns>
-    [HttpGet("rules")] public ActionResult<IList<FirewallRule>> GetRules() => Ok(FirewallRule.FindAll());
+    [HttpGet("rules")] public ActionResult<IList<FirewallRule>> GetRules() => this.OkData(FirewallRule.FindAll());
 
     /// <summary>新增防火墙规则</summary>
     /// <param name="rule">规则信息</param>
@@ -49,7 +49,7 @@ public class FirewallController : ControllerBase
     /// <summary>获取所有时间段调度配置</summary>
     /// <returns>调度列表</returns>
     [HttpGet("schedules")]
-    public ActionResult GetSchedules() => Ok(_firewall.GetSchedules().Select(kv => new { ruleId = kv.Key, startTime = kv.Value.StartTime, endTime = kv.Value.EndTime, weekDays = kv.Value.WeekDays }));
+    public ActionResult GetSchedules() => this.OkData(_firewall.GetSchedules().Select(kv => new { ruleId = kv.Key, startTime = kv.Value.StartTime, endTime = kv.Value.EndTime, weekDays = kv.Value.WeekDays }));
 
     /// <summary>扫描系统当前防火墙规则并入库。异步操作，将 iptables/nftables 当前规则解析后存入 FirewallRule 表</summary>
     /// <returns>扫描结果</returns>

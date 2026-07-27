@@ -40,7 +40,7 @@ export function FirewallPage() {
 
   const fetchData = useCallback(async () => {
     setLoading(true)
-    try { setRules(await getFirewallRules()) } catch { /* 静默 */ }
+    try { const resp = await getFirewallRules(); setRules(resp.data) } catch { /* 静默 */ }
     setLoading(false)
   }, [])
 

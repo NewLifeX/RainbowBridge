@@ -57,6 +57,12 @@ interface DataTableProps<T> {
   sort?: SortState
   /** 排序变化回调 */
   onSortChange?: (sort: SortState) => void
+  /** 服务端分页总条数。提供此值时使用服务端分页，不传则使用客户端分页 */
+  totalCount?: number
+  /** 服务端分页当前页（从 1 开始）。与 totalCount 配合使用 */
+  page?: number
+  /** 服务端分页页变化回调 */
+  onPageChange?: (page: number) => void
 }
 
 /** 通用数据表格 —— 组合模式：查询栏 → 工具栏 → 表格 → 分页器。支持批量选择 */
@@ -76,6 +82,9 @@ export function DataTable<T>({
   onSelectionChange,
   sort: externalSort,
   onSortChange,
+  totalCount,
+  page,
+  onPageChange,
 }: DataTableProps<T>) {
   // 搜索
   const [search, setSearch] = useState('')
@@ -83,8 +92,12 @@ export function DataTable<T>({
   const [internalSort, setInternalSort] = useState<SortState>({ key: '', dir: null })
   const sort = externalSort ?? internalSort
   const setSort = onSortChange ?? setInternalSort
-  // 分页
-  const [page, setPage] = useState(1)
+  // 分页 — 支持客户端与服务器端两种模式
+  const [internalPage, setInternalPage] = useState(1)
+  // 外部受控模式：提供了 totalCount 且提供了 page 时使用外部 page
+  const isServerPagination = totalCount !== undefined
+  const currentPage = isServerPagination ? (page ?? 1) : internalPage
+  const setCurrentPage = isServerPagination ? (onPageChange ?? setInternalPage) : setInternalPage
 
   // 批量选择（内部状态，受控时使用外部）
   const [internalSelected, setInternalSelected] = useState<Set<string | number>>(new Set())
@@ -139,9 +152,10 @@ export function DataTable<T>({
   }, [externalSort, filtered, sort])
 
   // 分页
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
-  const safePage = Math.min(page, totalPages)
-  const paged = sorted.slice((safePage - 1) * pageSize, safePage * pageSize)
+  const totalCount_ = totalCount ?? sorted.length
+  const totalPages = Math.max(1, Math.ceil(totalCount_ / pageSize))
+  const safePage = Math.min(currentPage, totalPages)
+  const paged = isServerPagination ? data : sorted.slice((safePage - 1) * pageSize, safePage * pageSize)
 
   // 排序点击
   const handleSort = (key: string) => {
@@ -151,7 +165,7 @@ export function DataTable<T>({
         ? { key, dir: 'desc' as const }
         : { key: '', dir: null }
     setSort(next)
-    setPage(1)
+    setCurrentPage(1)
   }
 
   const getSortIcon = (key: string): string => {
@@ -227,13 +241,13 @@ export function DataTable<T>({
             <input
               type="text"
               value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1) }}
               placeholder={searchPlaceholder}
               className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
             />
             {search && (
               <button
-                onClick={() => { setSearch(''); setPage(1) }}
+                onClick={() => { setSearch(''); setCurrentPage(1) }}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]"
               >
                 <Icon name="close" size="xs" />
@@ -302,14 +316,14 @@ export function DataTable<T>({
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm max-md:flex-col max-md:gap-2">
           <span className="text-[var(--color-text-tertiary)] max-md:text-xs">
-            共 {sorted.length} 条，第 {safePage}/{totalPages} 页
+            共 {totalCount_} 条，第 {safePage}/{totalPages} 页
           </span>
           <div className="flex items-center gap-1">
             <Button
               variant="ghost"
               size="sm"
               disabled={safePage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() => setCurrentPage(safePage - 1)}
             >
               <Icon name="chevron_left" size="sm" />
             </Button>
@@ -319,7 +333,7 @@ export function DataTable<T>({
               ) : (
                 <button
                   key={p}
-                  onClick={() => setPage(p as number)}
+                  onClick={() => setCurrentPage(p as number)}
                   className={cn(
                     'w-8 h-8 flex items-center justify-center rounded-lg text-xs font-medium transition-colors',
                     p === safePage
@@ -335,7 +349,7 @@ export function DataTable<T>({
               variant="ghost"
               size="sm"
               disabled={safePage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => setCurrentPage(safePage + 1)}
             >
               <Icon name="chevron_right" size="sm" />
             </Button>

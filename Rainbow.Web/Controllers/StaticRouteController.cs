@@ -28,7 +28,7 @@ public class StaticRouteController : ControllerBase
             if (trimmed.IsNullOrEmpty()) continue;
             routes.Add(new { raw = trimmed });
         }
-        return Ok(routes);
+        return this.OkData(routes);
     }
 
     /// <summary>添加静态路由</summary>
@@ -83,7 +83,7 @@ public class StaticRouteController : ControllerBase
                 tables.Add(new { raw = trimmed });
             }
         }
-        return Ok(tables);
+        return this.OkData(tables);
     }
 }
 

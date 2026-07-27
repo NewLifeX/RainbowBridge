@@ -20,7 +20,7 @@ export function PppoePage() {
   const fetchData = async () => {
     try {
       const [s, a] = await Promise.all([getPppoeStatus(), getPppoeAccounts()])
-      setStatus(s); setAccounts(a)
+      setStatus(s); setAccounts(a.data)
     } catch { /* 静默 */ }
     setLoading(false)
   }

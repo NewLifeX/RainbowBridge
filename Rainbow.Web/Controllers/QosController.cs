@@ -20,8 +20,8 @@ public class QosController : ControllerBase
     [HttpGet("rules")]
     public ActionResult<IList<QosRule>> GetRules()
     {
-        var list = QosRule.FindAll();
-        return Ok(list.OrderBy(r => r.Priority));
+        var list = QosRule.FindAll().OrderBy(r => r.Priority);
+        return this.OkData(list);
     }
 
     /// <summary>获取指定 QoS 规则</summary>

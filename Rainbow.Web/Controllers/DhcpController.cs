@@ -36,7 +36,7 @@ public class DhcpController : ControllerBase
             dns = p.DnsServers,
             enable = p.Enable
         });
-        return Ok(result);
+        return this.OkData(result);
     }
 
     /// <summary>获取所有地址池，可按接口筛选</summary>
@@ -47,10 +47,10 @@ public class DhcpController : ControllerBase
     {
         if (!iface.IsNullOrEmpty())
         {
-            return Ok(DhcpPool.FindAll(
+            return this.OkData(DhcpPool.FindAll(
                 DhcpPool._.Interface == iface & DhcpPool._.Enable == true));
         }
-        return Ok(DhcpPool.FindAll());
+        return this.OkData(DhcpPool.FindAll());
     }
 
     /// <summary>保存地址池（新增或更新），变更后同步至 dnsmasq</summary>

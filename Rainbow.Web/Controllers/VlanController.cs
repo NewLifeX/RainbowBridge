@@ -37,7 +37,7 @@ public class VlanController : ControllerBase
                 vlans.Add(new { name = ifName, vlanId, raw = line });
             }
         }
-        return Ok(vlans);
+        return this.OkData(vlans);
     }
 
     /// <summary>创建 VLAN 接口</summary>

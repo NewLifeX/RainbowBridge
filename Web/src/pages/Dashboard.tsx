@@ -44,9 +44,9 @@ export function Dashboard() {
           getDnsBlockStats(),
         ]);
         setStats(s);
-        setWanList(wan);
-        setOnlineDevices(devices);
-        setBlockStats(blocks);
+        setWanList(wan.data);
+        setOnlineDevices(devices.data);
+        setBlockStats(blocks.data);
       } catch { /* 后端未就绪时静默 */ }
     };
 

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Button, Badge } from '@/components/atoms'
 import { DataTable, type DataColumn, type SortState } from '@/components/common/DataTable'
 import { Icon } from '@/components/common/Icon'
-import { getConnections, type NetworkConnection, type ConnectionQueryResult } from '@/lib/api'
+import { getConnections, type NetworkConnection } from '@/lib/api'
 
 // 格式化字节数
 function fmtBytes(bytes: number): string {
@@ -68,29 +68,29 @@ export function Connections() {
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
-      const result: ConnectionQueryResult = await getConnections({
+      const resp = await getConnections({
         sourceIp: searchSourceIp || undefined,
         destIp: searchDestIp || undefined,
         protocol: searchProtocol || undefined,
         status: searchStatus || undefined,
         deviceId: filterDeviceId,
-        page,
-        size,
+        pageIndex: page,
+        pageSize: size,
         sort: sort.dir ? sort.key : undefined,
         desc: sort.dir === 'desc' || undefined,
       })
-      setData(result.data)
-      setTotal(result.total)
+      setData(resp.data)
+      setTotal(resp.page?.totalCount ?? 0)
 
       // 如果是设备筛选模式，尝试获取设备名
       if (filterDeviceId && !filterDeviceName) {
-        const first = result.data.find(
+        const first = resp.data.find(
           (c) => c.sourceDeviceId === filterDeviceId && c.sourceDeviceName
         )
         if (first?.sourceDeviceName) {
           setFilterDeviceName(first.sourceDeviceName)
         } else {
-          const dst = result.data.find(
+          const dst = resp.data.find(
             (c) => c.destDeviceId === filterDeviceId && c.destDeviceName
           )
           if (dst?.destDeviceName) setFilterDeviceName(dst.destDeviceName)

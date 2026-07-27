@@ -51,34 +51,35 @@ public class ConnectionsController : ControllerBase
 
     /// <summary>
     /// 获取当前活跃网络连接列表。实时读取 /proc/net/nf_conntrack，支持分页、排序、筛选。
+    /// 遵循 Cube WebAPI 统一响应格式。
     /// 在 Windows/macOS 等无 conntrack 的环境返回空列表。
     /// </summary>
+    /// <param name="pageIndex">页码，从 1 开始。默认 1</param>
+    /// <param name="pageSize">每页条数。默认 50，最大 200</param>
+    /// <param name="sort">排序字段。支持 sourceIP/destIP/protocol/status/rxBytes/txBytes/rxPackets/txPackets/sourcePort/destPort</param>
+    /// <param name="desc">是否降序。默认 false</param>
     /// <param name="sourceIp">筛选来源IP（模糊匹配）</param>
     /// <param name="destIp">筛选目的IP（模糊匹配）</param>
     /// <param name="protocol">筛选协议 tcp/udp/icmp</param>
     /// <param name="status">筛选状态 ESTABLISHED/TIME_WAIT 等</param>
     /// <param name="deviceId">按设备筛选（匹配来源或目的设备）</param>
-    /// <param name="page">页码，从1开始。默认1</param>
-    /// <param name="size">每页条数。默认50，最大200</param>
-    /// <param name="sort">排序字段。支持 sourceIP/destIP/protocol/status/rxBytes/txBytes/rxPackets/txPackets/sourcePort/destPort</param>
-    /// <param name="desc">是否降序。默认false</param>
-    /// <returns>分页结果 { data, total, page, size }</returns>
+    /// <returns>统一格式的 API 响应 { code, data, page }</returns>
     [HttpGet]
     public ActionResult GetConnections(
-        String? sourceIp,
-        String? destIp,
-        String? protocol,
-        String? status,
-        Int32 deviceId,
-        Int32 page = 1,
-        Int32 size = 50,
-        String? sort = null,
-        Boolean desc = false)
+        [FromQuery] Int32 pageIndex = 1,
+        [FromQuery] Int32 pageSize = 50,
+        [FromQuery] String sort = null,
+        [FromQuery] Boolean desc = false,
+        [FromQuery] String sourceIp = null,
+        [FromQuery] String destIp = null,
+        [FromQuery] String protocol = null,
+        [FromQuery] String status = null,
+        [FromQuery] Int32 deviceId = 0)
     {
         // 限制参数范围
-        if (page < 1) page = 1;
-        if (size < 1) size = 50;
-        if (size > 200) size = 200;
+        if (pageIndex < 1) pageIndex = 1;
+        if (pageSize < 1) pageSize = 50;
+        if (pageSize > 200) pageSize = 200;
 
         // 1. 读取并解析 conntrack
         var list = ParseConntrack();
@@ -131,22 +132,25 @@ public class ConnectionsController : ControllerBase
 
         // 4. 分页
         var total = list.Count;
-        var paged = list.Skip((page - 1) * size).Take(size).ToList();
+        var paged = list.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
 
-        // 5. 重新编号（从 (page-1)*size+1 开始）
-        var idx = (page - 1) * size + 1;
+        // 5. 重新编号（从 (pageIndex-1)*pageSize+1 开始）
+        var idx = (pageIndex - 1) * pageSize + 1;
         foreach (var item in paged)
         {
             item.Id = idx++;
         }
 
-        return Ok(new
+        // 6. 构建统一分页响应
+        var pageInfo = new PageInfo
         {
-            data = paged,
-            total,
-            page,
-            size
-        });
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            TotalCount = total,
+            Sort = sort,
+            Desc = desc,
+        };
+        return new JsonResult(ApiResponse.Page(paged, pageInfo));
     }
 
     /// <summary>解析 /proc/net/nf_conntrack 为连接记录列表</summary>

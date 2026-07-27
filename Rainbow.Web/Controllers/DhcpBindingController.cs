@@ -18,7 +18,7 @@ public class DhcpBindingController : ControllerBase
 
     /// <summary>获取所有静态绑定</summary>
     /// <returns>绑定列表</returns>
-    [HttpGet] public ActionResult<IList<DhcpBinding>> GetBindings() => Ok(DhcpBinding.FindAll());
+    [HttpGet] public ActionResult<IList<DhcpBinding>> GetBindings() => this.OkData(DhcpBinding.FindAll());
 
     /// <summary>新增静态绑定</summary>
     /// <param name="binding">绑定信息</param>

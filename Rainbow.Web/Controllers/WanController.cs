@@ -39,7 +39,7 @@ public class WanController : ControllerBase
             var stats = netStats.FirstOrDefault(n => n.InterfaceName == wan.Name);
             return new { wan.Id, wan.Name, displayName = wan.DisplayName, wan.Kind, ip = wan.IP, gateway = wan.Gateway, wan.Weight, wan.RouteTable, wan.IsDefault, wan.Enable, rxSpeed = stats?.RxSpeed ?? 0L, txSpeed = stats?.TxSpeed ?? 0L };
         });
-        return Ok(result);
+        return this.OkData(result);
     }
 
     /// <summary>手动扫描物理网卡并同步到数据库（自动发现新网口、更新 IP、通过路由表识别默认 WAN）</summary>
