@@ -129,7 +129,7 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
         </div>
       </div>
 
-      {/* ── Primary info: IP + MAC + 网关 ── */}
+      {/* ── Primary info: IP + MAC ── */}
       <div className="px-5 pb-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="flex items-center gap-2">
@@ -146,19 +146,12 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
               {iface.mac || '—'}
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <Icon name="signpost" size="xs" className="text-[var(--color-text-tertiary)] flex-shrink-0" />
-            <span className="text-xs text-[var(--color-text-tertiary)]">网关</span>
-            <span className="font-mono text-sm text-[var(--color-text-primary)]">
-              {iface.gateway || '—'}
-            </span>
-          </div>
         </div>
       </div>
 
-      {/* ── Secondary info: 速率 / DHCP / DNS ── */}
+      {/* ── Secondary info: 速率 / DHCP / 网关 / DNS ── */}
       <div className="px-5 pb-3">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <InfoItem icon="speed" label="速率" value={`${iface.speedMbps} Mbps`} />
           <InfoItem icon="dns" label="DHCP" value={
             iface.dhcpEnabled ? (
@@ -170,6 +163,7 @@ function InterfaceCard({ iface }: { iface: InterfaceDetail }) {
               <Badge variant="default">禁用</Badge>
             )
           } />
+          <InfoItem icon="signpost" label="网关" value={iface.gateway || '—'} mono />
           <InfoItem icon="dns" label="DNS" value={
             iface.dnsServers.length > 0
               ? <span className="font-mono">{iface.dnsServers.join(', ')}</span>
