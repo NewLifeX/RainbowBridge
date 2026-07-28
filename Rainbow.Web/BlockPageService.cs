@@ -1,5 +1,5 @@
-using System.Net;
 using System.Text;
+using NewLife.Http;
 using NewLife.Log;
 
 namespace Rainbow.Web;
@@ -15,8 +15,7 @@ namespace Rainbow.Web;
 /// </remarks>
 public class BlockPageService : IHostedService
 {
-    private HttpListener _listener;
-    private CancellationTokenSource _cts;
+    private HttpServer? _server;
 
     /// <summary>日志</summary>
     public ILog Log { get; set; } = Logger.Null;
@@ -24,23 +23,28 @@ public class BlockPageService : IHostedService
     /// <summary>启动拦截页服务</summary>
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-
         try
         {
-            _listener = new HttpListener();
-            _listener.Prefixes.Add("http://+:9080/");
-            _listener.Start();
+            _server = new HttpServer
+            {
+                Port = 9080,
+                Log = Log,
+                LogSend = false,
+                LogReceive = false,
+            };
+            // 所有路径均返回拦截提示页
+            _server.Map("/*", (IHttpContext ctx) =>
+            {
+                var host = ctx.Request?.Host ?? "未知网站";
+                ctx.Response.SetResult(BuildBlockPage(host), "text/html; charset=utf-8");
+            });
+            _server.Start();
 
-            Log.Info("拦截提示页服务已启动，监听 http://+:9080/");
-
-            // 后台处理请求
-            _ = Task.Run(() => ListenLoop(_cts.Token), _cts.Token);
+            Log.Info("拦截提示页服务已启动，监听 http://+:{0}/", 9080);
         }
         catch (Exception ex)
         {
-            // 非 Windows 平台可能需要 admin 权限注册前缀
-            Log.Warn("拦截提示页服务启动失败（可能需 root 权限注册 HttpListener 前缀）：{0}", ex.Message);
+            Log.Warn("拦截提示页服务启动失败（可能需 root 权限）：{0}", ex.Message);
         }
 
         return Task.CompletedTask;
@@ -49,58 +53,10 @@ public class BlockPageService : IHostedService
     /// <summary>停止服务</summary>
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        _cts?.Cancel();
-        _listener?.Stop();
-        _listener?.Close();
+        _server?.Stop("BlockPageService.StopAsync");
+        _server?.Dispose();
         Log.Info("拦截提示页服务已停止");
         return Task.CompletedTask;
-    }
-
-    private async Task ListenLoop(CancellationToken ct)
-    {
-        while (!ct.IsCancellationRequested && _listener?.IsListening == true)
-        {
-            try
-            {
-                var context = await _listener.GetContextAsync().WaitAsync(ct);
-                _ = Task.Run(() => HandleRequest(context), ct);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-            catch (HttpListenerException) when (ct.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                Log.Error("拦截页请求处理异常：{0}", ex.Message);
-            }
-        }
-    }
-
-    private void HandleRequest(HttpListenerContext context)
-    {
-        try
-        {
-            var request = context.Request;
-            var response = context.Response;
-
-            var host = request.Url?.Host ?? "未知网站";
-            var html = BuildBlockPage(host);
-
-            var data = Encoding.UTF8.GetBytes(html);
-            response.StatusCode = 200;
-            response.ContentType = "text/html; charset=utf-8";
-            response.ContentLength64 = data.Length;
-            response.OutputStream.Write(data, 0, data.Length);
-            response.OutputStream.Close();
-        }
-        catch (Exception ex)
-        {
-            Log.Error("拦截页响应异常：{0}", ex.Message);
-        }
     }
 
     /// <summary>构建拦截提示页 HTML</summary>
