@@ -20,11 +20,9 @@ public class DhcpBindingControllerTests
     public void GetBindings_ReturnsList()
     {
         var controller = CreateController();
-        var result = controller.GetBindings().Result as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
-        Assert.IsAssignableFrom<IList<DhcpBinding>>(result.Value);
+        var result = controller.GetBindings().Result;
+        var data = TestHelper.GetData<IList<DhcpBinding>>(result);
+        Assert.NotNull(data);
     }
 
     [Fact(DisplayName = "DhcpBinding_Add_插入成功")]

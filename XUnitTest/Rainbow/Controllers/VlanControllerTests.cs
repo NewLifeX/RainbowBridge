@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Rainbow.Services;
+using Rainbow.Web;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -17,10 +18,11 @@ public class VlanControllerTests
     public async Task GetVlans_ReturnsList()
     {
         var controller = CreateController();
-        var result = await controller.GetVlans() as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var result = await controller.GetVlans();
+        var jsonResult = Assert.IsType<JsonResult>(result);
+        var apiResponse = Assert.IsType<ApiResponse>(jsonResult.Value);
+        Assert.Equal(0, apiResponse.Code);
+        Assert.NotNull(apiResponse.Data);
     }
 
     [Fact(DisplayName = "VLAN_CreateVlan_空父接口返回BadRequest")]

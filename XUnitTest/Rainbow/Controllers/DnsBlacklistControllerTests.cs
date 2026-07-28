@@ -34,10 +34,9 @@ public class DnsBlacklistControllerTests
     public void GetCategories_ReturnsSummary()
     {
         var controller = CreateController();
-        var result = controller.GetCategories() as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var result = controller.GetCategories();
+        var jsonResult = Assert.IsType<JsonResult>(result);
+        Assert.NotNull(jsonResult.Value);
     }
 
     [Fact(DisplayName = "DnsBlacklist_Add_插入成功Source为User")]

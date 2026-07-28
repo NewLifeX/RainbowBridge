@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Rainbow.Entity;
 using Rainbow.Entity.Models;
 using Rainbow.Services;
+using Rainbow.Web;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -15,11 +16,9 @@ public class FirewallControllerTests
     public void GetRules_ReturnsList()
     {
         var controller = new FirewallController(CreateManager());
-        var result = controller.GetRules().Result as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
-        Assert.IsAssignableFrom<IList<FirewallRule>>(result.Value);
+        var result = controller.GetRules().Result;
+        var data = TestHelper.GetData<IList<FirewallRule>>(result);
+        Assert.NotNull(data);
     }
 
     [Fact(DisplayName = "Firewall_AddRule_插入成功")]
@@ -73,10 +72,9 @@ public class FirewallControllerTests
     public void GetSchedules_ReturnsList()
     {
         var controller = new FirewallController(CreateManager());
-        var result = controller.GetSchedules() as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var result = controller.GetSchedules();
+        var jsonResult = Assert.IsType<JsonResult>(result);
+        Assert.NotNull(jsonResult.Value);
     }
 
     [Fact(DisplayName = "Firewall_Scan_扫描系统规则入库")]

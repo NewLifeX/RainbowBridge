@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Rainbow.Services;
+using Rainbow.Web;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -25,8 +26,7 @@ public class NetworkControllerTests
         var result = await controller.GetOverview();
 
         Assert.NotNull(result);
-        var objResult = result.Result as OkObjectResult;
-        Assert.NotNull(objResult);
+        var objResult = Assert.IsType<OkObjectResult>(result.Result);
         Assert.Equal(200, objResult.StatusCode);
     }
 
@@ -70,13 +70,13 @@ public class NetworkControllerTests
         Assert.Equal(400, result.StatusCode);
     }
 
-    [Fact(DisplayName = "Network_GetInterface_合法名称返回信息")]
-    public async Task GetInterface_ValidName_ReturnsInterface()
+    [Fact(DisplayName = "Network_GetInterface_桩环境返回NotFound")]
+    public async Task GetInterface_ValidName_ReturnsNotFoundInStub()
     {
         var controller = CreateController();
-        var result = await controller.GetInterface("eth0") as OkObjectResult;
+        var result = await controller.GetInterface("lo");
 
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        // 桩环境不存在任何网口，预期 NotFound
+        Assert.IsType<NotFoundObjectResult>(result);
     }
 }

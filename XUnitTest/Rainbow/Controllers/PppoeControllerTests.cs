@@ -14,11 +14,9 @@ public class PppoeControllerTests
     public void GetAccounts_ReturnsList()
     {
         var controller = new PppoeController(CreateManager());
-        var result = controller.GetAccounts().Result as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
-        Assert.IsAssignableFrom<IList<PppoeAccount>>(result.Value);
+        var result = controller.GetAccounts().Result;
+        var data = TestHelper.GetData<IList<PppoeAccount>>(result);
+        Assert.NotNull(data);
     }
 
     [Fact(DisplayName = "PPPoE_SaveAccount_新增成功")]

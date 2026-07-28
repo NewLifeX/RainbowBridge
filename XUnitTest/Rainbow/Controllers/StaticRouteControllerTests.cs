@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Rainbow.Services;
+using Rainbow.Web;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -17,10 +18,11 @@ public class StaticRouteControllerTests
     public async Task GetRoutes_ReturnsList()
     {
         var controller = CreateController();
-        var result = await controller.GetRoutes() as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var result = await controller.GetRoutes();
+        var jsonResult = Assert.IsType<JsonResult>(result);
+        var apiResponse = Assert.IsType<ApiResponse>(jsonResult.Value);
+        Assert.Equal(0, apiResponse.Code);
+        Assert.NotNull(apiResponse.Data);
     }
 
     [Fact(DisplayName = "StaticRoute_AddRoute_空目标返回BadRequest")]
@@ -62,10 +64,11 @@ public class StaticRouteControllerTests
     public async Task GetTables_ReturnsList()
     {
         var controller = CreateController();
-        var result = await controller.GetTables() as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var result = await controller.GetTables();
+        var jsonResult = Assert.IsType<JsonResult>(result);
+        var apiResponse = Assert.IsType<ApiResponse>(jsonResult.Value);
+        Assert.Equal(0, apiResponse.Code);
+        Assert.NotNull(apiResponse.Data);
     }
 
     [Fact(DisplayName = "StaticRoute_DeleteRoute_合法序号执行成功")]

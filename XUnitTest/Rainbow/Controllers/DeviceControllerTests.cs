@@ -56,10 +56,11 @@ public class DeviceControllerTests
     public void GetOnlineDevices_ReturnsList()
     {
         var controller = CreateController();
-        var result = controller.GetOnlineDevices().Result as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var result = controller.GetOnlineDevices().Result;
+        var jsonResult = Assert.IsType<JsonResult>(result);
+        var apiResponse = Assert.IsType<ApiResponse>(jsonResult.Value);
+        Assert.Equal(0, apiResponse.Code);
+        Assert.NotNull(apiResponse.Data);
     }
 
     [Fact(DisplayName = "Device_GetByOwner_空参数返回BadRequest")]

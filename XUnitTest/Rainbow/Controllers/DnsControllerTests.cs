@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Rainbow.Entity;
 using Rainbow.Entity.Models;
 using Rainbow.Services;
+using Rainbow.Web;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -21,11 +22,9 @@ public class DnsControllerTests
     public void GetRules_ReturnsList()
     {
         var controller = CreateController();
-        var result = controller.GetRules().Result as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
-        Assert.IsAssignableFrom<IList<DnsRule>>(result.Value);
+        var result = controller.GetRules().Result;
+        var data = TestHelper.GetData<IList<DnsRule>>(result);
+        Assert.NotNull(data);
     }
 
     [Fact(DisplayName = "Dns_AddRule_插入成功返回id")]
@@ -87,9 +86,8 @@ public class DnsControllerTests
     public void GetWhitelist_ReturnsList()
     {
         var controller = CreateController();
-        var result = controller.GetWhitelist().Result as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var result = controller.GetWhitelist().Result;
+        var data = TestHelper.GetData<IList<DnsRule>>(result);
+        Assert.NotNull(data);
     }
 }

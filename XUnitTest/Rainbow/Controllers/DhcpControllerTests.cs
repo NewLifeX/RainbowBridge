@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Rainbow.Entity;
 using Rainbow.Services;
+using Rainbow.Web;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -20,13 +21,13 @@ public class DhcpControllerTests
     public void GetPoolList_ReturnsMappedPools()
     {
         var controller = CreateController();
-        var result = controller.GetPoolList() as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var result = controller.GetPoolList();
+        var jsonResult = Assert.IsType<JsonResult>(result);
+        var apiResponse = Assert.IsType<ApiResponse>(jsonResult.Value);
+        Assert.Equal(0, apiResponse.Code);
 
         // 验证结果是匿名类型的枚举（反射取属性名）
-        var list = result.Value as IEnumerable<Object>;
+        var list = apiResponse.Data as IEnumerable<Object>;
         Assert.NotNull(list);
         foreach (var item in list)
         {
@@ -55,11 +56,9 @@ public class DhcpControllerTests
     public void GetPools_ReturnsList()
     {
         var controller = CreateController();
-        var result = controller.GetPools().Result as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
-        Assert.IsAssignableFrom<IList<DhcpPool>>(result.Value);
+        var result = controller.GetPools().Result;
+        var data = TestHelper.GetData<IList<DhcpPool>>(result);
+        Assert.NotNull(data);
     }
 
     [Fact(DisplayName = "Dhcp_SavePool_新增成功返回success")]

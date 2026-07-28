@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Rainbow.Entity;
 using Rainbow.Entity.Models;
 using Rainbow.Services;
+using Rainbow.Web;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -19,10 +20,11 @@ public class WanControllerTests : IDisposable
     public async Task GetWanInterfaces_ReturnsList()
     {
         var controller = new WanController(CreateWanManager(), CreateMonitor());
-        var result = await controller.GetWanInterfaces() as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
+        var result = await controller.GetWanInterfaces();
+        var jsonResult = Assert.IsType<JsonResult>(result);
+        var apiResponse = Assert.IsType<ApiResponse>(jsonResult.Value);
+        Assert.Equal(0, apiResponse.Code);
+        Assert.NotNull(apiResponse.Data);
     }
 
     [Fact(DisplayName = "WAN_Add_插入成功返回id")]

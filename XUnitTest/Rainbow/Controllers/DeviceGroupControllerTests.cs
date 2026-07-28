@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Rainbow.Entity;
+using Rainbow.Web;
 using Rainbow.Web.Controllers;
 using Xunit;
 
@@ -11,11 +12,9 @@ public class DeviceGroupControllerTests
     public void GetGroups_ReturnsList()
     {
         var controller = new DeviceGroupController();
-        var result = controller.GetGroups().Result as OkObjectResult;
-
-        Assert.NotNull(result);
-        Assert.Equal(200, result.StatusCode);
-        Assert.IsAssignableFrom<IList<DeviceGroup>>(result.Value);
+        var result = controller.GetGroups().Result;
+        var data = TestHelper.GetData<IList<DeviceGroup>>(result);
+        Assert.NotNull(data);
     }
 
     [Fact(DisplayName = "DeviceGroup_Add_插入成功返回success")]
