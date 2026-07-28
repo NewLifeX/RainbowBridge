@@ -543,6 +543,23 @@ public class DeviceController : ControllerBase
         });
     }
 
+    /// <summary>从 NewLife 官方源更新 OUI 厂商数据库。下载 oui.zip 并解压解析后写入本地库</summary>
+    /// <remarks>
+    /// 数据源：https://x.newlifex.com/oui.zip
+    /// 使用 WebClientX.DownloadLink 下载（参考 NewLife.IP 的下载机制），
+    /// 解压后得到 IEEE 格式 oui.txt，解析后写入 OuiPrefix 表（Source=2）。
+    /// </remarks>
+    /// <returns>更新结果 { success, count, message }</returns>
+    [HttpPost("oui/update-newlife")]
+    public async Task<ActionResult> UpdateOuiFromNewLife()
+    {
+        var result = await _ouiLookup.UpdateFromNewLifeZipAsync();
+        if (result.Success)
+            return Ok(new { success = true, count = result.Count, message = result.Message });
+        else
+            return StatusCode(500, new { success = false, message = result.Message });
+    }
+
     #endregion
 }
 

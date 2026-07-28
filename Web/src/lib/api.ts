@@ -180,8 +180,10 @@ export function refreshDevices(pageIndex = 1, pageSize = 20, sort?: string, desc
 export function getDeviceGroupStats() { return get<DeviceGroupStats>('/devices/group-stats'); }
 
 // ── OUI 厂商库 ──
-/** 触发 OUI 厂商数据库在线更新 */
+/** 触发 OUI 厂商数据库在线更新（IEEE 源） */
 export function updateOuiDatabase() { return post<{ success: boolean; count: number; message: string }>('/devices/oui/update'); }
+/** 触发 OUI 厂商数据库在线更新（NewLife 源） */
+export function updateOuiDatabaseFromNewLife() { return post<{ success: boolean; count: number; message: string }>('/devices/oui/update-newlife'); }
 /** 获取 OUI 厂商库统计信息 */
 export function getOuiStats() { return get<{ totalCount: number; embeddedCount: number; dbCount: number; lastUpdateTime: string | null; lastUpdateMessage: string | null }>('/devices/oui/stats'); }
 
@@ -573,7 +575,7 @@ export interface DeviceStatsQuery {
   granularity?: 'auto' | 'minute' | 'hour' | 'day'
 }
 
-export function getDeviceStats(params: DeviceStatsQuery) {
+export async function getDeviceStats(params: DeviceStatsQuery) {
   const sp = new URLSearchParams()
   if (params.deviceId) sp.set('deviceId', params.deviceId.toString())
   if (params.groupId) sp.set('groupId', params.groupId.toString())
@@ -581,7 +583,8 @@ export function getDeviceStats(params: DeviceStatsQuery) {
   if (params.range) sp.set('range', params.range)
   if (params.granularity) sp.set('granularity', params.granularity)
   const qs = sp.toString()
-  return tryGet<DeviceStatSeries[]>(`/stats/devices${qs ? `?${qs}` : ''}`, [])
+  const res = await tryGet<ApiResponse<DeviceStatSeries[]>>(`/stats/devices${qs ? `?${qs}` : ''}`, undefined)
+  return res?.data ?? []
 }
 
 // ── 网卡流量统计 ──
@@ -612,13 +615,14 @@ export interface InterfaceStatsQuery {
   granularity?: 'auto' | 'minute' | 'hour' | 'day'
 }
 
-export function getInterfaceStats(params: InterfaceStatsQuery) {
+export async function getInterfaceStats(params: InterfaceStatsQuery) {
   const sp = new URLSearchParams()
   if (params.interfaceName) sp.set('interfaceName', params.interfaceName)
   if (params.range) sp.set('range', params.range)
   if (params.granularity) sp.set('granularity', params.granularity)
   const qs = sp.toString()
-  return tryGet<InterfaceStatSeries[]>(`/stats/interfaces${qs ? `?${qs}` : ''}`, [])
+  const res = await tryGet<ApiResponse<InterfaceStatSeries[]>>(`/stats/interfaces${qs ? `?${qs}` : ''}`, undefined)
+  return res?.data ?? []
 }
 
 // ── 仪表盘累计统计 ──

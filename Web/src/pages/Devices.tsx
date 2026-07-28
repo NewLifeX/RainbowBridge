@@ -28,6 +28,7 @@ import {
   blockDevice,
   unblockDevice,
   updateOuiDatabase,
+  updateOuiDatabaseFromNewLife,
   type Device,
   type DeviceGroup,
   type DeviceGroupStats,
@@ -89,6 +90,7 @@ export function Devices() {
 
   // OUI 厂商库更新状态
   const [updatingOui, setUpdatingOui] = useState(false)
+  const [updatingNewLifeOui, setUpdatingNewLifeOui] = useState(false)
 
   const handleOuiUpdate = useCallback(async () => {
     setUpdatingOui(true)
@@ -105,6 +107,23 @@ export function Devices() {
       // request() 已自动显示 toast 错误信息
     } finally {
       setUpdatingOui(false)
+    }
+  }, [])
+
+  const handleNewLifeOuiUpdate = useCallback(async () => {
+    setUpdatingNewLifeOui(true)
+    try {
+      const res = await updateOuiDatabaseFromNewLife()
+      if (res.success) {
+        showToast('success', `NewLife 厂商库更新成功，共 ${res.count} 条`)
+        fetchDataWithRefresh()
+      } else {
+        showToast('error', res.message || '更新失败')
+      }
+    } catch {
+      // request() 已自动显示 toast 错误信息
+    } finally {
+      setUpdatingNewLifeOui(false)
     }
   }, [])
 
@@ -603,7 +622,10 @@ export function Devices() {
                 </span>
               )}
               <Button variant="soft" size="sm" onClick={handleOuiUpdate} disabled={updatingOui}>
-                {updatingOui ? '更新中…' : '厂商库'}
+                {updatingOui ? '更新中…' : '厂商库(IEEE)'}
+              </Button>
+              <Button variant="soft" size="sm" onClick={handleNewLifeOuiUpdate} disabled={updatingNewLifeOui}>
+                {updatingNewLifeOui ? '更新中…' : '厂商库(NewLife)'}
               </Button>
               <Button variant="soft" size="sm" onClick={fetchDataWithRefresh}>
                 刷新

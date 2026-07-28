@@ -543,7 +543,7 @@
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="Oui" DataType="String" Master="True" Length="6" Description="OUI前缀。MAC地址前6位，大写无分隔符，如000A27" />
         <Column Name="Vendor" DataType="String" Length="100" Description="厂商名。如 Apple Inc." />
-        <Column Name="Source" DataType="Int32" DefaultValue="0" Description="数据来源。0内嵌默认/1IEEE在线更新" />
+        <Column Name="Source" DataType="Int32" DefaultValue="0" Description="数据来源。0内嵌默认/1IEEE在线更新/2NewLife在线更新" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
       </Columns>

@@ -1,8 +1,10 @@
+using System.IO.Compression;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using NewLife;
 using NewLife.Log;
+using NewLife.Web;
 using Rainbow.Entity;
 
 namespace Rainbow.Services;
@@ -296,6 +298,118 @@ public class OuiLookupService
             LastUpdateTime = LastUpdateTime,
             LastUpdateMessage = LastUpdateMessage,
         };
+    }
+
+    /// <summary>NewLife OUI 在线更新 URL</summary>
+    private const String NewLifeOuiUrl = "https://x.newlifex.com/oui.zip";
+
+    /// <summary>从 NewLife OUI zip 在线更新厂商数据库。下载 oui.zip 并解压解析后写入本地库</summary>
+    /// <param name="timeoutSeconds">下载超时秒数，默认 60</param>
+    /// <returns>更新结果（成功/失败 + 消息）</returns>
+    /// <remarks>
+    /// 参考 NewLife.IP 的下载机制，使用 WebClientX.DownloadLink 下载 oui.zip，
+    /// 解压后得到 IEEE 格式的 oui.txt，解析后写入 OuiPrefix 表（Source=2）。
+    /// </remarks>
+    public async Task<OuiUpdateResult> UpdateFromNewLifeZipAsync(Int32 timeoutSeconds = 60)
+    {
+        var result = new OuiUpdateResult();
+
+        try
+        {
+            // 1. 使用 WebClientX.DownloadLink 下载 oui.zip（参考 NewLife.IP 的下载模式）
+            Log.Info("OUI更新(NewLife)：开始从 {0} 下载...", NewLifeOuiUrl);
+
+            String? zipFile = null;
+            try
+            {
+                var client = new WebClientX
+                {
+                    Timeout = timeoutSeconds * 1000,
+                    Log = Log,
+                };
+                zipFile = client.DownloadLink(NewLifeOuiUrl, "oui.zip", Path.GetTempPath());
+            }
+            catch (Exception ex)
+            {
+                Log.Error("OUI更新(NewLife)：下载失败，{0}", ex);
+                result.Message = $"下载失败：{ex.Message}";
+                return result;
+            }
+
+            if (zipFile.IsNullOrEmpty() || !File.Exists(zipFile))
+            {
+                Log.Error("OUI更新(NewLife)：下载后文件不存在：{0}", zipFile);
+                result.Message = "下载后文件不存在";
+                return result;
+            }
+
+            Log.Info("OUI更新(NewLife)：下载完成，文件：{0}", zipFile);
+
+            // 2. 解压 zip，读取 oui.txt
+            String text;
+            try
+            {
+                using var archive = ZipFile.OpenRead(zipFile);
+                var entry = archive.GetEntry("oui.txt");
+                if (entry == null)
+                {
+                    result.Message = "ZIP 中未找到 oui.txt";
+                    Log.Error("OUI更新(NewLife)：ZIP 中未找到 oui.txt");
+                    return result;
+                }
+
+                using var reader = new StreamReader(entry.Open());
+                text = await reader.ReadToEndAsync();
+                Log.Info("OUI更新(NewLife)：解压完成，{0:N0} 字节", text.Length);
+            }
+            finally
+            {
+                // 清理临时文件
+                try { File.Delete(zipFile); } catch { }
+            }
+
+            // 3. 解析 IEEE 格式文本（与 IEEE oui.txt 格式相同）
+            var records = ParseIeeeOuiText(text);
+            Log.Info("OUI更新(NewLife)：解析到 {0} 条有效记录", records.Count);
+
+            if (records.Count == 0)
+            {
+                result.Message = "未解析到有效 OUI 记录";
+                return result;
+            }
+
+            // 4. 同步到数据库（Source=2 表示 NewLife 在线更新）
+            await Task.Run(() =>
+            {
+                // 先清空旧的 NewLife 在线来源数据
+                var deleted = OuiPrefix.DeleteBySource(2);
+                Log.Info("OUI更新(NewLife)：已清空 {0} 条旧记录", deleted);
+
+                // 批量写入
+                var inserted = OuiPrefix.BatchUpsert(records, 2);
+                Log.Info("OUI更新(NewLife)：已写入 {0} 条新记录", inserted);
+
+                result.Count = inserted;
+            });
+
+            // 5. 重载内存表
+            LoadFromDatabase();
+
+            result.Success = true;
+            result.Message = $"NewLife OUI 更新成功，写入 {result.Count} 条厂商记录";
+            LastUpdateTime = DateTime.UtcNow;
+            LastUpdateMessage = result.Message;
+
+            Log.Info("OUI更新(NewLife)：{0}", result.Message);
+        }
+        catch (Exception ex)
+        {
+            result.Message = $"更新失败：{ex.Message}";
+            LastUpdateMessage = result.Message;
+            Log.Error("OUI更新(NewLife)失败：{0}", ex);
+        }
+
+        return result;
     }
 
     private static Dictionary<String, String> BuildOuiTable()

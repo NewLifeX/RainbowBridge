@@ -48,11 +48,11 @@ public partial class OuiPrefix
     public String? Vendor { get => _Vendor; set { if (OnPropertyChanging("Vendor", value)) { _Vendor = value; OnPropertyChanged("Vendor"); } } }
 
     private Int32 _Source;
-    /// <summary>数据来源。0内嵌默认/1IEEE在线更新</summary>
+    /// <summary>数据来源。0内嵌默认/1IEEE在线更新/2NewLife在线更新</summary>
     [DisplayName("数据来源")]
-    [Description("数据来源。0内嵌默认/1IEEE在线更新")]
+    [Description("数据来源。0内嵌默认/1IEEE在线更新/2NewLife在线更新")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("Source", "数据来源。0内嵌默认/1IEEE在线更新", "", DefaultValue = "0")]
+    [BindColumn("Source", "数据来源。0内嵌默认/1IEEE在线更新/2NewLife在线更新", "", DefaultValue = "0")]
     public Int32 Source { get => _Source; set { if (OnPropertyChanging("Source", value)) { _Source = value; OnPropertyChanged("Source"); } } }
 
     private DateTime _CreateTime;
@@ -158,7 +158,7 @@ public partial class OuiPrefix
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="source">数据来源。0内嵌默认/1IEEE在线更新</param>
+    /// <param name="source">数据来源。0内嵌默认/1IEEE在线更新/2NewLife在线更新</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
@@ -189,7 +189,7 @@ public partial class OuiPrefix
         /// <summary>厂商名。如 Apple Inc.</summary>
         public static readonly Field Vendor = FindByName("Vendor");
 
-        /// <summary>数据来源。0内嵌默认/1IEEE在线更新</summary>
+        /// <summary>数据来源。0内嵌默认/1IEEE在线更新/2NewLife在线更新</summary>
         public static readonly Field Source = FindByName("Source");
 
         /// <summary>创建时间</summary>
@@ -213,7 +213,7 @@ public partial class OuiPrefix
         /// <summary>厂商名。如 Apple Inc.</summary>
         public const String Vendor = "Vendor";
 
-        /// <summary>数据来源。0内嵌默认/1IEEE在线更新</summary>
+        /// <summary>数据来源。0内嵌默认/1IEEE在线更新/2NewLife在线更新</summary>
         public const String Source = "Source";
 
         /// <summary>创建时间</summary>
