@@ -119,43 +119,54 @@ public class StatCollector
             var txFifo = parts.Length > 12 ? Int64.Parse(parts[12]) : 0;
             var txCarrier = parts.Length > 14 ? Int64.Parse(parts[14]) : 0;
 
-            // 计算差值
-            Int64 rxDelta = rxBytes;
-            Int64 txDelta = txBytes;
+            // 计算差值（首次采集仅记录基线，不写入数据）
             if (_lastNetStats.TryGetValue(ifName, out var last) && last.time > DateTime.MinValue)
             {
-                rxDelta = rxBytes - last.rx;
-                txDelta = txBytes - last.tx;
+                var rxDelta = rxBytes - last.rx;
+                var txDelta = txBytes - last.tx;
                 // 跳过异常值（重启/清零导致负数）
                 if (rxDelta < 0) rxDelta = 0;
                 if (txDelta < 0) txDelta = 0;
+
+                // 更新累计值基线
+                _lastNetStats[ifName] = (rxBytes, txBytes, now);
+
+                // 跳过无流量的接口
+                if (rxDelta == 0 && txDelta == 0 && rxErrors == 0 && rxDropped == 0 && txErrors == 0 && txDropped == 0 && txCarrier == 0)
+                    continue;
+
+                // 查找同分钟已有记录（避免因定时器提前触发导致同一分钟重复写入）
+                var stat = InterfaceStat.Find(InterfaceStat._.InterfaceName == ifName & InterfaceStat._.StatTime == statTime);
+                if (stat == null)
+                {
+                    stat = new InterfaceStat
+                    {
+                        InterfaceName = ifName,
+                        StatTime = statTime,
+                    };
+                }
+
+                stat.RxBytes = rxDelta;
+                stat.RxPackets = rxPackets;
+                stat.RxErrors = rxErrors;
+                stat.RxDropped = rxDropped;
+                stat.RxFifo = rxFifo;
+                stat.RxFrame = rxFrame;
+                stat.RxMulticast = rxMulticast;
+                stat.TxBytes = txDelta;
+                stat.TxPackets = txPackets;
+                stat.TxErrors = txErrors;
+                stat.TxDropped = txDropped;
+                stat.TxFifo = txFifo;
+                stat.TxCarrier = txCarrier;
+
+                stat.Save();
             }
-            _lastNetStats[ifName] = (rxBytes, txBytes, now);
-
-            // 跳过无流量的接口
-            if (rxDelta == 0 && txDelta == 0 && rxErrors == 0 && rxDropped == 0 && txErrors == 0 && txDropped == 0 && txCarrier == 0)
-                continue;
-
-            var stat = new InterfaceStat
+            else
             {
-                InterfaceName = ifName,
-                RxBytes = rxDelta,
-                RxPackets = rxPackets,
-                RxErrors = rxErrors,
-                RxDropped = rxDropped,
-                RxFifo = rxFifo,
-                RxFrame = rxFrame,
-                RxMulticast = rxMulticast,
-                TxBytes = txDelta,
-                TxPackets = txPackets,
-                TxErrors = txErrors,
-                TxDropped = txDropped,
-                TxFifo = txFifo,
-                TxCarrier = txCarrier,
-                StatTime = statTime,
-            };
-
-            stat.Insert();
+                // 首次采集，仅记录基线，不写入数据
+                _lastNetStats[ifName] = (rxBytes, txBytes, now);
+            }
         }
     }
 
@@ -172,40 +183,51 @@ public class StatCollector
 
             foreach (var s in stats)
             {
-                // 计算差值
-                Int64 rxDelta = s.RxBytes;
-                Int64 txDelta = s.TxBytes;
+                // 计算差值（首次采集仅记录基线，不写入数据）
                 if (_lastNetStats.TryGetValue(s.Name, out var last) && last.time > DateTime.MinValue)
                 {
-                    rxDelta = s.RxBytes - last.rx;
-                    txDelta = s.TxBytes - last.tx;
+                    var rxDelta = s.RxBytes - last.rx;
+                    var txDelta = s.TxBytes - last.tx;
                     if (rxDelta < 0) rxDelta = 0;
                     if (txDelta < 0) txDelta = 0;
+
+                    // 更新累计值基线
+                    _lastNetStats[s.Name] = (s.RxBytes, s.TxBytes, now);
+
+                    // 跳过无流量的接口
+                    if (rxDelta == 0 && txDelta == 0) continue;
+
+                    // Windows 网口名可能过长，截断到 20 字符
+                    var ifName = s.Name;
+                    if (ifName != null && ifName.Length > 20)
+                        ifName = ifName.Substring(0, 20);
+
+                    // 查找同分钟已有记录（避免重复写入）
+                    var stat = InterfaceStat.Find(InterfaceStat._.InterfaceName == ifName & InterfaceStat._.StatTime == statTime);
+                    if (stat == null)
+                    {
+                        stat = new InterfaceStat
+                        {
+                            InterfaceName = ifName,
+                            StatTime = statTime,
+                        };
+                    }
+
+                    stat.RxBytes = rxDelta;
+                    stat.RxPackets = s.RxPackets > 0 ? s.RxPackets : 0;
+                    stat.TxPackets = s.TxPackets > 0 ? s.TxPackets : 0;
+                    stat.RxErrors = s.RxErrors;
+                    stat.TxErrors = s.TxErrors;
+                    stat.RxDropped = s.RxDropped;
+                    stat.TxDropped = s.TxDropped;
+
+                    stat.Save();
                 }
-                _lastNetStats[s.Name] = (s.RxBytes, s.TxBytes, now);
-
-                // 跳过无流量的接口
-                if (rxDelta == 0 && txDelta == 0) continue;
-
-                // Windows 网口名可能过长（如 "Realtek PCIe GbE Family Controller"），截断到 20 字符
-                var ifName = s.Name;
-                if (ifName != null && ifName.Length > 20)
-                    ifName = ifName.Substring(0, 20);
-
-                var stat = new InterfaceStat
+                else
                 {
-                    InterfaceName = ifName,
-                    RxBytes = rxDelta,
-                    RxPackets = s.RxPackets > 0 ? s.RxPackets : 0,
-                    TxPackets = s.TxPackets > 0 ? s.TxPackets : 0,
-                    RxErrors = s.RxErrors,
-                    TxErrors = s.TxErrors,
-                    RxDropped = s.RxDropped,
-                    TxDropped = s.TxDropped,
-                    StatTime = statTime,
-                };
-
-                stat.Insert();
+                    // 首次采集，仅记录基线
+                    _lastNetStats[s.Name] = (s.RxBytes, s.TxBytes, now);
+                }
             }
         }
         catch (Exception ex)

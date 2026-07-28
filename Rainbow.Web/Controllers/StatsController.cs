@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
+using NewLife.Web;
 using Rainbow.Entity;
 using XCode;
 
@@ -379,6 +380,163 @@ public class StatsController : ControllerBase
             });
         }
         return result;
+    }
+
+    /// <summary>获取设备流量明细（分页列表）。支持排序、搜索、分页</summary>
+    /// <param name="deviceId">设备编号</param>
+    /// <param name="groupId">分组编号</param>
+    /// <param name="memberId">成员编号</param>
+    /// <param name="range">时间范围：today/7d/30d</param>
+    /// <param name="granularity">粒度：auto/minute/hour/day</param>
+    /// <param name="pageIndex">页码，从1开始</param>
+    /// <param name="pageSize">每页条数</param>
+    /// <param name="sort">排序字段</param>
+    /// <param name="desc">是否降序</param>
+    /// <param name="search">搜索关键字（设备名/IP）</param>
+    [HttpGet("devices/detail")]
+    public ActionResult GetDeviceStatsDetail(
+        [FromQuery] Int32? deviceId = null,
+        [FromQuery] Int32? groupId = null,
+        [FromQuery] Int32? memberId = null,
+        [FromQuery] String? range = "today",
+        [FromQuery] String? granularity = "auto",
+        [FromQuery] Int32 pageIndex = 1,
+        [FromQuery] Int32 pageSize = 20,
+        [FromQuery] String? sort = null,
+        [FromQuery] Boolean desc = false,
+        [FromQuery] String? search = null)
+    {
+        var (start, end, useGran) = ResolveTimeRange(range, granularity);
+
+        // 确定筛选的设备 ID 列表
+        var deviceIds = ResolveDeviceIds(deviceId, groupId, memberId);
+        if (deviceIds.Count == 0)
+            return this.OkPage(Array.Empty<Object>(), new Pager { PageIndex = pageIndex, PageSize = pageSize });
+
+        // 查询设备信息
+        var devices = Device.FindAll(Device._.Id.In(deviceIds));
+        var deviceNames = devices.ToDictionary(d => d.Id, d => d.Name ?? d.HostName ?? d.Mac ?? $"设备#{d.Id}");
+
+        // 按粒度查询明细
+        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize };
+        if (!sort.IsNullOrEmpty())
+        {
+            pager.Sort = sort;
+            pager.Desc = desc;
+        }
+
+        List<Object> records;
+        switch (useGran)
+        {
+            case "minute":
+                records = QueryMinuteDetail(deviceIds, deviceNames, start, end, pager, search);
+                break;
+            case "hour":
+                records = QueryHourDetail(deviceIds, deviceNames, start, end, pager, search);
+                break;
+            case "day":
+                records = QueryDayDetail(deviceIds, deviceNames, start, end, pager, search);
+                break;
+            default:
+                records = QueryHourDetail(deviceIds, deviceNames, start, end, pager, search);
+                break;
+        }
+
+        return this.OkPage(records, pager);
+    }
+
+    /// <summary>查询分钟级明细（分页）</summary>
+    private static List<Object> QueryMinuteDetail(
+        List<Int32> deviceIds,
+        Dictionary<Int32, String> deviceNames,
+        DateTime start,
+        DateTime end,
+        Pager pager,
+        String? search)
+    {
+        var exp = DeviceStat._.DeviceId.In(deviceIds) &
+                  DeviceStat._.StatTime >= start &
+                  DeviceStat._.StatTime < end;
+
+        if (!search.IsNullOrEmpty())
+            exp &= DeviceStat._.IP.Contains(search);
+
+        var list = DeviceStat.FindAll(exp, pager);
+
+        return list.Select(s => new
+        {
+            deviceId = s.DeviceId,
+            deviceName = deviceNames.GetValueOrDefault(s.DeviceId, $"设备#{s.DeviceId}"),
+            time = s.StatTime.ToString("yyyy-MM-dd HH:mm"),
+            rxBytes = s.RxBytes,
+            txBytes = s.TxBytes,
+            rxPackets = s.RxPackets,
+            txPackets = s.TxPackets,
+            connCount = s.ConnCount,
+            ip = s.IP,
+        } as Object).ToList();
+    }
+
+    /// <summary>查询小时级明细（分页）</summary>
+    private static List<Object> QueryHourDetail(
+        List<Int32> deviceIds,
+        Dictionary<Int32, String> deviceNames,
+        DateTime start,
+        DateTime end,
+        Pager pager,
+        String? search)
+    {
+        var exp = DeviceHourStat._.DeviceId.In(deviceIds) &
+                  DeviceHourStat._.StatHour >= start &
+                  DeviceHourStat._.StatHour < end;
+
+        if (!search.IsNullOrEmpty())
+            exp &= DeviceHourStat._.DeviceId.In(deviceNames.Where(x => x.Value.Contains(search)).Select(x => x.Key).ToList());
+
+        var list = DeviceHourStat.FindAll(exp, pager);
+
+        return list.Select(s => new
+        {
+            deviceId = s.DeviceId,
+            deviceName = deviceNames.GetValueOrDefault(s.DeviceId, $"设备#{s.DeviceId}"),
+            time = s.StatHour.ToString("yyyy-MM-dd HH:mm"),
+            rxBytes = s.RxBytes,
+            txBytes = s.TxBytes,
+            rxBytesMax = s.RxBytesMax,
+            txBytesMax = s.TxBytesMax,
+            connCountMax = s.ConnCountMax,
+        } as Object).ToList();
+    }
+
+    /// <summary>查询天级明细（分页）</summary>
+    private static List<Object> QueryDayDetail(
+        List<Int32> deviceIds,
+        Dictionary<Int32, String> deviceNames,
+        DateTime start,
+        DateTime end,
+        Pager pager,
+        String? search)
+    {
+        var exp = DeviceDayStat._.DeviceId.In(deviceIds) &
+                  DeviceDayStat._.StatDay >= start &
+                  DeviceDayStat._.StatDay < end;
+
+        if (!search.IsNullOrEmpty())
+            exp &= DeviceDayStat._.DeviceId.In(deviceNames.Where(x => x.Value.Contains(search)).Select(x => x.Key).ToList());
+
+        var list = DeviceDayStat.FindAll(exp, pager);
+
+        return list.Select(s => new
+        {
+            deviceId = s.DeviceId,
+            deviceName = deviceNames.GetValueOrDefault(s.DeviceId, $"设备#{s.DeviceId}"),
+            time = s.StatDay.ToString("yyyy-MM-dd"),
+            rxBytes = s.RxBytes,
+            txBytes = s.TxBytes,
+            rxBytesMax = s.RxBytesMax,
+            txBytesMax = s.TxBytesMax,
+            totalConns = s.TotalConns,
+        } as Object).ToList();
     }
 
     /// <summary>获取仪表盘累计统计数据</summary>
