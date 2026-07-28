@@ -41,6 +41,7 @@ const navItems: NavItem[] = [
       { to: '/network/vlan', label: 'VLAN' },
       { to: '/network/routes', label: '静态路由' },
       { to: '/network/qos', label: 'QoS 限速' },
+      { to: '/network/connections', label: '网络连接' },
     ],
   },
   {
@@ -51,6 +52,16 @@ const navItems: NavItem[] = [
       { to: '/firewall', label: '防火墙' },
       { to: '/firewall/family', label: '家庭管控' },
       { to: '/firewall/dns', label: 'DNS 管控' },
+    ],
+  },
+  {
+    to: '/dns',
+    label: 'DNS',
+    icon: 'dns',
+    children: [
+      { to: '/firewall/dns', label: 'DNS 管控' },
+      { to: '/dns/query-logs', label: 'DNS 查询日志' },
+      { to: '/dns/resolutions', label: 'DNS 解析表' },
     ],
   },
   {
@@ -70,9 +81,6 @@ const navItems: NavItem[] = [
     children: [
       { to: '/logs', label: '操作日志' },
       { to: '/diagnostics', label: '网络诊断' },
-      { to: '/network/connections', label: '网络连接' },
-      { to: '/dns/query-logs', label: 'DNS 查询日志' },
-      { to: '/dns/resolutions', label: 'DNS 解析表' },
       { to: '/settings', label: '系统设置' },
     ],
   },
