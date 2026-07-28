@@ -18,6 +18,7 @@ import { MembersPage } from './pages/MembersPage'
 import { StatsPage } from './pages/StatsPage'
 import { DeviceStatsPage } from './pages/DeviceStatsPage'
 import { InterfaceStatsPage } from './pages/InterfaceStatsPage'
+import { MemberStatsPage } from './pages/MemberStatsPage'
 import { LogPage } from './pages/LogPage'
 import { DiagnosticPage } from './pages/DiagnosticPage'
 import { IPv6Page } from './pages/IPv6Page'
@@ -103,6 +104,7 @@ export default function App() {
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/stats/devices" element={<DeviceStatsPage />} />
             <Route path="/stats/interfaces" element={<InterfaceStatsPage />} />
+            <Route path="/stats/members" element={<MemberStatsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/logs" element={<LogPage />} />
             <Route path="/diagnostics" element={<DiagnosticPage />} />

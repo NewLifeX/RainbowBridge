@@ -587,6 +587,47 @@ export async function getDeviceStats(params: DeviceStatsQuery) {
   return res?.data ?? []
 }
 
+// ── 设备流量明细（分页列表） ──
+export interface DeviceStatDetailRecord {
+  deviceId: number
+  deviceName: string
+  time: string
+  rxBytes: number
+  txBytes: number
+  rxBytesMax?: number
+  txBytesMax?: number
+  rxPackets?: number
+  txPackets?: number
+  connCount?: number
+  connCountMax?: number
+  totalConns?: number
+  ip?: string
+}
+
+export interface DeviceStatsDetailQuery extends DeviceStatsQuery {
+  pageIndex?: number
+  pageSize?: number
+  sort?: string
+  desc?: boolean
+  search?: string
+}
+
+export async function getDeviceStatsDetail(params: DeviceStatsDetailQuery) {
+  const sp = new URLSearchParams()
+  if (params.deviceId) sp.set('deviceId', params.deviceId.toString())
+  if (params.groupId) sp.set('groupId', params.groupId.toString())
+  if (params.memberId) sp.set('memberId', params.memberId.toString())
+  if (params.range) sp.set('range', params.range)
+  if (params.granularity) sp.set('granularity', params.granularity)
+  if (params.pageIndex) sp.set('pageIndex', params.pageIndex.toString())
+  if (params.pageSize) sp.set('pageSize', params.pageSize.toString())
+  if (params.sort) sp.set('sort', params.sort)
+  if (params.desc) sp.set('desc', 'true')
+  if (params.search) sp.set('search', params.search)
+  const qs = sp.toString()
+  return get<ApiResponse<DeviceStatDetailRecord[]>>(`/stats/devices/detail${qs ? `?${qs}` : ''}`)
+}
+
 // ── 网卡流量统计 ──
 export interface InterfaceStatPoint {
   time: string
@@ -623,6 +664,77 @@ export async function getInterfaceStats(params: InterfaceStatsQuery) {
   const qs = sp.toString()
   const res = await tryGet<ApiResponse<InterfaceStatSeries[]>>(`/stats/interfaces${qs ? `?${qs}` : ''}`, undefined)
   return res?.data ?? []
+}
+
+// ── 用户流量统计 ──
+export interface MemberStatPoint {
+  time: string
+  rxBytes: number
+  txBytes: number
+  rxBytesMax?: number
+  txBytesMax?: number
+  totalConns?: number
+  dnsQueries?: number
+  blockedCount?: number
+  deviceCount?: number
+}
+
+export interface MemberStatSeries {
+  memberId: number
+  memberName: string
+  data: MemberStatPoint[]
+}
+
+export interface MemberStatsQuery {
+  memberId?: number
+  range?: 'today' | '7d' | '30d'
+  granularity?: 'auto' | 'minute' | 'hour' | 'day'
+}
+
+export async function getMemberStats(params: MemberStatsQuery) {
+  const sp = new URLSearchParams()
+  if (params.memberId) sp.set('memberId', params.memberId.toString())
+  if (params.range) sp.set('range', params.range)
+  if (params.granularity) sp.set('granularity', params.granularity)
+  const qs = sp.toString()
+  const res = await tryGet<ApiResponse<MemberStatSeries[]>>(`/stats/members${qs ? `?${qs}` : ''}`, undefined)
+  return res?.data ?? []
+}
+
+export interface MemberStatDetailRecord {
+  memberId: number
+  memberName: string
+  time: string
+  rxBytes: number
+  txBytes: number
+  rxBytesMax?: number
+  txBytesMax?: number
+  totalConns?: number
+  dnsQueries?: number
+  blockedCount?: number
+  deviceCount?: number
+}
+
+export interface MemberStatsDetailQuery extends MemberStatsQuery {
+  pageIndex?: number
+  pageSize?: number
+  sort?: string
+  desc?: boolean
+  search?: string
+}
+
+export async function getMemberStatsDetail(params: MemberStatsDetailQuery) {
+  const sp = new URLSearchParams()
+  if (params.memberId) sp.set('memberId', params.memberId.toString())
+  if (params.range) sp.set('range', params.range)
+  if (params.granularity) sp.set('granularity', params.granularity)
+  if (params.pageIndex) sp.set('pageIndex', params.pageIndex.toString())
+  if (params.pageSize) sp.set('pageSize', params.pageSize.toString())
+  if (params.sort) sp.set('sort', params.sort)
+  if (params.desc) sp.set('desc', 'true')
+  if (params.search) sp.set('search', params.search)
+  const qs = sp.toString()
+  return get<ApiResponse<MemberStatDetailRecord[]>>(`/stats/members/detail${qs ? `?${qs}` : ''}`)
 }
 
 // ── 仪表盘累计统计 ──

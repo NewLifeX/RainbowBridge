@@ -307,7 +307,7 @@ public class OuiLookupService
     /// <param name="timeoutSeconds">下载超时秒数，默认 60</param>
     /// <returns>更新结果（成功/失败 + 消息）</returns>
     /// <remarks>
-    /// 参考 NewLife.IP 的下载机制，使用 WebClientX.DownloadLink 下载 oui.zip，
+    /// 使用 WebClientX.DownloadFileAsync 下载 oui.zip，
     /// 解压后得到 IEEE 格式的 oui.txt，解析后写入 OuiPrefix 表（Source=2）。
     /// </remarks>
     public async Task<OuiUpdateResult> UpdateFromNewLifeZipAsync(Int32 timeoutSeconds = 60)
@@ -316,30 +316,23 @@ public class OuiLookupService
 
         try
         {
-            // 1. 使用 WebClientX.DownloadLink 下载 oui.zip（参考 NewLife.IP 的下载模式）
+            // 1. 使用 WebClientX.DownloadFileAsync 下载 oui.zip
             Log.Info("OUI更新(NewLife)：开始从 {0} 下载...", NewLifeOuiUrl);
 
-            String? zipFile = null;
+            var zipFile = Path.GetTempPath().CombinePath("oui.zip");
             try
             {
-                var client = new WebClientX
+                using var client = new WebClientX
                 {
                     Timeout = timeoutSeconds * 1000,
                     Log = Log,
                 };
-                zipFile = client.DownloadLink(NewLifeOuiUrl, "oui.zip", Path.GetTempPath());
+                await client.DownloadFileAsync(NewLifeOuiUrl, zipFile);
             }
             catch (Exception ex)
             {
                 Log.Error("OUI更新(NewLife)：下载失败，{0}", ex);
                 result.Message = $"下载失败：{ex.Message}";
-                return result;
-            }
-
-            if (zipFile.IsNullOrEmpty() || !File.Exists(zipFile))
-            {
-                Log.Error("OUI更新(NewLife)：下载后文件不存在：{0}", zipFile);
-                result.Message = "下载后文件不存在";
                 return result;
             }
 

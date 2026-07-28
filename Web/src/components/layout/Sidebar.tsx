@@ -27,7 +27,6 @@ export const navItems: NavItem[] = [
     children: [
       { to: '/devices', label: '设备列表' },
       { to: '/members', label: '用户档案' },
-      { to: '/stats/devices', label: '设备流量' },
     ],
   },
   {
@@ -43,7 +42,6 @@ export const navItems: NavItem[] = [
       { to: '/network/routes', label: '静态路由' },
       { to: '/network/qos', label: 'QoS 限速' },
       { to: '/network/connections', label: '网络连接' },
-      { to: '/stats/interfaces', label: '网卡流量' },
     ],
   },
   {
@@ -75,7 +73,17 @@ export const navItems: NavItem[] = [
       { to: '/network/openvpn', label: 'OpenVPN' },
     ],
   },
-  { to: '/stats', label: '统计', icon: 'bar_chart' },
+  {
+    to: '/stats',
+    label: '统计',
+    icon: 'bar_chart',
+    children: [
+      { to: '/stats', label: '总览' },
+      { to: '/stats/devices', label: '设备流量' },
+      { to: '/stats/interfaces', label: '网卡流量' },
+      { to: '/stats/members', label: '用户流量' },
+    ],
+  },
   {
     to: '/logs',
     label: '系统运维',

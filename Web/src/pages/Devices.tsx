@@ -376,8 +376,8 @@ export function Devices() {
       key: 'name',
       label: '名称',
       sortable: true,
-      width: 140,
-      className: 'max-w-[140px] min-w-0 overflow-hidden',
+      width: 180,
+      className: 'max-w-[180px] min-w-0 overflow-hidden',
       render: (d) => (
         <span className="inline-flex items-center gap-1.5 min-w-0 w-full">
           <Icon name={kindIconMap[d.kind ?? 0] ?? 'devices'} size="sm" className="text-[var(--color-text-tertiary)] shrink-0" />

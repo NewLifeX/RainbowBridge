@@ -582,4 +582,212 @@ public class StatsController : ControllerBase
             onlineDevices,
         });
     }
+
+    #region 用户流量统计
+
+    /// <summary>获取用户流量趋势数据（图表用）</summary>
+    [HttpGet("members")]
+    public ActionResult GetMemberStats(
+        [FromQuery] Int32? memberId = null,
+        [FromQuery] String? range = "today",
+        [FromQuery] String? granularity = "auto")
+    {
+        var (start, end, useGran) = ResolveTimeRange(range, granularity);
+
+        var members = Member.FindAll();
+        if (members.Count == 0)
+            return this.OkData(Array.Empty<Object>());
+
+        // 筛选指定用户
+        var targetMembers = memberId.HasValue
+            ? members.Where(m => m.Id == memberId.Value).ToList()
+            : members;
+        var memberNames = targetMembers.ToDictionary(m => m.Id, m => m.DisplayName ?? m.Name ?? $"用户#{m.Id}");
+
+        List<Object> series = useGran switch
+        {
+            "minute" => QueryMemberMinuteSeries(targetMembers.Select(m => m.Id).ToList(), memberNames, start, end),
+            "hour" => QueryMemberHourSeries(targetMembers.Select(m => m.Id).ToList(), memberNames, start, end),
+            "day" => QueryMemberDaySeries(targetMembers.Select(m => m.Id).ToList(), memberNames, start, end),
+            _ => QueryMemberHourSeries(targetMembers.Select(m => m.Id).ToList(), memberNames, start, end),
+        };
+
+        return this.OkData(series);
+    }
+
+    /// <summary>获取用户流量明细（分页列表）</summary>
+    [HttpGet("members/detail")]
+    public ActionResult GetMemberStatsDetail(
+        [FromQuery] Int32? memberId = null,
+        [FromQuery] String? range = "today",
+        [FromQuery] String? granularity = "auto",
+        [FromQuery] Int32 pageIndex = 1,
+        [FromQuery] Int32 pageSize = 20,
+        [FromQuery] String? sort = null,
+        [FromQuery] Boolean desc = false,
+        [FromQuery] String? search = null)
+    {
+        var (start, end, useGran) = ResolveTimeRange(range, granularity);
+
+        var members = Member.FindAll();
+        if (members.Count == 0)
+            return this.OkPage(Array.Empty<Object>(), new Pager { PageIndex = pageIndex, PageSize = pageSize });
+
+        var targetMemberIds = memberId.HasValue
+            ? [memberId.Value]
+            : members.Select(m => m.Id).ToList();
+        var memberNames = members.ToDictionary(m => m.Id, m => m.DisplayName ?? m.Name ?? $"用户#{m.Id}");
+
+        var pager = new Pager { PageIndex = pageIndex, PageSize = pageSize };
+        if (!sort.IsNullOrEmpty()) { pager.Sort = sort; pager.Desc = desc; }
+
+        List<Object> records;
+        switch (useGran)
+        {
+            case "minute":
+                records = QueryMemberMinuteDetail(targetMemberIds, memberNames, start, end, pager, search);
+                break;
+            case "hour":
+                records = QueryMemberHourDetail(targetMemberIds, memberNames, start, end, pager, search);
+                break;
+            case "day":
+                records = QueryMemberDayDetail(targetMemberIds, memberNames, start, end, pager, search);
+                break;
+            default:
+                records = QueryMemberHourDetail(targetMemberIds, memberNames, start, end, pager, search);
+                break;
+        }
+
+        return this.OkPage(records, pager);
+    }
+
+    // ── 图表查询 ──
+
+    private static List<Object> QueryMemberMinuteSeries(
+        List<Int32> memberIds, Dictionary<Int32, String> memberNames, DateTime start, DateTime end)
+    {
+        var stats = MemberStat.FindAll(MemberStat._.MemberId.In(memberIds) & MemberStat._.StatTime >= start & MemberStat._.StatTime < end);
+        var groups = stats.GroupBy(s => s.MemberId);
+        var result = new List<Object>();
+        foreach (var g in groups)
+        {
+            var data = g.OrderBy(s => s.StatTime).Select(s => new
+            {
+                time = s.StatTime.ToString("yyyy-MM-dd HH:mm"),
+                rxBytes = s.RxBytes,
+                txBytes = s.TxBytes,
+                rxBytesMax = s.RxBytes,
+                txBytesMax = s.TxBytes,
+                totalConns = s.TotalConns,
+                dnsQueries = s.DnsQueries,
+                blockedCount = s.BlockedCount,
+                deviceCount = s.DeviceCount,
+            }).ToList();
+            result.Add(new { memberId = g.Key, memberName = memberNames.GetValueOrDefault(g.Key, $"用户#{g.Key}"), data });
+        }
+        return result;
+    }
+
+    private static List<Object> QueryMemberHourSeries(
+        List<Int32> memberIds, Dictionary<Int32, String> memberNames, DateTime start, DateTime end)
+    {
+        var stats = MemberHourStat.FindAll(MemberHourStat._.MemberId.In(memberIds) & MemberHourStat._.StatHour >= start & MemberHourStat._.StatHour < end);
+        var groups = stats.GroupBy(s => s.MemberId);
+        var result = new List<Object>();
+        foreach (var g in groups)
+        {
+            var data = g.OrderBy(s => s.StatHour).Select(s => new
+            {
+                time = s.StatHour.ToString("yyyy-MM-dd HH:mm"),
+                rxBytes = s.RxBytes,
+                txBytes = s.TxBytes,
+                rxBytesMax = s.RxBytesMax,
+                txBytesMax = s.TxBytesMax,
+                totalConns = s.TotalConns,
+            }).ToList();
+            result.Add(new { memberId = g.Key, memberName = memberNames.GetValueOrDefault(g.Key, $"用户#{g.Key}"), data });
+        }
+        return result;
+    }
+
+    private static List<Object> QueryMemberDaySeries(
+        List<Int32> memberIds, Dictionary<Int32, String> memberNames, DateTime start, DateTime end)
+    {
+        var stats = MemberDayStat.FindAll(MemberDayStat._.MemberId.In(memberIds) & MemberDayStat._.StatDay >= start & MemberDayStat._.StatDay < end);
+        var groups = stats.GroupBy(s => s.MemberId);
+        var result = new List<Object>();
+        foreach (var g in groups)
+        {
+            var data = g.OrderBy(s => s.StatDay).Select(s => new
+            {
+                time = s.StatDay.ToString("yyyy-MM-dd"),
+                rxBytes = s.RxBytes,
+                txBytes = s.TxBytes,
+                rxBytesMax = s.RxBytesMax,
+                txBytesMax = s.TxBytesMax,
+                deviceCount = s.DeviceCount,
+            }).ToList();
+            result.Add(new { memberId = g.Key, memberName = memberNames.GetValueOrDefault(g.Key, $"用户#{g.Key}"), data });
+        }
+        return result;
+    }
+
+    // ── 明细分页查询 ──
+
+    private static List<Object> QueryMemberMinuteDetail(
+        List<Int32> memberIds, Dictionary<Int32, String> memberNames, DateTime start, DateTime end, Pager pager, String? search)
+    {
+        var exp = MemberStat._.MemberId.In(memberIds) & MemberStat._.StatTime >= start & MemberStat._.StatTime < end;
+        var list = MemberStat.FindAll(exp, pager);
+        return list.Select(s => new
+        {
+            memberId = s.MemberId,
+            memberName = memberNames.GetValueOrDefault(s.MemberId, $"用户#{s.MemberId}"),
+            time = s.StatTime.ToString("yyyy-MM-dd HH:mm"),
+            rxBytes = s.RxBytes,
+            txBytes = s.TxBytes,
+            totalConns = s.TotalConns,
+            dnsQueries = s.DnsQueries,
+            blockedCount = s.BlockedCount,
+            deviceCount = s.DeviceCount,
+        } as Object).ToList();
+    }
+
+    private static List<Object> QueryMemberHourDetail(
+        List<Int32> memberIds, Dictionary<Int32, String> memberNames, DateTime start, DateTime end, Pager pager, String? search)
+    {
+        var exp = MemberHourStat._.MemberId.In(memberIds) & MemberHourStat._.StatHour >= start & MemberHourStat._.StatHour < end;
+        var list = MemberHourStat.FindAll(exp, pager);
+        return list.Select(s => new
+        {
+            memberId = s.MemberId,
+            memberName = memberNames.GetValueOrDefault(s.MemberId, $"用户#{s.MemberId}"),
+            time = s.StatHour.ToString("yyyy-MM-dd HH:mm"),
+            rxBytes = s.RxBytes,
+            txBytes = s.TxBytes,
+            rxBytesMax = s.RxBytesMax,
+            txBytesMax = s.TxBytesMax,
+            totalConns = s.TotalConns,
+        } as Object).ToList();
+    }
+
+    private static List<Object> QueryMemberDayDetail(
+        List<Int32> memberIds, Dictionary<Int32, String> memberNames, DateTime start, DateTime end, Pager pager, String? search)
+    {
+        var exp = MemberDayStat._.MemberId.In(memberIds) & MemberDayStat._.StatDay >= start & MemberDayStat._.StatDay < end;
+        var list = MemberDayStat.FindAll(exp, pager);
+        return list.Select(s => new
+        {
+            memberId = s.MemberId,
+            memberName = memberNames.GetValueOrDefault(s.MemberId, $"用户#{s.MemberId}"),
+            time = s.StatDay.ToString("yyyy-MM-dd"),
+            rxBytes = s.RxBytes,
+            txBytes = s.TxBytes,
+            rxBytesMax = s.RxBytesMax,
+            txBytesMax = s.TxBytesMax,
+            deviceCount = s.DeviceCount,
+        } as Object).ToList();
+    }
+
+    #endregion
 }

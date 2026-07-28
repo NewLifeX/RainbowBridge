@@ -1,8 +1,9 @@
-import { useEffect, useState, useRef, useCallback } from 'react'
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import * as echarts from 'echarts'
-import { getDeviceStats, getDeviceGroups, getDevices, getMembers, type DeviceStatSeries, type DeviceGroup, type Member } from '@/lib/api'
+import { getDeviceStats, getDeviceStatsDetail, getDeviceGroups, getDevices, getMembers, type DeviceStatSeries, type DeviceStatDetailRecord, type DeviceGroup, type Member } from '@/lib/api'
 import { formatBytes } from '@/lib/utils'
-import { Skeleton } from '@/components/common'
+import { Skeleton, DataTable, type DataColumn } from '@/components/common'
+import { Icon } from '@/components/common/Icon'
 
 type Range = 'today' | '7d' | '30d'
 type Granularity = 'auto' | 'minute' | 'hour' | 'day'
@@ -20,6 +21,13 @@ const GRANULARITY_OPTIONS: { value: Granularity; label: String }[] = [
   { value: 'day', label: '天' },
 ]
 
+// 判断当前粒度是否分钟级（含 connCount 等字段）
+function isMinuteGran(gran: Granularity, range: Range): boolean {
+  if (gran === 'minute') return true
+  if (gran !== 'auto') return false
+  return range === 'today'
+}
+
 export function DeviceStatsPage() {
   const [series, setSeries] = useState<DeviceStatSeries[]>([])
   const [loading, setLoading] = useState(true)
@@ -27,12 +35,21 @@ export function DeviceStatsPage() {
   const [members, setMembers] = useState<Member[]>([])
   const [allDevices, setAllDevices] = useState<{ id: number; name: string }[]>([])
 
-  // 筛选条件
+  // 筛选条件（图表共用）
   const [range, setRange] = useState<Range>('today')
   const [granularity, setGranularity] = useState<Granularity>('auto')
   const [deviceId, setDeviceId] = useState<number | undefined>(undefined)
   const [groupId, setGroupId] = useState<number | undefined>(undefined)
   const [memberId, setMemberId] = useState<number | undefined>(undefined)
+
+  // 明细表格分页/排序/搜索
+  const [detailPage, setDetailPage] = useState(1)
+  const [detailPageSize] = useState(20)
+  const [detailSort, setDetailSort] = useState<{ key: string; dir: 'asc' | 'desc' | null }>({ key: 'time', dir: 'desc' })
+  const [detailSearch, setDetailSearch] = useState('')
+  const [detailData, setDetailData] = useState<DeviceStatDetailRecord[]>([])
+  const [detailTotal, setDetailTotal] = useState(0)
+  const [detailLoading, setDetailLoading] = useState(false)
 
   const chartRef = useRef<HTMLDivElement>(null)
   const chartInstance = useRef<echarts.ECharts | null>(null)
@@ -55,7 +72,7 @@ export function DeviceStatsPage() {
       .catch(() => {})
   }, [])
 
-  // 加载流量数据
+  // 加载图表流量数据
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
@@ -72,6 +89,37 @@ export function DeviceStatsPage() {
     fetchData()
   }, [fetchData])
 
+  // 明细表格数据加载（服务端分页/排序/搜索）
+  const fetchDetail = useCallback(async () => {
+    setDetailLoading(true)
+    try {
+      const resp = await getDeviceStatsDetail({
+        deviceId, groupId, memberId, range, granularity,
+        pageIndex: detailPage,
+        pageSize: detailPageSize,
+        sort: detailSort.dir ? detailSort.key : undefined,
+        desc: detailSort.dir === 'desc' || undefined,
+        search: detailSearch || undefined,
+      })
+      setDetailData(resp.data ?? [])
+      setDetailTotal(resp.page?.totalCount ?? 0)
+    } catch {
+      setDetailData([])
+      setDetailTotal(0)
+    } finally {
+      setDetailLoading(false)
+    }
+  }, [deviceId, groupId, memberId, range, granularity, detailPage, detailPageSize, detailSort, detailSearch])
+
+  // 当筛选条件变化时重置到第一页并重新加载明细
+  useEffect(() => {
+    setDetailPage(1)
+  }, [deviceId, groupId, memberId, range, granularity, detailSearch])
+
+  useEffect(() => {
+    fetchDetail()
+  }, [fetchDetail])
+
   // 渲染 ECharts
   useEffect(() => {
     if (!chartRef.current || series.length === 0) return
@@ -80,17 +128,19 @@ export function DeviceStatsPage() {
     const chart = echarts.init(chartRef.current)
     chartInstance.current = chart
 
-    // 构建 ECharts 数据集：每个设备两条线（Rx/Tx）
     const legendData: String[] = []
     const seriesConfig: echarts.SeriesOption[] = []
 
-    // 如果有多个设备，用不同颜色区分
     const colorPalette = ['#60A5FA', '#34D399', '#F87171', '#FBBF24', '#A78BFA', '#FB923C', '#E879F9', '#2DD4BF']
     let colorIdx = 0
 
     for (const s of series) {
+      // 跳过全部为 0 的设备（下行和上行都无流量）
+      const allZero = s.data.every(p => (p.rxBytes ?? 0) === 0 && (p.txBytes ?? 0) === 0)
+      if (allZero) continue
+
       const rxColor = colorPalette[colorIdx % colorPalette.length]
-      const txColor = adjustColor(rxColor, -30) // 同色系稍暗用于上行
+      const txColor = adjustColor(rxColor, -30)
       colorIdx++
 
       legendData.push(`${s.deviceName} ↓ 下行`)
@@ -189,6 +239,86 @@ export function DeviceStatsPage() {
     return () => observer.disconnect()
   }, [series.length])
 
+  // 明细表格列定义
+  const isMinute = useMemo(() => isMinuteGran(granularity, range), [granularity, range])
+  const isDay = useMemo(() => {
+    if (granularity === 'day') return true
+    if (granularity !== 'auto') return false
+    return range === '7d' || range === '30d'
+  }, [granularity, range])
+
+  const columns: DataColumn<DeviceStatDetailRecord>[] = useMemo(() => [
+    {
+      key: 'deviceName',
+      label: '设备',
+      sortable: true,
+      className: 'max-w-[160px] min-w-0 overflow-hidden',
+      render: (d) => (
+        <span className="truncate block text-sm" title={d.deviceName}>{d.deviceName}</span>
+      ),
+    },
+    {
+      key: 'time',
+      label: '时间',
+      sortable: true,
+      className: 'font-mono text-xs whitespace-nowrap',
+    },
+    {
+      key: 'rxBytes',
+      label: '↓ 下行',
+      sortable: true,
+      className: 'font-mono text-xs text-right',
+      render: (d) => <span className="text-[var(--color-info)]">{formatBytes(d.rxBytes)}</span>,
+    },
+    {
+      key: 'txBytes',
+      label: '↑ 上行',
+      sortable: true,
+      className: 'font-mono text-xs text-right',
+      render: (d) => <span className="text-[var(--color-warning)]">{formatBytes(d.txBytes)}</span>,
+    },
+    ...(isMinute ? [{
+      key: 'connCount' as const,
+      label: '连接数',
+      sortable: true,
+      className: 'font-mono text-xs text-right' as const,
+      render: (d: DeviceStatDetailRecord) => <span>{d.connCount ?? '-'}</span>,
+    }] : isDay ? [{
+      key: 'totalConns' as const,
+      label: '总连接',
+      sortable: true,
+      className: 'font-mono text-xs text-right' as const,
+      render: (d: DeviceStatDetailRecord) => <span>{d.totalConns ?? '-'}</span>,
+    }] : [{
+      key: 'connCountMax' as const,
+      label: '最大连接',
+      sortable: true,
+      className: 'font-mono text-xs text-right' as const,
+      render: (d: DeviceStatDetailRecord) => <span>{d.connCountMax ?? '-'}</span>,
+    }]),
+    {
+      key: 'rxBytesMax',
+      label: '↓ 峰值',
+      sortable: true,
+      className: 'font-mono text-xs text-right',
+      render: (d) => <span className="text-[var(--color-text-tertiary)]">{formatBytes(d.rxBytesMax ?? 0)}</span>,
+    },
+    {
+      key: 'txBytesMax',
+      label: '↑ 峰值',
+      sortable: true,
+      className: 'font-mono text-xs text-right',
+      render: (d) => <span className="text-[var(--color-text-tertiary)]">{formatBytes(d.txBytesMax ?? 0)}</span>,
+    },
+    ...(isMinute ? [{
+      key: 'ip' as const,
+      label: 'IP',
+      sortable: false,
+      className: 'font-mono text-xs' as const,
+      render: (d: DeviceStatDetailRecord) => <span className="text-[var(--color-text-tertiary)]">{d.ip ?? '-'}</span>,
+    }] : []),
+  ], [isMinute, isDay])
+
   return (
     <div>
       <h1 className="text-lg font-bold text-[var(--color-text-primary)] mb-4">设备流量统计</h1>
@@ -196,7 +326,6 @@ export function DeviceStatsPage() {
       {/* 筛选栏 */}
       <div className="glass-panel p-4 mb-4">
         <div className="flex flex-wrap items-end gap-3">
-          {/* 时间范围 */}
           <div className="flex items-center gap-1 bg-[var(--color-surface-1)] rounded-lg p-0.5">
             {RANGE_OPTIONS.map((opt) => (
               <button
@@ -215,7 +344,6 @@ export function DeviceStatsPage() {
 
           <div className="w-px h-6 bg-[var(--color-border-subtle)]" />
 
-          {/* 粒度选择 */}
           <div className="flex items-center gap-2">
             <label className="text-xs text-[var(--color-text-tertiary)]">粒度</label>
             <div className="flex items-center gap-1 bg-[var(--color-surface-1)] rounded-lg p-0.5">
@@ -237,7 +365,6 @@ export function DeviceStatsPage() {
 
           <div className="w-px h-6 bg-[var(--color-border-subtle)]" />
 
-          {/* 设备选择 */}
           <div className="flex items-center gap-2">
             <label className="text-xs text-[var(--color-text-tertiary)]">设备</label>
             <select
@@ -252,7 +379,6 @@ export function DeviceStatsPage() {
             </select>
           </div>
 
-          {/* 分组选择 */}
           <div className="flex items-center gap-2">
             <label className="text-xs text-[var(--color-text-tertiary)]">分组</label>
             <select
@@ -267,7 +393,6 @@ export function DeviceStatsPage() {
             </select>
           </div>
 
-          {/* 成员选择 */}
           <div className="flex items-center gap-2">
             <label className="text-xs text-[var(--color-text-tertiary)]">成员</label>
             <select
@@ -297,40 +422,29 @@ export function DeviceStatsPage() {
         </div>
       )}
 
-      {/* 数据明细表格 */}
+      {/* 数据明细表格（服务端分页/排序/搜索） */}
       {series.length > 0 && (
         <div className="glass-panel p-5">
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-3">数据明细</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-[var(--color-border-subtle)] text-[var(--color-text-tertiary)]">
-                  <th className="text-left py-2 px-2">设备</th>
-                  <th className="text-left py-2 px-2">时间</th>
-                  <th className="text-right py-2 px-2">下行</th>
-                  <th className="text-right py-2 px-2">上行</th>
-                  <th className="text-right py-2 px-2">下行峰值</th>
-                  <th className="text-right py-2 px-2">上行峰值</th>
-                </tr>
-              </thead>
-              <tbody>
-                {series.map((s) =>
-                  s.data.map((p, i) => (
-                    <tr key={`${s.deviceId}-${i}`} className="border-b border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-1)]">
-                      <td className="py-2 px-2 text-[var(--color-text-primary)] font-medium">
-                        {s.deviceName}
-                      </td>
-                      <td className="py-2 px-2 text-[var(--color-text-secondary)] font-mono">{p.time}</td>
-                      <td className="py-2 px-2 text-right font-mono text-[var(--color-info)]">{formatBytes(p.rxBytes)}</td>
-                      <td className="py-2 px-2 text-right font-mono text-[var(--color-warning)]">{formatBytes(p.txBytes)}</td>
-                      <td className="py-2 px-2 text-right font-mono text-[var(--color-text-tertiary)]">{formatBytes(p.rxBytesMax)}</td>
-                      <td className="py-2 px-2 text-right font-mono text-[var(--color-text-tertiary)]">{formatBytes(p.txBytesMax)}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-3 flex items-center gap-2">
+            <Icon name="table" size="sm" />
+            数据明细
+          </h2>
+          <DataTable
+            columns={columns}
+            data={detailData}
+            loading={detailLoading}
+            rowKey={(d) => `${d.deviceId}-${d.time}`}
+            sort={detailSort}
+            onSortChange={(s) => { setDetailSort(s); setDetailPage(1) }}
+            totalCount={detailTotal}
+            page={detailPage}
+            onPageChange={setDetailPage}
+            pageSize={detailPageSize}
+            search={detailSearch}
+            onSearchChange={(s) => { setDetailSearch(s); setDetailPage(1) }}
+            searchPlaceholder="搜索设备名…"
+            emptyText="暂无明细数据"
+          />
         </div>
       )}
     </div>
