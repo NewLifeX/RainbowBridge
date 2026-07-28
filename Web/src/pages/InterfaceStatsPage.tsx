@@ -34,7 +34,7 @@ export function InterfaceStatsPage() {
     setLoading(true)
     try {
       const data = await getInterfaceStats({ range, granularity })
-      setSeries(data)
+      setSeries(data ?? [])
     } catch {
       setSeries([])
     } finally {

@@ -168,7 +168,7 @@ export function DataTable<T>({
   const safePage = Math.min(currentPage, totalPages)
   const paged = isServerPagination ? safeData : sorted.slice((safePage - 1) * pageSize, safePage * pageSize)
 
-  // 排序点击
+  // 排序点击（外部排序模式下由父组件处理页重置，避免用过期 ref 重复拉取）
   const handleSort = (key: string) => {
     const next = sort.key !== key
       ? { key, dir: 'asc' as const }
@@ -176,7 +176,7 @@ export function DataTable<T>({
         ? { key, dir: 'desc' as const }
         : { key: '', dir: null }
     setSort(next)
-    setCurrentPage(1)
+    if (!isServerPagination) setCurrentPage(1)
   }
 
   const getSortIcon = (key: string): string => {

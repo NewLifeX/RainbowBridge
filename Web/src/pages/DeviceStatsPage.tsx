@@ -60,7 +60,7 @@ export function DeviceStatsPage() {
     setLoading(true)
     try {
       const data = await getDeviceStats({ deviceId, groupId, memberId, range, granularity })
-      setSeries(data)
+      setSeries(data ?? [])
     } catch {
       setSeries([])
     } finally {
