@@ -69,6 +69,7 @@ function fmtTime(time?: string): string {
 
 interface DeviceForm {
   name: string
+  ip: string
   memberId: number
   kind: number
   icon: string
@@ -94,6 +95,7 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
   const [blocking, setBlocking] = useState(false)
   const [form, setForm] = useState<DeviceForm>({
     name: '',
+    ip: '',
     memberId: 0,
     kind: 0,
     icon: '',
@@ -131,6 +133,7 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
         setMembers(memRes.data)
         setForm({
           name: dev.name ?? '',
+          ip: dev.ip ?? '',
           memberId: dev.memberId ?? 0,
           kind: dev.kind ?? 0,
           icon: dev.icon ?? '',
@@ -157,6 +160,7 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
     try {
       await updateDeviceDetail(deviceId, {
         name: form.name,
+        ip: form.ip || undefined,
         memberId: form.memberId > 0 ? form.memberId : undefined,
         kind: form.kind,
         icon: form.icon,
@@ -223,7 +227,15 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
               <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] mb-3">基本信息</h3>
               <div className="space-y-2.5">
                 <InfoRow label="MAC" value={device.mac || '-'} mono />
-                <InfoRow label="IP" value={device.ip || '-'} mono />
+                <EditField label="IP">
+                  <input
+                    type="text"
+                    value={form.ip}
+                    onChange={(e) => updateForm('ip', e.target.value)}
+                    placeholder="输入 IP 地址"
+                    className="w-full text-sm px-3 py-1.5 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40 font-mono"
+                  />
+                </EditField>
                 <InfoRow label="接口" value={device.interfaceName || '-'} />
                 <InfoRow label="主机名" value={device.hostName || '-'} />
                 <InfoRow label="厂商" value={device.vendor || '-'} />

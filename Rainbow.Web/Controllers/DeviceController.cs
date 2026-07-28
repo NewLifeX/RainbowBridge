@@ -144,6 +144,7 @@ public class DeviceController : ControllerBase
         if (dto.Kind.HasValue) device.Kind = (DeviceKinds)dto.Kind.Value;
         if (dto.Icon != null) device.Icon = dto.Icon;
         if (dto.GroupId.HasValue) device.GroupId = dto.GroupId.Value;
+        if (dto.IP != null) device.IP = dto.IP;
         if (dto.StaticIP.HasValue) device.StaticIP = dto.StaticIP.Value;
         if (dto.DailyQuotaMinutes.HasValue) device.DailyQuotaMinutes = dto.DailyQuotaMinutes.Value;
         if (dto.Remark != null) device.Remark = dto.Remark;
@@ -564,6 +565,7 @@ public class NameDto { public String Name { get; set; } = ""; }
 public class DeviceDetailDto
 {
     public String? Name { get; set; }
+    public String? IP { get; set; }
     public Int32? MemberId { get; set; }
     public Int32? Kind { get; set; }
     public String? Icon { get; set; }

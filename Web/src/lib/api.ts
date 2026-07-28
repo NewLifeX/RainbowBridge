@@ -137,7 +137,7 @@ export function familyUnblockDevice(mac: string) { return post<{ success: boolea
 export function familyReward(mac: string, minutes: number) { return post<{ success: boolean; message: string }>('/family/reward', { deviceMac: mac, minutes }); }
 export function getDevice(id: number) { return get<Device>(`/devices/${id}`); }
 export function getDeviceTraffic() { return get<Record<string, { rxBytes: number; txBytes: number; connCount: number; ip: string }>>('/devices/traffic'); }
-export function updateDeviceDetail(id: number, detail: { name?: string; memberId?: number; kind?: number; icon?: string; groupId?: number; staticIp?: boolean; remark?: string; dailyQuotaMinutes?: number }) { return put(`/devices/${id}/detail`, detail); }
+export function updateDeviceDetail(id: number, detail: { name?: string; ip?: string; memberId?: number; kind?: number; icon?: string; groupId?: number; staticIp?: boolean; remark?: string; dailyQuotaMinutes?: number }) { return put(`/devices/${id}/detail`, detail); }
 
 // ── 设备刷新 ──
 /** 获取/刷新本机 Rainbow 服务器设备信息 */
