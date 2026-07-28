@@ -50,12 +50,13 @@ export function NetworkPage() {
         i.mac.toLowerCase().includes(q)
       )
     }
-    // 按角色排序：WAN → LAN → Unknown；同角色按总速率降序（热门网卡在前）
+    // 按角色排序：WAN → LAN → 未知 → Management；同角色按下载量降序
+    const roleOrder: Record<number, number> = { 1: 0, 2: 1, 0: 2, 3: 3 }
     return list.sort((a, b) => {
-      if (a.role !== b.role) return a.role - b.role
-      const speedA = (a.rxSpeed || 0) + (a.txSpeed || 0)
-      const speedB = (b.rxSpeed || 0) + (b.txSpeed || 0)
-      return speedB - speedA
+      const ra = roleOrder[a.role] ?? 99
+      const rb = roleOrder[b.role] ?? 99
+      if (ra !== rb) return ra - rb
+      return (b.rxBytes || 0) - (a.rxBytes || 0)
     })
   }, [overview, roleFilter, statusFilter, searchText])
 

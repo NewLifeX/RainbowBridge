@@ -187,6 +187,10 @@ public class NetworkOverviewService
         // 根据 scope 过滤接口列表
         overview.Interfaces = FilterInterfaces(overview.Interfaces, scope);
 
+        // 排序：WAN → LAN → 未知 → Management；同角色按下载量 RxBytes 降序
+        var roleOrder = new Dictionary<InterfaceRole, Int32> { [InterfaceRole.Wan] = 0, [InterfaceRole.Lan] = 1, [InterfaceRole.Unknown] = 2, [InterfaceRole.Management] = 3 };
+        overview.Interfaces = [.. overview.Interfaces.OrderBy(i => roleOrder.GetValueOrDefault(i.Role, 99)).ThenByDescending(i => i.RxBytes)];
+
         // Linux：DHCP 检测 + DNS 解析器
         if (OperatingSystem.IsLinux())
         {
