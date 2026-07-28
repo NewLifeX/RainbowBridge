@@ -43,53 +43,62 @@ export function logout() {
 
 // ── 通用 HTTP 请求 ──
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+interface RequestOptions extends RequestInit {
+  silent?: boolean
+}
+
+async function request<T>(path: string, options?: RequestOptions): Promise<T> {
+  const silent = options?.silent ?? false
   let res: Response
   try {
     const isFormData = options?.body instanceof FormData
+    const { silent: _silent, ...fetchOptions } = options ?? {}
     res = await fetch(`${BASE}${path}`, {
-      ...options,
+      ...fetchOptions,
       credentials: 'include',
       headers: isFormData
-        ? { ...(options?.headers as Record<string, string>) }
-        : { 'Content-Type': 'application/json', ...options?.headers },
+        ? { ...(fetchOptions?.headers as Record<string, string>) }
+        : { 'Content-Type': 'application/json', ...fetchOptions?.headers },
     })
   } catch {
-    showToast('error', '无法连接到服务器，请检查网络连接或稍后重试')
+    if (!silent) showToast('error', '无法连接到服务器，请检查网络连接或稍后重试')
     throw new Error('Network error: server unreachable')
   }
 
   if (!res.ok) {
-    console.error(`[API] ${options?.method || 'GET'} ${path} → ${res.status}`, await res.clone().text())
+    if (!silent) console.error(`[API] ${options?.method || 'GET'} ${path} → ${res.status}`, await res.clone().text())
     if (res.status === 401) {
       redirectToLogin()
       throw new Error('Unauthorized')
     }
     if (res.status === 403) {
-      showToast('warning', '无权限访问该资源')
+      if (!silent) showToast('warning', '无权限访问该资源')
       throw new Error('Forbidden')
     }
     if (res.status === 404) {
-      showToast('error', `请求的资源不存在`)
+      if (!silent) showToast('error', '请求的资源不存在')
       throw new Error('Not found')
     }
     if (res.status >= 500) {
+      if (!silent) {
+        try {
+          const body = await res.clone().json()
+          const serverMsg = body?.message || ''
+          showToast('error', serverMsg || '服务器内部错误')
+        } catch {
+          showToast('error', '服务器内部错误，请稍后重试')
+        }
+      }
+      throw new Error(`Server error (${res.status})`)
+    }
+    if (!silent) {
       try {
         const body = await res.clone().json()
-        const serverMsg = body?.message || ''
-        showToast('error', serverMsg || '服务器内部错误')
-        throw new Error(serverMsg || `Server error (${res.status})`)
+        const msg = typeof body === 'string' ? body : (body?.message || body?.title || '')
+        showToast('error', msg || '请求参数错误')
       } catch {
-        showToast('error', '服务器内部错误，请稍后重试')
-        throw new Error(`Server error (${res.status})`)
+        showToast('error', '请求失败')
       }
-    }
-    try {
-      const body = await res.clone().json()
-      const msg = typeof body === 'string' ? body : (body?.message || body?.title || '')
-      showToast('error', msg || '请求参数错误')
-    } catch {
-      showToast('error', '请求失败')
     }
     throw new Error(res.statusText)
   }
@@ -101,10 +110,22 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return JSON.parse(text) as T
 }
 
-async function get<T>(path: string): Promise<T> { return request<T>(path) }
+async function get<T>(path: string, options?: RequestOptions): Promise<T> { return request<T>(path, options) }
 async function post<T>(path: string, body?: unknown): Promise<T> { return request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }) }
 async function put<T>(path: string, body: unknown): Promise<T> { return request<T>(path, { method: 'PUT', body: JSON.stringify(body) }) }
 async function del<T = void>(path: string): Promise<T> { return request<T>(path, { method: 'DELETE' }) }
+
+/**
+ * 静默 GET 请求，遇到 404/网络错误时不弹出 Toast。
+ * 用于可选端点（如旧版固件不支持的接口），由调用方自行处理空结果。
+ */
+async function tryGet<T>(path: string, fallback?: T): Promise<T | undefined> {
+  try {
+    return await request<T>(path, { silent: true })
+  } catch {
+    return fallback
+  }
+}
 
 // ── 系统 ──
 export function getSystemStats() { return get<SystemStats>('/system/stats'); }
@@ -560,7 +581,7 @@ export function getDeviceStats(params: DeviceStatsQuery) {
   if (params.range) sp.set('range', params.range)
   if (params.granularity) sp.set('granularity', params.granularity)
   const qs = sp.toString()
-  return get<DeviceStatSeries[]>(`/stats/devices${qs ? `?${qs}` : ''}`)
+  return tryGet<DeviceStatSeries[]>(`/stats/devices${qs ? `?${qs}` : ''}`, [])
 }
 
 // ── 网卡流量统计 ──
@@ -597,7 +618,7 @@ export function getInterfaceStats(params: InterfaceStatsQuery) {
   if (params.range) sp.set('range', params.range)
   if (params.granularity) sp.set('granularity', params.granularity)
   const qs = sp.toString()
-  return get<InterfaceStatSeries[]>(`/stats/interfaces${qs ? `?${qs}` : ''}`)
+  return tryGet<InterfaceStatSeries[]>(`/stats/interfaces${qs ? `?${qs}` : ''}`, [])
 }
 
 // ── 仪表盘累计统计 ──
@@ -609,5 +630,5 @@ export interface StatsSummary {
 }
 
 export function getStatsSummary() {
-  return get<StatsSummary>('/stats/summary')
+  return tryGet<StatsSummary>('/stats/summary', undefined)
 }

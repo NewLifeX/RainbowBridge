@@ -82,6 +82,11 @@ export function Devices() {
   const [totalCount, setTotalCount] = useState(0)
   const pageSize = 20
 
+  // 自动刷新
+  const [autoRefresh, setAutoRefresh] = useState(true)
+  const REFRESH_INTERVALS = [5, 10, 15, 30, 60]
+  const [refreshInterval, setRefreshInterval] = useState(10)
+
   // OUI 厂商库更新状态
   const [updatingOui, setUpdatingOui] = useState(false)
 
@@ -123,19 +128,24 @@ export function Devices() {
   const pageRef = useRef(page)
   pageRef.current = page
 
+  /** 服务端支持的排序字段（rxSpeed/txSpeed/connCount 为客户端计算，不发送到 API） */
+  const SERVER_SORT_KEYS = new Set(['name', 'ip', 'hostName', 'online', 'connections', 'rxBytes', 'txBytes', 'mac'])
+
   /** 从 API 加载设备和分组数据（服务器端分页+筛选+排序） */
   const fetchData = useCallback(async (pg: number, st: StatusTab, gid: number | null, srch: string, srt: SortState) => {
     try {
       const onlineParam = st === 'online' ? true : st === 'offline' ? false : undefined
       const groupIdParam = gid != null ? gid : undefined
 
+      // 仅发送服务端支持的排序字段
+      const serverKey = srt.key && SERVER_SORT_KEYS.has(srt.key) ? srt.key : undefined
       const resp = await getDevices(
         pg, pageSize,
-        srt.key || undefined, srt.dir === 'desc',
+        serverKey, serverKey ? srt.dir === 'desc' : undefined,
         groupIdParam, onlineParam, srch || undefined,
       )
-      setDevices(resp.data)
-      setTotalCount(resp.page?.totalCount ?? resp.data.length)
+      setDevices(resp.data ?? [])
+      setTotalCount(resp.page?.totalCount ?? (resp.data ?? []).length)
       if (resp.stat) setApiStat(resp.stat as { online: number; offline: number; blocked: number; total: number })
     } catch { /* 静默 */ }
   }, [])
@@ -169,16 +179,16 @@ export function Devices() {
     // 先加载已有数据（快速展示）
     try {
       const resp = await getDevices(1, pageSize, s.key || undefined, s.dir === 'desc', groupIdParam, onlineParam, debouncedSearch || undefined)
-      setDevices(resp.data)
-      setTotalCount(resp.page?.totalCount ?? resp.data.length)
+      setDevices(resp.data ?? [])
+      setTotalCount(resp.page?.totalCount ?? (resp.data ?? []).length)
       if (resp.stat) setApiStat(resp.stat as { online: number; offline: number; blocked: number; total: number })
     } catch { /* 静默 */ }
 
     // 触发后台 ARP 采集 + 本机注册（后端已无等待循环，响应迅速）
     try {
       const refreshed = await refreshDevices(1, pageSize, s.key || undefined, s.dir === 'desc', groupIdParam, onlineParam, debouncedSearch || undefined)
-      if (refreshed) {
-        setDevices(refreshed.data)
+      if (refreshed?.data) {
+        setDevices(refreshed.data ?? [])
         setTotalCount(refreshed.page?.totalCount ?? refreshed.data.length)
         if (refreshed.stat) setApiStat(refreshed.stat as { online: number; offline: number; blocked: number; total: number })
       }
@@ -219,25 +229,33 @@ export function Devices() {
     fetchData(newPage, statusTab, selectedGroupId, debouncedSearch, sortRef.current)
   }, [fetchData, statusTab, selectedGroupId, debouncedSearch])
 
+  // 自动刷新：autoRefresh / refreshInterval 变化时重建定时器
   useEffect(() => {
-    // 首次加载：加载分组+统计，触发全量刷新
+    // 首次加载
     fetchGroupsAndStats()
     fetchDataWithRefresh()
-    // 定时轮询：仅读取已有数据（不触发采集），保持当前筛选条件
-    const t1 = setInterval(() => {
+    fetchTraffic()
+
+    const t1 = autoRefresh ? setInterval(() => {
       const f = filterRef.current
       fetchData(pageRef.current, f.statusTab, f.selectedGroupId, f.debouncedSearch, sortRef.current)
-    }, 10000)
+    }, refreshInterval * 1000) : null
+
     const t2 = setInterval(fetchTraffic, 3000)
-    fetchTraffic()
-    return () => { clearInterval(t1); clearInterval(t2) }
-  }, [fetchDataWithRefresh, fetchTraffic, fetchGroupsAndStats, fetchData])
+    return () => {
+      if (t1) clearInterval(t1)
+      clearInterval(t2)
+    }
+  }, [fetchDataWithRefresh, fetchTraffic, fetchGroupsAndStats, fetchData, autoRefresh, refreshInterval])
 
   // 排序变化时重新拉取第 1 页数据
   useEffect(() => {
     if (!sort.key) return
-    setPage(1)
-    fetchData(1, statusTab, selectedGroupId, debouncedSearch, sort)
+    // 客户端排序字段（rxSpeed/txSpeed/connCount）不发送到 API
+    if (SERVER_SORT_KEYS.has(sort.key)) {
+      setPage(1)
+      fetchData(1, statusTab, selectedGroupId, debouncedSearch, sort)
+    }
   }, [sort.key, sort.dir])
 
   // Tab、分组、搜索（防抖后）变化时重新拉取第 1 页数据
@@ -291,6 +309,11 @@ export function Devices() {
     }
   }, [fetchData, fetchGroupsAndStats, page, statusTab, selectedGroupId, debouncedSearch])
 
+  /** 获取设备显示名：别名 > 主机名 > 厂商 > MAC */
+  function deviceDisplayName(d: Device): string {
+    return d.name || d.hostName || d.vendor || d.mac || '-'
+  }
+
   // 设备种类图标映射
   const kindIconMap: Record<number, string> = {
     0: 'devices',
@@ -300,6 +323,17 @@ export function Devices() {
     4: 'tv',
     5: 'smart_toy',
     6: 'other_houses',
+    7: 'router',
+    8: 'power',
+    9: 'videocam',
+    10: 'light',
+    11: 'sensors',
+    12: 'printer',
+    13: 'speaker',
+    14: 'gamepad',
+    15: 'watch',
+    16: 'ac_unit',
+    17: 'kitchen',
   }
 
   const columns: DataColumn<Device>[] = useMemo(() => [
@@ -310,52 +344,23 @@ export function Devices() {
       render: (d) => <DragHandle device={d} />,
     },
     {
-      key: 'mac',
-      label: 'MAC',
+      key: 'name',
+      label: '名称',
       sortable: true,
-      className: 'font-mono text-xs',
+      className: 'max-w-[200px]',
       render: (d) => (
-        <span className="inline-flex items-center gap-1.5">
-          <Icon name={kindIconMap[d.kind ?? 0] ?? 'devices'} size="sm" className="text-[var(--color-text-tertiary)]" />
-          <span>{d.mac || '-'}</span>
+        <span className="inline-flex items-center gap-1.5 min-w-0">
+          <Icon name={kindIconMap[d.kind ?? 0] ?? 'devices'} size="sm" className="text-[var(--color-text-tertiary)] shrink-0" />
+          <span className="truncate text-sm" title={deviceDisplayName(d)}>{deviceDisplayName(d)}</span>
         </span>
       ),
     },
     {
       key: 'ip',
-      label: 'IP/接口',
+      label: 'IP',
       sortable: true,
-      render: (d) => (
-        <div className="leading-tight">
-          <div className="text-sm text-[var(--color-text-primary)]">{d.ip || '-'}</div>
-          {d.interfaceName && <div className="text-[10px] text-[var(--color-text-tertiary)] font-mono mt-0.5">{d.interfaceName}</div>}
-        </div>
-      ),
-    },
-    {
-      key: 'hostName',
-      label: '主机名',
-      sortable: true,
-      render: (d) => d.hostName || '-',
-    },
-    {
-      key: 'name',
-      label: '别名',
-      sortable: true,
-      render: (d) => (
-        <span className="text-sm text-[var(--color-text-primary)] cursor-default">
-          {d.name || <span className="text-[var(--color-text-tertiary)]">-</span>}
-        </span>
-      ),
-    },
-    {
-      key: 'vendor',
-      label: '厂商',
-      sortable: false,
-      className: 'text-xs',
-      render: (d) => d.vendor
-        ? <span className="text-xs text-[var(--color-text-tertiary)] truncate max-w-[120px] block">{d.vendor}</span>
-        : <span className="text-[var(--color-text-muted)]">-</span>,
+      className: 'font-mono text-xs',
+      render: (d) => d.ip || '-',
     },
     {
       key: 'online',
@@ -378,21 +383,21 @@ export function Devices() {
     {
       key: 'rxSpeed',
       label: '↓ 速率',
-      sortable: false,
+      sortable: true,
       className: 'font-mono text-xs text-right',
       render: (d) => {
-        const s = speedMap.get(d.mac)
-        return d.online && s ? <span className="text-[var(--color-info)]">{fmtSpeed(s.rxSpeed)}</span> : <span className="text-[var(--color-text-tertiary)]">-</span>
+        const s = (d as unknown as Record<string, number>).rxSpeed ?? speedMap.get(d.mac)?.rxSpeed
+        return d.online && s ? <span className="text-[var(--color-info)]">{fmtSpeed(s)}</span> : <span className="text-[var(--color-text-tertiary)]">-</span>
       },
     },
     {
       key: 'txSpeed',
       label: '↑ 速率',
-      sortable: false,
+      sortable: true,
       className: 'font-mono text-xs text-right',
       render: (d) => {
-        const s = speedMap.get(d.mac)
-        return d.online && s ? <span className="text-[var(--color-warning)]">{fmtSpeed(s.txSpeed)}</span> : <span className="text-[var(--color-text-tertiary)]">-</span>
+        const s = (d as unknown as Record<string, number>).txSpeed ?? speedMap.get(d.mac)?.txSpeed
+        return d.online && s ? <span className="text-[var(--color-warning)]">{fmtSpeed(s)}</span> : <span className="text-[var(--color-text-tertiary)]">-</span>
       },
     },
     {
@@ -401,7 +406,7 @@ export function Devices() {
       sortable: true,
       className: 'font-mono text-xs text-right',
       render: (d) => {
-        const count = d.connections ?? speedMap.get(d.mac)?.connCount
+        const count = d.connections ?? (d as unknown as Record<string, number>).connCount ?? speedMap.get(d.mac)?.connCount
         return d.online && count != null
           ? <a href={`/network/connections?deviceId=${d.id}`} className="hover:underline text-[var(--color-brand-500)]">{count}</a>
           : <span className="text-[var(--color-text-tertiary)]">-</span>
@@ -410,7 +415,7 @@ export function Devices() {
     {
       key: 'rxBytes',
       label: '今日下行',
-      sortable: false,
+      sortable: true,
       className: 'font-mono text-xs text-right',
       render: (d) => d.online && d.rxBytes != null
         ? <span className="text-[var(--color-info)]">{formatBytes(d.rxBytes)}</span>
@@ -419,7 +424,7 @@ export function Devices() {
     {
       key: 'txBytes',
       label: '今日上行',
-      sortable: false,
+      sortable: true,
       className: 'font-mono text-xs text-right',
       render: (d) => d.online && d.txBytes != null
         ? <span className="text-[var(--color-warning)]">{formatBytes(d.txBytes)}</span>
@@ -520,8 +525,29 @@ export function Devices() {
             })}
           </div>
 
+          {/* 注入实时速率/连接数到设备对象，使 rxSpeed/txSpeed 列可排序 */}
           <DataTable
-            data={devices}
+            data={(() => {
+              let list = (devices ?? []).map(d => ({
+                ...d,
+                rxSpeed: speedMap.get(d.mac)?.rxSpeed ?? 0,
+                txSpeed: speedMap.get(d.mac)?.txSpeed ?? 0,
+                connCount: speedMap.get(d.mac)?.connCount ?? 0,
+              })) as unknown as Device[]
+              // 客户端排序（仅对非服务端字段）
+              if (sort.key && !SERVER_SORT_KEYS.has(sort.key) && sort.dir) {
+                list = [...list].sort((a, b) => {
+                  const va = (a as unknown as Record<string, unknown>)[sort.key]
+                  const vb = (b as unknown as Record<string, unknown>)[sort.key]
+                  if (va == null && vb == null) return 0
+                  if (va == null) return 1
+                  if (vb == null) return -1
+                  const cmp = va < vb ? -1 : va > vb ? 1 : 0
+                  return sort.dir === 'asc' ? cmp : -cmp
+                })
+              }
+              return list
+            })()}
             columns={columns}
             rowKey={(d) => d.id}
             searchPlaceholder="搜索 MAC / IP / 主机名 / 别名…"

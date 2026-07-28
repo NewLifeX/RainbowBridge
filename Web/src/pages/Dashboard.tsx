@@ -38,21 +38,32 @@ export function Dashboard() {
 
   // 数据轮询（仅挂载时启动一次）
   useEffect(() => {
+    // 标记 stats/summary 是否可用，首次 404 后不再重复请求
+    let summaryAvailable = true;
+
     const fetchData = async () => {
       try {
-        const [s, wan, devices, blocks, sm] = await Promise.all([
+        const [s, wan, devices, blocks] = await Promise.all([
           getSystemStats(),
           getWanInterfaces(),
           getOnlineDevices(),
           getDnsBlockStats(),
-          getStatsSummary(),
         ]);
         setStats(s);
         setWanList(wan.data);
         setOnlineDevices(devices.data);
         setBlockStats(blocks.data);
-        setSummary(sm);
       } catch { /* 后端未就绪时静默 */ }
+
+      // 累计统计为可选接口，首次 404 后不再轮询
+      if (summaryAvailable) {
+        const sm = await getStatsSummary();
+        if (sm === undefined) {
+          summaryAvailable = false;
+        } else {
+          setSummary(sm);
+        }
+      }
     };
 
     // 首次加载

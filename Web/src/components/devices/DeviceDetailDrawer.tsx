@@ -26,6 +26,17 @@ const KIND_OPTIONS: { value: number; label: string; icon: string }[] = [
   { value: 4, label: '电视', icon: 'tv' },
   { value: 5, label: 'IoT', icon: 'smart_toy' },
   { value: 6, label: '其他', icon: 'other_houses' },
+  { value: 7, label: '路由器', icon: 'router' },
+  { value: 8, label: '智能插座', icon: 'power' },
+  { value: 9, label: '摄像头', icon: 'videocam' },
+  { value: 10, label: '灯光开关', icon: 'light' },
+  { value: 11, label: '传感器', icon: 'sensors' },
+  { value: 12, label: '打印机', icon: 'printer' },
+  { value: 13, label: '音箱', icon: 'speaker' },
+  { value: 14, label: '游戏机', icon: 'gamepad' },
+  { value: 15, label: '手表', icon: 'watch' },
+  { value: 16, label: '空调', icon: 'ac_unit' },
+  { value: 17, label: '厨房电器', icon: 'kitchen' },
 ]
 
 function getKindInfo(kind?: number) {
@@ -210,7 +221,7 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
         </div>
       ) : device ? (
         <div className="flex flex-col h-full">
-          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
 
             {/* ── 状态栏 ── */}
             <div className="flex items-center gap-2 flex-wrap">
@@ -224,8 +235,8 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
 
             {/* ── 基本信息（只读） ── */}
             <section>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] mb-3">基本信息</h3>
-              <div className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] mb-2">基本信息</h3>
+              <div className="space-y-2">
                 <InfoRow label="MAC" value={device.mac || '-'} mono />
                 <EditField label="IP">
                   <input
@@ -233,7 +244,7 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
                     value={form.ip}
                     onChange={(e) => updateForm('ip', e.target.value)}
                     placeholder="输入 IP 地址"
-                    className="w-full text-sm px-3 py-1.5 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40 font-mono"
+                    className="w-full text-sm px-2.5 py-1 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40 font-mono"
                   />
                 </EditField>
                 <InfoRow label="接口" value={device.interfaceName || '-'} />
@@ -242,13 +253,10 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
               </div>
             </section>
 
-            {/* ── 分隔线 ── */}
-            <div className="border-t border-[var(--color-border-subtle)]" />
-
             {/* ── 自定义信息（可编辑） ── */}
             <section>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] mb-3">自定义信息</h3>
-              <div className="space-y-3.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] mb-2">自定义信息</h3>
+              <div className="space-y-2.5">
                 {/* 别名 */}
                 <EditField label="别名">
                   <input
@@ -256,7 +264,7 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
                     value={form.name}
                     onChange={(e) => updateForm('name', e.target.value)}
                     placeholder="输入设备别名"
-                    className="w-full text-sm px-3 py-1.5 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
+                    className="w-full text-sm px-2.5 py-1 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40"
                   />
                 </EditField>
 
@@ -265,7 +273,7 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
                   <select
                     value={form.memberId}
                     onChange={(e) => updateForm('memberId', parseInt(e.target.value) || 0)}
-                    className="w-full text-sm px-3 py-1.5 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40 appearance-none"
+                    className="w-full text-sm px-2.5 py-1 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40 appearance-none"
                   >
                     <option value={0}>- 未分配 -</option>
                     {members.map((m) => (
@@ -279,7 +287,7 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
                   <select
                     value={form.groupId}
                     onChange={(e) => updateForm('groupId', parseInt(e.target.value) || 0)}
-                    className="w-full text-sm px-3 py-1.5 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40 appearance-none"
+                    className="w-full text-sm px-2.5 py-1 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40 appearance-none"
                   >
                     <option value={0}>- 未分组 -</option>
                     {groups.map((g) => (
@@ -290,14 +298,14 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
 
                 {/* 设备种类 */}
                 <EditField label="设备种类">
-                  <div className="flex gap-1.5 flex-wrap">
+                  <div className="flex gap-1 flex-wrap">
                     {KIND_OPTIONS.map((opt) => (
                       <button
                         key={opt.value}
                         type="button"
                         onClick={() => updateForm('kind', opt.value)}
                         className={`
-                          inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg border transition-all
+                          inline-flex items-center gap-1 px-2 py-1 text-xs rounded-lg border transition-all
                           ${form.kind === opt.value
                             ? 'border-[color:var(--color-brand-400)] bg-[color:var(--color-brand-50)] dark:bg-[color:var(--color-brand-900)]/30 text-[color:var(--color-brand-700)] dark:text-[color:var(--color-brand-200)]'
                             : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-default)] hover:bg-[var(--color-surface-2)]'
@@ -318,37 +326,37 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
                     onChange={(e) => updateForm('remark', e.target.value)}
                     placeholder="输入备注信息"
                     rows={2}
-                    className="w-full text-sm px-3 py-1.5 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40 resize-none"
+                    className="w-full text-sm px-2.5 py-1 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-0)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand-500)]/40 resize-none"
                   />
                 </EditField>
 
                 {/* 静态IP */}
-                <div className="flex items-center justify-between py-1">
-                  <div>
-                    <span className="text-sm font-medium text-[var(--color-text-primary)]">静态IP</span>
-                    <p className="text-xs text-[var(--color-text-tertiary)] mt-0.5">锁定此设备 IP 地址，自动同步 DHCP 绑定</p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={form.staticIP}
-                    onClick={() => updateForm('staticIP', !form.staticIP)}
-                    className={`
-                      relative inline-flex items-center h-5 w-9 shrink-0 cursor-pointer rounded-full
-                      transition-colors duration-200 ease-out
-                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/55
-                      ${form.staticIP ? 'bg-[color:var(--color-brand-500)]' : 'bg-[var(--color-surface-3)]'}
-                    `}
-                  >
-                    <span
+                <div className="flex items-center gap-3">
+                  <span className="w-14 shrink-0 text-xs text-[var(--color-text-tertiary)]">静态IP</span>
+                  <div className="flex items-center justify-between flex-1 gap-2">
+                    <span className="text-xs text-[var(--color-text-tertiary)]">锁定此设备 IP 地址，自动同步 DHCP 绑定</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={form.staticIP}
+                      onClick={() => updateForm('staticIP', !form.staticIP)}
                       className={`
-                        pointer-events-none absolute inline-block h-4 w-4 rounded-full bg-white shadow-sm
-                        transition-all duration-200 ease-out
-                        top-0.5
-                        ${form.staticIP ? 'left-[18px]' : 'left-0.5'}
+                        relative inline-flex items-center h-5 w-9 shrink-0 cursor-pointer rounded-full
+                        transition-colors duration-200 ease-out
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-500)]/55
+                        ${form.staticIP ? 'bg-[color:var(--color-brand-500)]' : 'bg-[var(--color-surface-3)]'}
                       `}
-                    />
-                  </button>
+                    >
+                      <span
+                        className={`
+                          pointer-events-none absolute inline-block h-4 w-4 rounded-full bg-white shadow-sm
+                          transition-all duration-200 ease-out
+                          top-0.5
+                          ${form.staticIP ? 'left-[18px]' : 'left-0.5'}
+                        `}
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
             </section>
@@ -414,9 +422,9 @@ function InfoRow({ label, value, mono = false }: { label: string; value: string;
 
 function EditField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
-      <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">{label}</label>
-      {children}
+    <div className="flex items-center gap-3">
+      <label className="w-14 shrink-0 text-xs text-[var(--color-text-tertiary)]">{label}</label>
+      <div className="flex-1 min-w-0">{children}</div>
     </div>
   )
 }
