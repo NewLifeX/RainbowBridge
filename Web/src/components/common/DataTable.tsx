@@ -136,7 +136,8 @@ export function DataTable<T>({
   // 搜索过滤
   const safeData = data ?? [];
   const filtered = useMemo(() => {
-    if (!search || !searchFields?.length) return safeData
+    // 外部搜索模式下由服务端过滤，跳过客户端过滤
+    if (isExternalSearch || !search || !searchFields?.length) return safeData
     const q = search.toLowerCase()
     return safeData.filter((row) =>
       searchFields.some((field) => {
@@ -144,7 +145,7 @@ export function DataTable<T>({
         return val != null && String(val).toLowerCase().includes(q)
       }),
     )
-  }, [safeData, search, searchFields])
+  }, [isExternalSearch, safeData, search, searchFields])
 
   // 排序：外部控制模式下跳过客户端排序（数据已由服务器排序）
   const sorted = useMemo(() => {
@@ -240,7 +241,7 @@ export function DataTable<T>({
   return (
     <div className={cn('space-y-3', className)}>
       {/* 查询栏 */}
-      {searchFields && searchFields.length > 0 && (
+      {(searchFields && searchFields.length > 0 || isExternalSearch) && (
         <div className="flex items-center gap-2 max-md:flex-col max-md:items-stretch">
           <div className="relative flex-1 max-w-sm max-md:max-w-none">
             <Icon

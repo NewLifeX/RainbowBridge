@@ -54,11 +54,11 @@ public class DeviceController : ControllerBase
         // 构建筛选条件
         var exp = BuildDeviceFilter(groupId, online, search);
 
-        // 触发后台异步扫描（受 30 秒冷却限制，不阻塞响应）
+        // 触发后台异步扫描（受 60 秒冷却限制，不阻塞响应）
         // DeviceRefreshService 为 Singleton，Task.Run 捕获的闭包安全
         _ = Task.Run(async () =>
         {
-            try { await _refreshService.TryRefreshAsync(); }
+            try { await _refreshService.TryRefreshAsync(TimeSpan.FromSeconds(60)); }
             catch (Exception ex) { XTrace.WriteLine("DeviceController.GetDevices 后台扫描异常: {0}", ex); }
         });
 
@@ -325,21 +325,7 @@ public class DeviceController : ControllerBase
         // 再触发本机信息注册
         await _refreshService.RefreshLocalAsync();
 
-        // 等待 DeviceHistoryTracker 处理新数据（最多 3 秒）
-        // 通过检查 DeviceOnline 中的新记录是否已同步到 Device 表
-        var retries = 0;
-        while (retries < 6)
-        {
-            // 查找 DeviceOnline 表中尚未关联 Device 的记录
-            var unlinked = DeviceOnline.FindAll(DeviceOnline._.DeviceId == 0);
-            if (unlinked.Count == 0) break;
-
-            // 手动触发一次 DeviceHistoryTracker 处理
-            // 新插入的 DeviceOnline 记录需要等待下一次 TimerX 触发（最长 30 秒）
-            // 这里等待 500ms 后重试
-            await Task.Delay(500);
-            retries++;
-        }
+        // DeviceHistoryTracker 异步处理 DeviceOnline→Device 关联（每 30 秒定时运行），不阻塞等待
 
         // 构建筛选条件
         var exp = BuildDeviceFilter(groupId, online, search);
@@ -391,7 +377,7 @@ public class DeviceController : ControllerBase
         }
 
         if (!search.IsNullOrEmpty())
-            exp &= Device._.Mac.Contains(search) | Device._.IP.Contains(search) | Device._.HostName.Contains(search) | Device._.Name.Contains(search);
+            exp &= Device._.Mac.Contains(search) | Device._.IP.Contains(search) | Device._.HostName.Contains(search) | Device._.Name.Contains(search) | Device._.Vendor.Contains(search);
 
         return exp;
     }

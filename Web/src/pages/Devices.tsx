@@ -174,13 +174,9 @@ export function Devices() {
       if (resp.stat) setApiStat(resp.stat as { online: number; offline: number; blocked: number; total: number })
     } catch { /* 静默 */ }
 
-    // 触发后台 ARP 采集 + 本机注册，最多等 1200ms
+    // 触发后台 ARP 采集 + 本机注册（后端已无等待循环，响应迅速）
     try {
-      const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200))
-      const refreshed = await Promise.race([
-        refreshDevices(1, pageSize, s.key || undefined, s.dir === 'desc', groupIdParam, onlineParam, debouncedSearch || undefined),
-        timeout,
-      ])
+      const refreshed = await refreshDevices(1, pageSize, s.key || undefined, s.dir === 'desc', groupIdParam, onlineParam, debouncedSearch || undefined)
       if (refreshed) {
         setDevices(refreshed.data)
         setTotalCount(refreshed.page?.totalCount ?? refreshed.data.length)
