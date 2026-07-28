@@ -58,7 +58,6 @@
     "onlineDevices": "Online Devices",
     "dnsBlockStats": "DNS Block Stats",
     "todayBlocked": "Blocked Today",
-    "quickActions": "Quick Actions",
     "adminPanel": "Admin Panel"
   },
   "devices": {

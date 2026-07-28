@@ -234,25 +234,6 @@ export function Dashboard() {
         </div>
       )}
 
-      {/* 快捷操作 */}
-      <div className="glass-panel p-4 mb-6">
-        <h2 className="text-lg font-semibold mb-3 flex items-center gap-2 text-[var(--color-text-primary)]">
-          <Icon name="bolt" size="base" className="text-[var(--color-warning)]" />
-          快捷操作
-        </h2>
-        <div className="flex flex-wrap gap-3">
-          <QuickAction icon="sync" label="刷新数据" variant="ghost"
-            onClick={() => window.location.reload()}
-          />
-          <QuickAction icon="admin_panel_settings" label="后台管理" variant="ghost"
-            onClick={() => window.open('/admin', '_blank')}
-          />
-          <QuickAction icon="settings" label="系统设置" variant="ghost"
-            onClick={() => window.location.href = '/settings'}
-          />
-        </div>
-      </div>
-
       {/* 实时流量图 */}
       <div className="glass-panel p-4 mb-6">
         <div className="flex items-center justify-between mb-3">
@@ -439,22 +420,5 @@ function StatCard({ label, value, color }: { label: string; value: string; color
       <div className="text-2xl font-bold tracking-tight" style={{ color }}>{value}</div>
       <div className="text-sm text-[var(--color-text-secondary)] mt-1">{label}</div>
     </div>
-  );
-}
-function QuickAction({ icon, label, variant, onClick }: {
-  icon: string; label: string; variant: 'primary' | 'secondary' | 'ghost' | 'danger'; onClick: () => void;
-}) {
-  const base = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-95';
-  const variantClass = {
-    primary: 'bg-[image:var(--gradient-brand)] text-white',
-    secondary: 'bg-[var(--color-surface-2)] text-[var(--color-text-primary)] border border-[var(--color-border-subtle)]',
-    ghost: 'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)]',
-    danger: 'bg-[var(--color-danger-soft)] text-[var(--color-danger)] border border-[var(--color-danger)]/20 hover:bg-[var(--color-danger)]/20',
-  };
-  return (
-    <button className={`${base} ${variantClass[variant]}`} onClick={onClick}>
-      <Icon name={icon} size="lg" />
-      {label}
-    </button>
   );
 }

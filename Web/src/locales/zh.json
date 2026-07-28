@@ -58,7 +58,6 @@
     "onlineDevices": "在线终端",
     "dnsBlockStats": "DNS拦截统计",
     "todayBlocked": "今日拦截",
-    "quickActions": "快捷操作",
     "adminPanel": "后台管理"
   },
   "devices": {
