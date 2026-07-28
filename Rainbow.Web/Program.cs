@@ -102,7 +102,8 @@ public partial class Program
         {
             var shell = sp.GetRequiredService<ShellExecutor>();
             var routeManager = sp.GetService<INetworkRouteManager>();
-            return new WanManager(shell, routeManager);
+            var tracer = sp.GetService<ITracer>();
+            return new WanManager(shell, routeManager, tracer);
         });
         services.AddSingleton<NetworkOverviewService>();
         services.AddSingleton<PppManager>();

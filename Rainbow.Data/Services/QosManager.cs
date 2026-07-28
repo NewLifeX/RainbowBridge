@@ -10,6 +10,7 @@ namespace Rainbow.Services;
 public class QosManager
 {
     private readonly ShellExecutor _shell;
+    private readonly ITracer? _tracer;
     private TimerX? _monitorTimer;
 
     /// <summary>日志</summary>
@@ -17,12 +18,14 @@ public class QosManager
 
     /// <summary>构造流量整形管理器</summary>
     /// <param name="shell">Shell 执行器</param>
-    public QosManager(ShellExecutor shell) => _shell = shell ?? throw new ArgumentNullException(nameof(shell));
+    /// <param name="tracer">追踪器（可选）</param>
+    public QosManager(ShellExecutor shell, ITracer? tracer = null) => (_shell, _tracer) = (shell ?? throw new ArgumentNullException(nameof(shell)), tracer);
 
     /// <summary>应用所有已启用的 QoS 规则到系统</summary>
     /// <returns>应用结果</returns>
     public async Task<Boolean> ApplyAllAsync()
     {
+        using var span = _tracer?.NewSpan("QosApplyAll");
         try
         {
             var rules = QosRule.FindAll(QosRule._.Enable == true);
@@ -37,10 +40,14 @@ public class QosManager
             }
 
             Log.Info("[QosManager] 已应用 {0} 条 QoS 规则", rules.Count);
+
+            span?.AppendTag("ruleCount", rules.Count);
+            span?.AppendTag("interfaces", byInterface.Count());
             return true;
         }
         catch (Exception ex)
         {
+            span?.SetError(ex, null);
             Log.Error("[QosManager] 应用失败: {0}", ex.Message);
             return false;
         }
@@ -50,6 +57,8 @@ public class QosManager
     /// <param name="iface">网口名，空=所有网口</param>
     public async Task<Boolean> ClearAsync(String? iface = null)
     {
+        using var span = _tracer?.NewSpan("QosClear");
+        span?.AppendTag($"interface={iface ?? "*"}");
         try
         {
             if (!iface.IsNullOrEmpty())
@@ -68,6 +77,7 @@ public class QosManager
         }
         catch (Exception ex)
         {
+            span?.SetError(ex, null);
             Log.Error("[QosManager] 清除失败: {0}", ex.Message);
             return false;
         }

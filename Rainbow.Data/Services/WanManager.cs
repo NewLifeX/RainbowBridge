@@ -28,13 +28,17 @@ public class WanManager
     private TimerX _failoverTimer;
     private Int32 _checking;
 
+    private readonly ITracer? _tracer;
+
     /// <summary>构造多 WAN 口管理器</summary>
     /// <param name="shell">Shell 执行器（可选）</param>
     /// <param name="routeManager">路由管理器（可选，用于 WAN/LAN 分类）</param>
-    public WanManager(ShellExecutor shell = null, INetworkRouteManager? routeManager = null)
+    /// <param name="tracer">追踪器（可选）</param>
+    public WanManager(ShellExecutor shell = null, INetworkRouteManager? routeManager = null, ITracer? tracer = null)
     {
         Shell = shell;
         RouteManager = routeManager;
+        _tracer = tracer;
     }
 
     /// <summary>获取所有 WAN 口状态</summary>
@@ -45,6 +49,7 @@ public class WanManager
     /// <returns>同步后的WAN接口列表</returns>
     public async Task<IList<WanInterface>> ScanAndSyncAsync()
     {
+        using var span = _tracer?.NewSpan("WanScanSync");
         var list = new List<WanInterface>();
         var added = 0;
         var updated = 0;
@@ -113,6 +118,7 @@ public class WanManager
         }
         catch (Exception ex)
         {
+            span?.SetError(ex, null);
             Log.Error("WAN扫描异常：{0}", ex.Message);
         }
 
@@ -130,6 +136,10 @@ public class WanManager
         }
 
         Log.Info("WAN扫描完成：新增{0}，更新{1}，总计{2}", added, updated, list.Count);
+
+        span?.AppendTag("added", added);
+        span?.AppendTag("updated", updated);
+        span?.AppendTag("total", list.Count);
         return list;
     }
 

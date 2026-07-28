@@ -20,15 +20,20 @@ public class PppManager
     private TimerX _reconnectTimer;
     private Int32 _reconnecting;
 
+    private readonly ITracer? _tracer;
+
     /// <summary>构造 PPPoE 拨号管理器</summary>
     /// <param name="shell">Shell 执行器（可选）</param>
-    public PppManager(ShellExecutor shell = null) { Shell = shell; }
+    /// <param name="tracer">追踪器（可选）</param>
+    public PppManager(ShellExecutor shell = null, ITracer? tracer = null) { Shell = shell; _tracer = tracer; }
 
     /// <summary>发起拨号连接</summary>
     /// <param name="provider">拨号提供者名（可选，默认取第一个启用账号的接口）</param>
     /// <returns>执行结果</returns>
     public async Task<ShellResult> ConnectAsync(String provider = null)
     {
+        using var span = _tracer?.NewSpan("PppConnect");
+
         var account = PppoeAccount.FindAll().FirstOrDefault(a => a.Enable);
         if (account == null)
         {
@@ -42,6 +47,9 @@ public class PppManager
         }
         var result = await Shell.ExecuteAsync("pon", provider ?? account.Interface ?? "eth0");
         LogNetworkLog("PPPoE.Connect", $"接口:{account.Interface}", result.Elapsed, result.Success);
+
+        span?.AppendTag($"interface={provider ?? account.Interface}");
+        span?.AppendTag($"success={result.Success}");
 
         // 连接成功时更新实体字段
         if (result.Success)
@@ -76,6 +84,8 @@ public class PppManager
     /// <returns>执行结果</returns>
     public async Task<ShellResult> DisconnectAsync(String provider = null)
     {
+        using var span = _tracer?.NewSpan("PppDisconnect");
+
         if (Shell == null)
         {
             LogNetworkLog("PPPoE.Disconnect", "Shell未配置", 0, false);
@@ -85,6 +95,9 @@ public class PppManager
         var iface = account?.Interface ?? provider ?? "eth0";
         var result = await Shell.ExecuteAsync("poff", iface);
         LogNetworkLog("PPPoE.Disconnect", $"接口:{iface}", result.Elapsed, result.Success);
+
+        span?.AppendTag($"interface={iface}");
+        span?.AppendTag($"success={result.Success}");
 
         // 断开时更新实体字段
         if (result.Success && account != null)
@@ -159,6 +172,7 @@ public class PppManager
     /// <returns>同步后的 PPPoE 账号列表</returns>
     public async Task<IList<PppoeAccount>> ScanAndSyncAsync()
     {
+        using var span = _tracer?.NewSpan("PppScanSync");
         var added = 0;
         var updated = 0;
         var list = new List<PppoeAccount>();
@@ -263,6 +277,7 @@ public class PppManager
         }
         catch (Exception ex)
         {
+            span?.SetError(ex, null);
             Log.Error("PPPoE扫描异常：{0}", ex.Message);
         }
 
@@ -277,6 +292,10 @@ public class PppManager
         }
 
         Log.Info("PPPoE扫描完成：新增{0}，更新{1}，总计{2}", added, updated, list.Count);
+
+        span?.AppendTag("added", added);
+        span?.AppendTag("updated", updated);
+        span?.AppendTag("total", list.Count);
         return list;
     }
 

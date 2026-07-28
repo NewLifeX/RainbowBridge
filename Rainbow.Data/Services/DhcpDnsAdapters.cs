@@ -265,6 +265,7 @@ public class DnsmasqAdapter : IDhcpDnsAdapter
         try
         {
             sb.AppendLine("# Rainbow dnsmasq 配置 — 自动生成，请勿手动编辑");
+            sb.AppendLine("log-facility=/var/log/dnsmasq.log");
             sb.AppendLine();
 
             // DNS 上游服务器

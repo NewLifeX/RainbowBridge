@@ -12,24 +12,31 @@ public class DnsmasqManager
 {
     private readonly ShellExecutor _shell;
     private readonly IDhcpDnsAdapter _adapter;
+    private readonly ITracer? _tracer;
 
     /// <summary>构造 Dnsmasq 管理器</summary>
     /// <param name="shell">Shell 执行器</param>
     /// <param name="adapter">DHCP/DNS 适配器</param>
-    public DnsmasqManager(ShellExecutor shell, IDhcpDnsAdapter adapter)
+    /// <param name="tracer">追踪器</param>
+    public DnsmasqManager(ShellExecutor shell, IDhcpDnsAdapter adapter, ITracer? tracer = null)
     {
         _shell = shell ?? throw new ArgumentNullException(nameof(shell));
         _adapter = adapter ?? throw new ArgumentNullException(nameof(adapter));
+        _tracer = tracer;
     }
 
     /// <summary>从 SQLite 读取全量配置，生成 dnsmasq 配置并应用</summary>
     /// <returns>是否成功</returns>
     public async Task<Boolean> ApplyAsync()
     {
+        using var span = _tracer?.NewSpan("DnsmasqApply");
         try
         {
             // 1. 从 SQLite 读取全量配置
             var config = LoadConfigFromDatabase();
+            span?.AppendTag("pools", config.Pools.Count);
+            span?.AppendTag("bindings", config.Bindings.Count);
+            span?.AppendTag("dnsRules", config.BlacklistDomains.Count + config.HijackRules.Count);
 
             // 2. 备份旧配置
             var configPath = _adapter.RainbowConfigPath;
@@ -56,6 +63,7 @@ public class DnsmasqManager
         }
         catch (Exception ex)
         {
+            span?.SetError(ex, null);
             XTrace.WriteException(ex);
             return false;
         }
@@ -260,6 +268,7 @@ public class DnsmasqManager
     /// <returns>扫描结果（新增/更新/跳过计数）</returns>
     public async Task<DhcpScanResult> ScanAndSyncAsync()
     {
+        using var span = _tracer?.NewSpan("DnsmasqScanSync");
         var result = new DhcpScanResult();
 
         try
@@ -360,9 +369,15 @@ public class DnsmasqManager
 
             XTrace.WriteLine("[DnsmasqManager] 扫描完成: 池新增={0},更新={1}; 绑定新增={2},更新={3}",
                 result.PoolsAdded, result.PoolsUpdated, result.BindingsAdded, result.BindingsUpdated);
+
+            span?.AppendTag("poolsAdded", result.PoolsAdded);
+            span?.AppendTag("poolsUpdated", result.PoolsUpdated);
+            span?.AppendTag("bindingsAdded", result.BindingsAdded);
+            span?.AppendTag("bindingsUpdated", result.BindingsUpdated);
         }
         catch (Exception ex)
         {
+            span?.SetError(ex, null);
             XTrace.WriteException(ex);
         }
 

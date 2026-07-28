@@ -21,6 +21,7 @@ public class FirewallManager
     /// <summary>日志实例</summary>
     public ILog Log { get; set; } = Logger.Null;
     private readonly IFirewallAdapter? _adapter;
+    private readonly ITracer? _tracer;
     private TimerX _scheduleTimer;
     private readonly ConcurrentDictionary<Int32, (String StartTime, String EndTime, Int32 WeekDays)> _schedules = new();
     private Int32 _scheduling;
@@ -31,7 +32,8 @@ public class FirewallManager
     /// <param name="shell">Shell 执行器（可选）</param>
     /// <param name="backup">配置备份（可选）</param>
     /// <param name="adapter">防火墙适配器（可选）</param>
-    public FirewallManager(ShellExecutor shell = null, ConfigBackup backup = null, IFirewallAdapter? adapter = null) { Shell = shell; Backup = backup; _adapter = adapter; }
+    /// <param name="tracer">追踪器（可选）</param>
+    public FirewallManager(ShellExecutor shell = null, ConfigBackup backup = null, IFirewallAdapter? adapter = null, ITracer? tracer = null) { Shell = shell; Backup = backup; _adapter = adapter; _tracer = tracer; }
 
     /// <summary>设置规则的时间段策略</summary>
     /// <param name="ruleId">规则编号</param>
@@ -87,6 +89,8 @@ public class FirewallManager
     /// <returns>扫描结果</returns>
     public async Task<FirewallScanResult> ScanAndSaveAsync()
     {
+        using var span = _tracer?.NewSpan("FirewallScanSave");
+
         if (Interlocked.CompareExchange(ref _scanning, 1, 0) != 0)
             return FirewallScanResult.Fail("正在扫描中，请稍后再试");
 
@@ -147,10 +151,15 @@ public class FirewallManager
             _lastScanResult = FirewallScanResult.Ok(totalFound, inserted, updated, dbTotal);
             Log.Info("防火墙扫描完成：发现 {0} 条，新增 {1} 条，更新 {2} 条，共 {3} 条",
                 totalFound, inserted, updated, dbTotal);
+
+            span?.AppendTag("totalFound", totalFound);
+            span?.AppendTag("inserted", inserted);
+            span?.AppendTag("updated", updated);
             return _lastScanResult;
         }
         catch (Exception ex)
         {
+            span?.SetError(ex, null);
             Log.Error("防火墙扫描异常：{0}", ex.Message);
             _lastScanResult = FirewallScanResult.Fail(ex.Message);
             return _lastScanResult;
@@ -169,6 +178,9 @@ public class FirewallManager
     /// <returns>执行结果</returns>
     public async Task<ShellResult> SaveRulesAsync()
     {
+        using var span = _tracer?.NewSpan("FirewallSaveRules");
+        span?.AppendTag($"adapter={_adapter?.GetType().Name}");
+
         if (_adapter != null)
         {
             var ok = await _adapter.SaveAsync();
