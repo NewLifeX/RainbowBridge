@@ -1,13 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 using System.Runtime.Serialization;
 using System.Web.Script.Serialization;
 using System.Xml.Serialization;
 using NewLife;
 using NewLife.Data;
-using NewLife.Log;
 using XCode;
 using XCode.Cache;
 using XCode.Configuration;
@@ -15,23 +13,23 @@ using XCode.DataAccessLayer;
 
 namespace Rainbow.Entity;
 
-/// <summary>DNS查询日志。从dnsmasq日志解析，记录每笔DNS查询的客户端/域名/结果，按月分表保留30天</summary>
+/// <summary>DNS查询日志。从dnsmasq日志解析，记录每笔DNS查询的客户端/域名/结果</summary>
 [Serializable]
 [DataObject]
-[Description("DNS查询日志。从dnsmasq日志解析，记录每笔DNS查询的客户端/域名/结果，按月分表保留30天")]
+[Description("DNS查询日志。从dnsmasq日志解析，记录每笔DNS查询的客户端/域名/结果")]
 [BindIndex("IX_DnsQueryLog_ClientIP_QueryTime", false, "ClientIP,QueryTime")]
 [BindIndex("IX_DnsQueryLog_Domain_QueryTime", false, "Domain,QueryTime")]
 [BindIndex("IX_DnsQueryLog_QueryTime", false, "QueryTime")]
-[BindTable("DnsQueryLog", Description = "DNS查询日志。从dnsmasq日志解析，记录每笔DNS查询的客户端/域名/结果，按月分表保留30天", ConnName = "Rainbow", DbType = DatabaseType.None)]
+[BindTable("DnsQueryLog", Description = "DNS查询日志。从dnsmasq日志解析，记录每笔DNS查询的客户端/域名/结果", ConnName = "Rainbow", DbType = DatabaseType.None)]
 public partial class DnsQueryLog
 {
     #region 属性
     private Int64 _Id;
-    /// <summary>编号。雪花ID，按月分表自动清理</summary>
+    /// <summary>编号。雪花ID</summary>
     [DisplayName("编号")]
-    [Description("编号。雪花ID，按月分表自动清理")]
+    [Description("编号。雪花ID")]
     [DataObjectField(true, false, false, 0)]
-    [BindColumn("Id", "编号。雪花ID，按月分表自动清理", "", DataScale = "timeShard:yyyyMMdd")]
+    [BindColumn("Id", "编号。雪花ID", "", DataScale = "time")]
     public Int64 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private DateTime _QueryTime;
@@ -174,34 +172,13 @@ public partial class DnsQueryLog
     {
         return Delete(_.Id.Between(start, end, Meta.Factory.Snow), maximumRows);
     }
-
-    /// <summary>删除指定时间段内的数据表</summary>
-    /// <param name="start">开始时间</param>
-    /// <param name="end">结束时间</param>
-    /// <returns>清理行数</returns>
-    public static Int32 DropWith(DateTime start, DateTime end)
-    {
-        return Meta.AutoShard(start, end, session =>
-        {
-            try
-            {
-                return session.Execute($"Drop Table {session.FormatedTableName}");
-            }
-            catch (Exception ex)
-            {
-                XTrace.WriteException(ex);
-                return 0;
-            }
-        }
-        ).Sum();
-    }
     #endregion
 
     #region 字段名
     /// <summary>取得DNS查询日志字段信息的快捷方式</summary>
     public partial class _
     {
-        /// <summary>编号。雪花ID，按月分表自动清理</summary>
+        /// <summary>编号。雪花ID</summary>
         public static readonly Field Id = FindByName("Id");
 
         /// <summary>查询时间。dnsmasq日志行时间戳</summary>
@@ -231,7 +208,7 @@ public partial class DnsQueryLog
     /// <summary>取得DNS查询日志字段名称的快捷方式</summary>
     public partial class __
     {
-        /// <summary>编号。雪花ID，按月分表自动清理</summary>
+        /// <summary>编号。雪花ID</summary>
         public const String Id = "Id";
 
         /// <summary>查询时间。dnsmasq日志行时间戳</summary>
@@ -254,8 +231,6 @@ public partial class DnsQueryLog
 
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
-
-        static Field FindByName(String name) => Meta.Table.FindByName(name)!;
     }
     #endregion
 }

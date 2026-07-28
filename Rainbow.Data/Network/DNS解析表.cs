@@ -139,7 +139,7 @@ public partial class DnsResolution
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -159,7 +159,7 @@ public partial class DnsResolution
         if (queryType == null) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Domain.EqualIgnoreCase(domain) && e.IP.EqualIgnoreCase(ip) && e.QueryType.EqualIgnoreCase(queryType));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Domain.EqualIgnoreCase(domain) && e.IP.EqualIgnoreCase(ip) && e.QueryType.EqualIgnoreCase(queryType));
 
         return Find(_.Domain == domain & _.IP == ip & _.QueryType == queryType);
     }
@@ -172,7 +172,7 @@ public partial class DnsResolution
         if (domain == null) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.Domain.EqualIgnoreCase(domain));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Domain.EqualIgnoreCase(domain));
 
         return FindAll(_.Domain == domain);
     }
@@ -187,7 +187,7 @@ public partial class DnsResolution
         if (ip == null) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.Domain.EqualIgnoreCase(domain) && e.IP.EqualIgnoreCase(ip));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Domain.EqualIgnoreCase(domain) && e.IP.EqualIgnoreCase(ip));
 
         return FindAll(_.Domain == domain & _.IP == ip);
     }
@@ -200,7 +200,7 @@ public partial class DnsResolution
         if (ip == null) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.IP.EqualIgnoreCase(ip));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.IP.EqualIgnoreCase(ip));
 
         return FindAll(_.IP == ip);
     }
@@ -287,8 +287,6 @@ public partial class DnsResolution
 
         /// <summary>更新时间</summary>
         public const String UpdateTime = "UpdateTime";
-
-        static Field FindByName(String name) => Meta.Table.FindByName(name)!;
     }
     #endregion
 }

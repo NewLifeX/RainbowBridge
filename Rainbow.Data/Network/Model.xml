@@ -502,9 +502,9 @@
         <Index Columns="Priority" />
       </Indexes>
     </Table>
-    <Table Name="DnsQueryLog" Description="DNS查询日志。从dnsmasq日志解析，记录每笔DNS查询的客户端/域名/结果，按月分表保留30天" InsertOnly="True">
+    <Table Name="DnsQueryLog" Description="DNS查询日志。从dnsmasq日志解析，记录每笔DNS查询的客户端/域名/结果" InsertOnly="True">
       <Columns>
-        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="timeShard:yyyyMMdd" Description="编号。雪花ID，按月分表自动清理" />
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号。雪花ID" />
         <Column Name="QueryTime" DataType="DateTime" Description="查询时间。dnsmasq日志行时间戳" />
         <Column Name="ClientIP" DataType="String" Length="45" Description="客户端IP。发起DNS查询的内网IP" />
         <Column Name="Domain" DataType="String" Master="True" Length="255" Description="请求域名。如www.baidu.com" />
