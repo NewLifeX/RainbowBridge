@@ -169,7 +169,7 @@ public class OuiLookupService
                 Log.Info("OUI在线更新：已清空 {0} 条旧记录", deleted);
 
                 // 批量写入
-                var inserted = OuiPrefix.BatchUpsert(records, 1);
+                var inserted = OuiPrefix.BatchInsert(records, 1);
                 Log.Info("OUI在线更新：已写入 {0} 条新记录", inserted);
 
                 result.Count = inserted;
@@ -379,7 +379,7 @@ public class OuiLookupService
                 Log.Info("OUI更新(NewLife)：已清空 {0} 条旧记录", deleted);
 
                 // 批量写入
-                var inserted = OuiPrefix.BatchUpsert(records, 2);
+                var inserted = OuiPrefix.BatchInsert(records, 2);
                 Log.Info("OUI更新(NewLife)：已写入 {0} 条新记录", inserted);
 
                 result.Count = inserted;

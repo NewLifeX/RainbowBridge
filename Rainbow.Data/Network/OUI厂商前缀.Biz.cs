@@ -169,6 +169,41 @@ public partial class OuiPrefix : Entity<OuiPrefix>
         return count;
     }
 
+    /// <summary>批量插入 OUI 记录。配合 DeleteBySource 使用，先删后插，避免唯一索引冲突</summary>
+    /// <param name="records">OUI → 厂商名 映射</param>
+    /// <param name="source">数据来源</param>
+    /// <returns>写入记录数</returns>
+    public static Int32 BatchInsert(Dictionary<String, String> records, Int32 source)
+    {
+        if (records == null || records.Count == 0) return 0;
+
+        var now = DateTime.Now;
+        var list = new List<OuiPrefix>(records.Count);
+
+        foreach (var kv in records)
+        {
+            var oui = kv.Key;
+            var vendor = kv.Value;
+            if (oui.IsNullOrEmpty() || vendor.IsNullOrEmpty()) continue;
+
+            list.Add(new OuiPrefix
+            {
+                Oui = oui,
+                Vendor = vendor,
+                Source = source,
+                CreateTime = now,
+                UpdateTime = now,
+            });
+        }
+
+        if (list.Count == 0) return 0;
+
+        // XCode 集合扩展方法，内部走 BatchInsert 批量 SQL
+        list.Insert();
+
+        return list.Count;
+    }
+
     /// <summary>清空指定来源的所有记录</summary>
     /// <param name="source">数据来源</param>
     /// <returns>删除记录数</returns>
