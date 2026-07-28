@@ -89,9 +89,13 @@ public class IptablesAdapter : IFirewallAdapter
     /// <summary>按 MAC 阻断转发流量（iptables FORWARD 链 DROP）</summary>
     /// <param name="mac">设备 MAC 地址</param>
     /// <returns>是否成功</returns>
+    /// <remarks>
+    /// 使用 -I FORWARD 1 插入到链首而非 -A 追加到链尾，确保 DROP 规则在
+    /// ACCEPT all 等宽放规则之前匹配，否则拉黑会失效。
+    /// </remarks>
     public async Task<Boolean> BlockMacAsync(String mac)
     {
-        var result = await _shell.ExecuteAsync("iptables", ["-A", "FORWARD", "-m", "mac", "--mac-source", mac, "-j", "DROP"], true);
+        var result = await _shell.ExecuteAsync("iptables", ["-I", "FORWARD", "1", "-m", "mac", "--mac-source", mac, "-j", "DROP"], true);
         return result.Success;
     }
 
