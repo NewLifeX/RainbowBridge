@@ -5,6 +5,7 @@ import { formatBytes } from '@/lib/utils'
 import { Skeleton } from '@/components/common'
 
 type Range = 'today' | '7d' | '30d'
+type Granularity = 'auto' | 'minute' | 'hour' | 'day'
 
 const RANGE_OPTIONS: { value: Range; label: String }[] = [
   { value: 'today', label: '今天' },
@@ -12,10 +13,18 @@ const RANGE_OPTIONS: { value: Range; label: String }[] = [
   { value: '30d', label: '近 30 天' },
 ]
 
+const GRANULARITY_OPTIONS: { value: Granularity; label: String }[] = [
+  { value: 'auto', label: '自动' },
+  { value: 'minute', label: '分钟' },
+  { value: 'hour', label: '小时' },
+  { value: 'day', label: '天' },
+]
+
 export function InterfaceStatsPage() {
   const [series, setSeries] = useState<InterfaceStatSeries[]>([])
   const [loading, setLoading] = useState(true)
   const [range, setRange] = useState<Range>('today')
+  const [granularity, setGranularity] = useState<Granularity>('auto')
   const [selectedMetric, setSelectedMetric] = useState<string>('traffic')
 
   const chartRef = useRef<HTMLDivElement>(null)
@@ -24,14 +33,14 @@ export function InterfaceStatsPage() {
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await getInterfaceStats({ range })
+      const data = await getInterfaceStats({ range, granularity })
       setSeries(data)
     } catch {
       setSeries([])
     } finally {
       setLoading(false)
     }
-  }, [range])
+  }, [range, granularity])
 
   useEffect(() => { fetchData() }, [fetchData])
 
@@ -55,6 +64,7 @@ export function InterfaceStatsPage() {
         seriesConfig.push({
           name: `${s.interfaceName} ↓ 下行`,
           type: 'line', smooth: true, symbol: 'none',
+          sampling: 'lttb',
           lineStyle: { width: 2 },
           itemStyle: { color },
           data: s.data.map(p => [p.time, p.rxBytes]),
@@ -145,6 +155,22 @@ export function InterfaceStatsPage() {
 
           <div className="w-px h-6 bg-[var(--color-border-subtle)]" />
 
+          {/* 粒度选择 */}
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-[var(--color-text-tertiary)]">粒度</label>
+            <div className="flex items-center gap-1 bg-[var(--color-surface-1)] rounded-lg p-0.5">
+              {GRANULARITY_OPTIONS.map((opt) => (
+                <button key={opt.value} onClick={() => setGranularity(opt.value)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${granularity === opt.value ? 'bg-[var(--color-brand-500)] text-white shadow-sm' : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]'}`}>
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="w-px h-6 bg-[var(--color-border-subtle)]" />
+
+          {/* 指标选择 */}
           <div className="flex items-center gap-2">
             <label className="text-xs text-[var(--color-text-tertiary)]">指标</label>
             <select value={selectedMetric} onChange={(e) => setSelectedMetric(e.target.value)}

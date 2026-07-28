@@ -549,6 +549,7 @@ export interface DeviceStatsQuery {
   groupId?: number
   memberId?: number
   range?: 'today' | '7d' | '30d'
+  granularity?: 'auto' | 'minute' | 'hour' | 'day'
 }
 
 export function getDeviceStats(params: DeviceStatsQuery) {
@@ -557,6 +558,7 @@ export function getDeviceStats(params: DeviceStatsQuery) {
   if (params.groupId) sp.set('groupId', params.groupId.toString())
   if (params.memberId) sp.set('memberId', params.memberId.toString())
   if (params.range) sp.set('range', params.range)
+  if (params.granularity) sp.set('granularity', params.granularity)
   const qs = sp.toString()
   return get<DeviceStatSeries[]>(`/stats/devices${qs ? `?${qs}` : ''}`)
 }
@@ -586,12 +588,14 @@ export interface InterfaceStatSeries {
 export interface InterfaceStatsQuery {
   interfaceName?: string
   range?: 'today' | '7d' | '30d'
+  granularity?: 'auto' | 'minute' | 'hour' | 'day'
 }
 
 export function getInterfaceStats(params: InterfaceStatsQuery) {
   const sp = new URLSearchParams()
   if (params.interfaceName) sp.set('interfaceName', params.interfaceName)
   if (params.range) sp.set('range', params.range)
+  if (params.granularity) sp.set('granularity', params.granularity)
   const qs = sp.toString()
   return get<InterfaceStatSeries[]>(`/stats/interfaces${qs ? `?${qs}` : ''}`)
 }

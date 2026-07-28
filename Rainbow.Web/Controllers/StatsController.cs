@@ -13,40 +13,23 @@ public class StatsController : ControllerBase
     /// <summary>获取设备流量趋势数据</summary>
     /// <remarks>
     /// 返回指定设备（或分组/成员下所有设备）的 Rx/Tx 时间序列表。
-    /// 粒度自动选择：range=今天 → 小时级，range=7d/30d → 天级。
+    /// granularity 可选：auto（根据 range 自动选择）/minute/hour/day。
     /// </remarks>
     /// <param name="deviceId">设备编号，null=全部</param>
     /// <param name="groupId">分组编号，null=全部</param>
     /// <param name="memberId">成员编号，null=全部</param>
     /// <param name="range">时间范围：today/7d/30d</param>
+    /// <param name="granularity">粒度：auto/minute/hour/day</param>
     /// <returns>多设备时间序列</returns>
     [HttpGet("devices")]
     public ActionResult GetDeviceStats(
         [FromQuery] Int32? deviceId = null,
         [FromQuery] Int32? groupId = null,
         [FromQuery] Int32? memberId = null,
-        [FromQuery] String? range = "today")
+        [FromQuery] String? range = "today",
+        [FromQuery] String? granularity = "auto")
     {
-        // 确定时间范围和粒度
-        var now = DateTime.Now;
-        DateTime start;
-        Boolean useHourGranularity;
-
-        switch (range?.ToLower())
-        {
-            case "7d":
-                start = now.AddDays(-7).Date;
-                useHourGranularity = false;
-                break;
-            case "30d":
-                start = now.AddDays(-30).Date;
-                useHourGranularity = false;
-                break;
-            default: // today
-                start = now.Date;
-                useHourGranularity = true;
-                break;
-        }
+        var (start, end, useGran) = ResolveTimeRange(range, granularity);
 
         // 确定筛选的设备 ID 列表
         var deviceIds = ResolveDeviceIds(deviceId, groupId, memberId);
@@ -58,17 +41,92 @@ public class StatsController : ControllerBase
         var deviceNames = devices.ToDictionary(d => d.Id, d => d.Name ?? d.HostName ?? d.Mac ?? $"设备#{d.Id}");
 
         // 按粒度查询
-        List<Object> series;
-        if (useHourGranularity)
+        List<Object> series = useGran switch
         {
-            series = QueryHourlySeries(deviceIds, deviceNames, start, now);
-        }
-        else
-        {
-            series = QueryDailySeries(deviceIds, deviceNames, start, now);
-        }
+            "minute" => QueryMinuteSeries(deviceIds, deviceNames, start, end),
+            "hour" => QueryHourlySeries(deviceIds, deviceNames, start, end),
+            "day" => QueryDailySeries(deviceIds, deviceNames, start, end),
+            _ => QueryHourlySeries(deviceIds, deviceNames, start, end),
+        };
 
         return this.OkData(series);
+    }
+
+    /// <summary>解析时间范围和粒度</summary>
+    private static (DateTime start, DateTime end, String granularity) ResolveTimeRange(String? range, String? granularity)
+    {
+        var now = DateTime.Now;
+        DateTime start;
+        String gran;
+
+        switch (range?.ToLower())
+        {
+            case "7d":
+                start = now.AddDays(-7).Date;
+                break;
+            case "30d":
+                start = now.AddDays(-30).Date;
+                break;
+            default: // today
+                start = now.Date;
+                break;
+        }
+
+        // 用户指定粒度优先
+        if (!granularity.IsNullOrEmpty() && granularity != "auto")
+            gran = granularity.ToLower();
+        else
+        {
+            // auto：根据时间范围自动选择
+            gran = range?.ToLower() switch
+            {
+                "7d" => "day",
+                "30d" => "day",
+                _ => "hour", // today → 小时
+            };
+        }
+
+        return (start, now, gran);
+    }
+
+    /// <summary>查询分钟级时间序列（粒度最细，适合查看短期细节）</summary>
+    private static List<Object> QueryMinuteSeries(
+        List<Int32> deviceIds,
+        Dictionary<Int32, String> deviceNames,
+        DateTime start,
+        DateTime end)
+    {
+        var stats = DeviceStat.FindAll(
+            DeviceStat._.DeviceId.In(deviceIds) &
+            DeviceStat._.StatTime >= start &
+            DeviceStat._.StatTime < end);
+
+        var groups = stats.GroupBy(s => s.DeviceId);
+        var result = new List<Object>();
+        foreach (var g in groups)
+        {
+            var deviceId = g.Key;
+            var data = g
+                .OrderBy(s => s.StatTime)
+                .Select(s => new
+                {
+                    time = s.StatTime.ToString("yyyy-MM-dd HH:mm"),
+                    rxBytes = s.RxBytes,
+                    txBytes = s.TxBytes,
+                    rxPackets = s.RxPackets,
+                    txPackets = s.TxPackets,
+                    connCount = s.ConnCount,
+                })
+                .ToList();
+
+            result.Add(new
+            {
+                deviceId,
+                deviceName = deviceNames.GetValueOrDefault(deviceId, $"设备#{deviceId}"),
+                data,
+            });
+        }
+        return result;
     }
 
     /// <summary>解析设备 ID 列表（支持 deviceId/groupId/memberId 三种筛选）</summary>
@@ -184,113 +242,143 @@ public class StatsController : ControllerBase
     /// <summary>获取网卡流量趋势数据</summary>
     /// <remarks>
     /// 返回指定网口的 Rx/Tx 时间序列，包括字节/包/错误/丢包等多维指标。
-    /// 粒度自动选择：range=今天 → 小时级，range=7d/30d → 天级。
+    /// granularity 可选：auto（根据 range 自动选择）/minute/hour/day。
     /// </remarks>
     /// <param name="interfaceName">网口名，null=全部</param>
     /// <param name="range">时间范围：today/7d/30d</param>
+    /// <param name="granularity">粒度：auto/minute/hour/day</param>
     /// <returns>多网口时间序列</returns>
     [HttpGet("interfaces")]
     public ActionResult GetInterfaceStats(
         [FromQuery] String? interfaceName = null,
-        [FromQuery] String? range = "today")
+        [FromQuery] String? range = "today",
+        [FromQuery] String? granularity = "auto")
     {
-        var now = DateTime.Now;
-        DateTime start;
-        Boolean useHourGranularity;
+        var (start, end, gran) = ResolveTimeRange(range, granularity);
 
-        switch (range?.ToLower())
+        switch (gran)
         {
-            case "7d":
-                start = now.AddDays(-7).Date;
-                useHourGranularity = false;
-                break;
-            case "30d":
-                start = now.AddDays(-30).Date;
-                useHourGranularity = false;
-                break;
+            case "minute":
+                return this.OkData(QueryInterfaceMinuteSeries(interfaceName, start, end));
+            case "hour":
+                return this.OkData(QueryInterfaceHourSeries(interfaceName, start, end));
+            case "day":
+                return this.OkData(QueryInterfaceDaySeries(interfaceName, start, end));
             default:
-                start = now.Date;
-                useHourGranularity = true;
-                break;
+                return this.OkData(QueryInterfaceHourSeries(interfaceName, start, end));
         }
+    }
 
-        if (useHourGranularity)
+    /// <summary>查询网口分钟级时间序列</summary>
+    private static List<Object> QueryInterfaceMinuteSeries(String? interfaceName, DateTime start, DateTime end)
+    {
+        var exp = InterfaceStat._.StatTime >= start & InterfaceStat._.StatTime < end;
+        if (!interfaceName.IsNullOrEmpty())
+            exp &= InterfaceStat._.InterfaceName == interfaceName;
+
+        var stats = InterfaceStat.FindAll(exp);
+        var groups = stats.GroupBy(s => s.InterfaceName ?? "");
+        var result = new List<Object>();
+        foreach (var g in groups)
         {
-            var exp = InterfaceHourStat._.StatHour >= start & InterfaceHourStat._.StatHour < now;
-            if (!interfaceName.IsNullOrEmpty())
-                exp &= InterfaceHourStat._.InterfaceName == interfaceName;
+            var name = g.Key;
+            if (name.IsNullOrEmpty()) continue;
 
-            var stats = InterfaceHourStat.FindAll(exp);
-            var groups = stats.GroupBy(s => s.InterfaceName ?? "");
-
-            var result = new List<Object>();
-            foreach (var g in groups)
+            result.Add(new
             {
-                var name = g.Key;
-                if (name.IsNullOrEmpty()) continue;
-
-                result.Add(new
+                interfaceName = name,
+                data = g.OrderBy(s => s.StatTime).Select(s => new
                 {
-                    interfaceName = name,
-                    data = g.OrderBy(s => s.StatHour).Select(s => new
-                    {
-                        time = s.StatHour.ToString("yyyy-MM-dd HH:mm"),
-                        rxBytes = s.RxBytes,
-                        txBytes = s.TxBytes,
-                        rxPackets = s.RxPackets,
-                        txPackets = s.TxPackets,
-                        rxBytesMax = s.RxBytesMax,
-                        txBytesMax = s.TxBytesMax,
-                        rxPacketsMax = s.RxPacketsMax,
-                        rxErrors = s.RxErrors,
-                        rxDropped = s.RxDropped,
-                        txErrors = s.TxErrors,
-                        txDropped = s.TxDropped,
-                        rxMulticast = s.RxMulticast,
-                        offlineCount = s.OfflineCount,
-                    }).ToList(),
-                });
-            }
-
-            return this.OkData(result);
+                    time = s.StatTime.ToString("yyyy-MM-dd HH:mm"),
+                    rxBytes = s.RxBytes,
+                    txBytes = s.TxBytes,
+                    rxPackets = s.RxPackets,
+                    txPackets = s.TxPackets,
+                    rxErrors = s.RxErrors,
+                    rxDropped = s.RxDropped,
+                    txErrors = s.TxErrors,
+                    txDropped = s.TxDropped,
+                }).ToList(),
+            });
         }
-        else
+        return result;
+    }
+
+    /// <summary>查询网口小时级时间序列</summary>
+    private static List<Object> QueryInterfaceHourSeries(String? interfaceName, DateTime start, DateTime end)
+    {
+        var exp = InterfaceHourStat._.StatHour >= start & InterfaceHourStat._.StatHour < end;
+        if (!interfaceName.IsNullOrEmpty())
+            exp &= InterfaceHourStat._.InterfaceName == interfaceName;
+
+        var stats = InterfaceHourStat.FindAll(exp);
+        var groups = stats.GroupBy(s => s.InterfaceName ?? "");
+        var result = new List<Object>();
+        foreach (var g in groups)
         {
-            var exp = InterfaceDayStat._.StatDay >= start & InterfaceDayStat._.StatDay < now;
-            if (!interfaceName.IsNullOrEmpty())
-                exp &= InterfaceDayStat._.InterfaceName == interfaceName;
+            var name = g.Key;
+            if (name.IsNullOrEmpty()) continue;
 
-            var stats = InterfaceDayStat.FindAll(exp);
-            var groups = stats.GroupBy(s => s.InterfaceName ?? "");
-
-            var result = new List<Object>();
-            foreach (var g in groups)
+            result.Add(new
             {
-                var name = g.Key;
-                if (name.IsNullOrEmpty()) continue;
-
-                result.Add(new
+                interfaceName = name,
+                data = g.OrderBy(s => s.StatHour).Select(s => new
                 {
-                    interfaceName = name,
-                    data = g.OrderBy(s => s.StatDay).Select(s => new
-                    {
-                        time = s.StatDay.ToString("yyyy-MM-dd"),
-                        rxBytes = s.RxBytes,
-                        txBytes = s.TxBytes,
-                        rxBytesMax = s.RxBytesMax,
-                        txBytesMax = s.TxBytesMax,
-                        rxErrors = s.RxErrors,
-                        rxDropped = s.RxDropped,
-                        txErrors = s.TxErrors,
-                        txDropped = s.TxDropped,
-                        txCarrier = s.TxCarrier,
-                        offlineCount = s.OfflineCount,
-                    }).ToList(),
-                });
-            }
-
-            return this.OkData(result);
+                    time = s.StatHour.ToString("yyyy-MM-dd HH:mm"),
+                    rxBytes = s.RxBytes,
+                    txBytes = s.TxBytes,
+                    rxPackets = s.RxPackets,
+                    txPackets = s.TxPackets,
+                    rxBytesMax = s.RxBytesMax,
+                    txBytesMax = s.TxBytesMax,
+                    rxPacketsMax = s.RxPacketsMax,
+                    rxErrors = s.RxErrors,
+                    rxDropped = s.RxDropped,
+                    txErrors = s.TxErrors,
+                    txDropped = s.TxDropped,
+                    rxMulticast = s.RxMulticast,
+                    offlineCount = s.OfflineCount,
+                }).ToList(),
+            });
         }
+        return result;
+    }
+
+    /// <summary>查询网口天级时间序列</summary>
+    private static List<Object> QueryInterfaceDaySeries(String? interfaceName, DateTime start, DateTime end)
+    {
+        var exp = InterfaceDayStat._.StatDay >= start & InterfaceDayStat._.StatDay < end;
+        if (!interfaceName.IsNullOrEmpty())
+            exp &= InterfaceDayStat._.InterfaceName == interfaceName;
+
+        var stats = InterfaceDayStat.FindAll(exp);
+        var groups = stats.GroupBy(s => s.InterfaceName ?? "");
+        var result = new List<Object>();
+        foreach (var g in groups)
+        {
+            var name = g.Key;
+            if (name.IsNullOrEmpty()) continue;
+
+            result.Add(new
+            {
+                interfaceName = name,
+                data = g.OrderBy(s => s.StatDay).Select(s => new
+                {
+                    time = s.StatDay.ToString("yyyy-MM-dd"),
+                    rxBytes = s.RxBytes,
+                    txBytes = s.TxBytes,
+                    rxBytesMax = s.RxBytesMax,
+                    txBytesMax = s.TxBytesMax,
+                    rxErrors = s.RxErrors,
+                    rxDropped = s.RxDropped,
+                    txErrors = s.TxErrors,
+                    txDropped = s.TxDropped,
+                    txCarrier = s.TxCarrier,
+                    offlineCount = s.OfflineCount,
+                }).ToList(),
+            });
+        }
+        return result;
     }
 
     /// <summary>获取仪表盘累计统计数据</summary>

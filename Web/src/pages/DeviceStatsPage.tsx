@@ -5,11 +5,19 @@ import { formatBytes } from '@/lib/utils'
 import { Skeleton } from '@/components/common'
 
 type Range = 'today' | '7d' | '30d'
+type Granularity = 'auto' | 'minute' | 'hour' | 'day'
 
 const RANGE_OPTIONS: { value: Range; label: String }[] = [
   { value: 'today', label: '今天' },
   { value: '7d', label: '近 7 天' },
   { value: '30d', label: '近 30 天' },
+]
+
+const GRANULARITY_OPTIONS: { value: Granularity; label: String }[] = [
+  { value: 'auto', label: '自动' },
+  { value: 'minute', label: '分钟' },
+  { value: 'hour', label: '小时' },
+  { value: 'day', label: '天' },
 ]
 
 export function DeviceStatsPage() {
@@ -21,6 +29,7 @@ export function DeviceStatsPage() {
 
   // 筛选条件
   const [range, setRange] = useState<Range>('today')
+  const [granularity, setGranularity] = useState<Granularity>('auto')
   const [deviceId, setDeviceId] = useState<number | undefined>(undefined)
   const [groupId, setGroupId] = useState<number | undefined>(undefined)
   const [memberId, setMemberId] = useState<number | undefined>(undefined)
@@ -50,14 +59,14 @@ export function DeviceStatsPage() {
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await getDeviceStats({ deviceId, groupId, memberId, range })
+      const data = await getDeviceStats({ deviceId, groupId, memberId, range, granularity })
       setSeries(data)
     } catch {
       setSeries([])
     } finally {
       setLoading(false)
     }
-  }, [deviceId, groupId, memberId, range])
+  }, [deviceId, groupId, memberId, range, granularity])
 
   useEffect(() => {
     fetchData()
@@ -92,6 +101,7 @@ export function DeviceStatsPage() {
         type: 'line',
         smooth: true,
         symbol: 'none',
+        sampling: 'lttb',
         lineStyle: { width: 2 },
         itemStyle: { color: rxColor },
         data: s.data.map(p => ({ value: [p.time, p.rxBytes] })),
@@ -102,6 +112,7 @@ export function DeviceStatsPage() {
         type: 'line',
         smooth: true,
         symbol: 'none',
+        sampling: 'lttb',
         lineStyle: { width: 2, type: 'dashed' },
         itemStyle: { color: txColor },
         data: s.data.map(p => ({ value: [p.time, p.txBytes] })),
@@ -200,6 +211,28 @@ export function DeviceStatsPage() {
                 {opt.label}
               </button>
             ))}
+          </div>
+
+          <div className="w-px h-6 bg-[var(--color-border-subtle)]" />
+
+          {/* 粒度选择 */}
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-[var(--color-text-tertiary)]">粒度</label>
+            <div className="flex items-center gap-1 bg-[var(--color-surface-1)] rounded-lg p-0.5">
+              {GRANULARITY_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  onClick={() => setGranularity(opt.value)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                    granularity === opt.value
+                      ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
+                      : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="w-px h-6 bg-[var(--color-border-subtle)]" />
