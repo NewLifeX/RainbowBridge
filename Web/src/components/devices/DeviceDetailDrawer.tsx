@@ -362,7 +362,8 @@ export function DeviceDetailDrawer({ deviceId, onClose, onSaved }: DeviceDetailD
               <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
                 <StatItem label="最后在线" value={fmtTime(device.lastOnline)} />
                 <StatItem label="在线时长" value={fmtDuration(device.onlineTime)} />
-                <StatItem label="今日流量" value={fmtBytes(device.traffic)} />
+                <StatItem label="今日下行" value={fmtBytes(device.rxBytes)} />
+                <StatItem label="今日上行" value={fmtBytes(device.txBytes)} />
                 <StatItem label="上线次数" value={device.logins != null ? `${device.logins}次` : '-'} />
                 <StatItem label="首次发现" value={fmtTime(device.createTime)} />
                 <StatItem label="最后更新" value={fmtTime(device.updateTime)} />

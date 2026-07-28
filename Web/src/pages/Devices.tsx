@@ -12,7 +12,7 @@ import {
 } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { Button, Badge } from '@/components/atoms'
-import { formatRelativeTime } from '@/lib/utils'
+import { formatRelativeTime, formatBytes } from '@/lib/utils'
 import { DataTable, type DataColumn, type SortState } from '@/components/common/DataTable'
 import { Icon } from '@/components/common/Icon'
 import { GroupPanel } from '@/components/common/GroupPanel'
@@ -410,6 +410,24 @@ export function Devices() {
           ? <a href={`/network/connections?deviceId=${d.id}`} className="hover:underline text-[var(--color-brand-500)]">{count}</a>
           : <span className="text-[var(--color-text-tertiary)]">-</span>
       },
+    },
+    {
+      key: 'rxBytes',
+      label: '今日下行',
+      sortable: false,
+      className: 'font-mono text-xs text-right',
+      render: (d) => d.online && d.rxBytes != null
+        ? <span className="text-[var(--color-info)]">{formatBytes(d.rxBytes)}</span>
+        : <span className="text-[var(--color-text-tertiary)]">-</span>,
+    },
+    {
+      key: 'txBytes',
+      label: '今日上行',
+      sortable: false,
+      className: 'font-mono text-xs text-right',
+      render: (d) => d.online && d.txBytes != null
+        ? <span className="text-[var(--color-warning)]">{formatBytes(d.txBytes)}</span>
+        : <span className="text-[var(--color-text-tertiary)]">-</span>,
     },
     {
       key: 'actions',

@@ -271,6 +271,14 @@ public class StatCollector
         }
 
         // 将连接数/流量/包数同步到 DeviceOnline 表（供设备列表直接展示）
+        // 今日累计流量从 DeviceStat 分钟差值汇总（已持久化），而非 conntrack 裸值
+        // conntrack 只跟踪活跃连接，连接关闭后字节累计值会减少，不适合做"今日累计"
+        var todayStart = DateTime.Today;
+        var allTodayStats = DeviceStat.FindAll(DeviceStat._.StatTime >= todayStart);
+        var todayDeviceTotals = allTodayStats
+            .GroupBy(s => s.DeviceId)
+            .ToDictionary(g => g.Key, g => (Rx: g.Sum(s => s.RxBytes), Tx: g.Sum(s => s.TxBytes)));
+
         foreach (var device in onlineDevices)
         {
             try
@@ -283,10 +291,16 @@ public class StatCollector
                 if (connCounts.TryGetValue(device.IP, out var cc))
                     online.ConnCount = cc;
 
-                if (trafficByIp.TryGetValue(device.IP, out var tv))
+                // 从 DeviceStat 当日汇总获取累计流量
+                if (todayDeviceTotals.TryGetValue(device.Id, out var totals))
                 {
-                    online.RxBytes = tv.rxBytes;
-                    online.TxBytes = tv.txBytes;
+                    online.RxBytes = totals.Rx;
+                    online.TxBytes = totals.Tx;
+                }
+                else
+                {
+                    online.RxBytes = 0;
+                    online.TxBytes = 0;
                 }
 
                 online.UpdateTime = now;
