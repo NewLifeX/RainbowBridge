@@ -226,6 +226,22 @@ public partial class Device
     [BindColumn("StaticIP", "静态IP。勾选后锁定IP，自动同步DHCP绑定", "")]
     public Boolean StaticIP { get => _StaticIP; set { if (OnPropertyChanging("StaticIP", value)) { _StaticIP = value; OnPropertyChanged("StaticIP"); } } }
 
+    private Int32 _DailyQuotaMinutes;
+    /// <summary>每日上网配额。分钟数，0=不限制</summary>
+    [DisplayName("每日上网配额")]
+    [Description("每日上网配额。分钟数，0=不限制")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("DailyQuotaMinutes", "每日上网配额。分钟数，0=不限制", "", DefaultValue = "0")]
+    public Int32 DailyQuotaMinutes { get => _DailyQuotaMinutes; set { if (OnPropertyChanging("DailyQuotaMinutes", value)) { _DailyQuotaMinutes = value; OnPropertyChanged("DailyQuotaMinutes"); } } }
+
+    private DateTime _QuotaResetTime;
+    /// <summary>配额重置时间。最后重置每日配额的日期</summary>
+    [DisplayName("配额重置时间")]
+    [Description("配额重置时间。最后重置每日配额的日期")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("QuotaResetTime", "配额重置时间。最后重置每日配额的日期", "")]
+    public DateTime QuotaResetTime { get => _QuotaResetTime; set { if (OnPropertyChanging("QuotaResetTime", value)) { _QuotaResetTime = value; OnPropertyChanged("QuotaResetTime"); } } }
+
     private String? _Remark;
     /// <summary>备注</summary>
     [Category("扩展")]
@@ -268,6 +284,8 @@ public partial class Device
             "UpdateIp" => _UpdateIp,
             "UpdateTime" => _UpdateTime,
             "StaticIP" => _StaticIP,
+            "DailyQuotaMinutes" => _DailyQuotaMinutes,
+            "QuotaResetTime" => _QuotaResetTime,
             "Remark" => _Remark,
             _ => base[name]
         };
@@ -299,6 +317,8 @@ public partial class Device
                 case "UpdateIp": _UpdateIp = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "StaticIP": _StaticIP = value.ToBoolean(); break;
+                case "DailyQuotaMinutes": _DailyQuotaMinutes = value.ToInt(); break;
+                case "QuotaResetTime": _QuotaResetTime = value.ToDateTime(); break;
                 case "Remark": _Remark = Convert.ToString(value); break;
                 default: base[name] = value; break;
             }
@@ -505,6 +525,12 @@ public partial class Device
         /// <summary>静态IP。勾选后锁定IP，自动同步DHCP绑定</summary>
         public static readonly Field StaticIP = FindByName("StaticIP");
 
+        /// <summary>每日上网配额。分钟数，0=不限制</summary>
+        public static readonly Field DailyQuotaMinutes = FindByName("DailyQuotaMinutes");
+
+        /// <summary>配额重置时间。最后重置每日配额的日期</summary>
+        public static readonly Field QuotaResetTime = FindByName("QuotaResetTime");
+
         /// <summary>备注</summary>
         public static readonly Field Remark = FindByName("Remark");
 
@@ -585,6 +611,12 @@ public partial class Device
 
         /// <summary>静态IP。勾选后锁定IP，自动同步DHCP绑定</summary>
         public const String StaticIP = "StaticIP";
+
+        /// <summary>每日上网配额。分钟数，0=不限制</summary>
+        public const String DailyQuotaMinutes = "DailyQuotaMinutes";
+
+        /// <summary>配额重置时间。最后重置每日配额的日期</summary>
+        public const String QuotaResetTime = "QuotaResetTime";
 
         /// <summary>备注</summary>
         public const String Remark = "Remark";

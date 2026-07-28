@@ -67,6 +67,8 @@
         <Column Name="UpdateIp" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
         <Column Name="StaticIP" DataType="Boolean" Description="静态IP。勾选后锁定IP，自动同步DHCP绑定" />
+        <Column Name="DailyQuotaMinutes" DataType="Int32" DefaultValue="0" Description="每日上网配额。分钟数，0=不限制" />
+        <Column Name="QuotaResetTime" DataType="DateTime" Description="配额重置时间。最后重置每日配额的日期" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
       </Columns>
       <Indexes>
@@ -548,6 +550,25 @@
       <Indexes>
         <Index Columns="Oui" Unique="True" />
         <Index Columns="Source" />
+      </Indexes>
+    </Table>
+    <Table Name="FamilySchedule" Description="家庭定时断网调度。按 MAC 地址的每日定时断网/恢复配置">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="DeviceMac" DataType="String" Master="True" Length="17" Nullable="False" Description="设备MAC地址。格式 AA:BB:CC:DD:EE:FF" />
+        <Column Name="StartTime" DataType="String" Length="5" Nullable="False" Description="断网开始时间。HH:mm 格式，如 22:00" />
+        <Column Name="EndTime" DataType="String" Length="5" Nullable="False" Description="断网结束时间。HH:mm 格式，如 07:00" />
+        <Column Name="WeekDays" DataType="Int32" DefaultValue="127" Description="星期位标记。周日=1，周一=2，周二=4，周三=8，周四=16，周五=32，周六=64；默认127=每天" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="True" Description="是否启用" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
+        <Column Name="CreateUser" DataType="String" Description="创建者" Model="False" Category="扩展" />
+        <Column Name="UpdateUser" DataType="String" Description="更新者" Model="False" Category="扩展" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="DeviceMac" Unique="True" />
+        <Index Columns="Enable" />
       </Indexes>
     </Table>
   </Tables>

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
-import { Button } from '@/components/atoms'
+import { Button, Toggle } from '@/components/atoms'
 import { Icon } from '@/components/common/Icon'
 import { Modal } from '@/components/common/Modal'
 import { showToast } from '@/stores/toastStore'
@@ -12,6 +12,8 @@ import {
   getFamilySchedule,
   removeFamilySchedule,
   familyReward,
+  getChildrenMode,
+  toggleChildrenMode,
   type Member,
   type Device,
 } from '@/lib/api'
@@ -31,8 +33,14 @@ interface ChildDevice {
   hasSchedule: boolean
   scheduleStart?: string
   scheduleEnd?: string
+  scheduleWeekDays?: number
   lastOnline?: string
+  dailyQuotaMinutes?: number
+  onlineTime?: number
 }
+
+const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六']
+const WEEKDAY_BITS = [1, 2, 4, 8, 16, 32, 64]
 
 // ── 组件 ──
 
@@ -43,18 +51,26 @@ export function FamilyPage() {
   const [scheduleDevice, setScheduleDevice] = useState<ChildDevice | null>(null)
   const [scheduleStart, setScheduleStart] = useState('22:00')
   const [scheduleEnd, setScheduleEnd] = useState('07:00')
+  const [scheduleWeekDays, setScheduleWeekDays] = useState(127)
   const [rewardDevice, setRewardDevice] = useState<ChildDevice | null>(null)
   const [rewardMinutes, setRewardMinutes] = useState(30)
+  // DNS 儿童模式状态
+  const [childDnsEnabled, setChildDnsEnabled] = useState(false)
+  const [childDnsCount, setChildDnsCount] = useState(0)
 
   // 加载孩子设备
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
       // 获取所有成员，筛选孩子
-      const [membersResp, devicesResp] = await Promise.all([
+      const [membersResp, devicesResp, cm] = await Promise.all([
         getMembers(),
         getDevices(1, 500),
+        getChildrenMode().catch(() => ({ enabled: false, whitelistRuleCount: 0 })),
       ])
+      setChildDnsEnabled(cm.enabled)
+      setChildDnsCount(cm.whitelistRuleCount)
+
       const childMembers = (membersResp.data as Member[]).filter(m => m.role === 'Child')
       const allDevices = devicesResp.data as Device[]
 
@@ -68,11 +84,13 @@ export function FamilyPage() {
           let hasSchedule = false
           let scheduleStart: string | undefined
           let scheduleEnd: string | undefined
+          let scheduleWeekDays = 127
           try {
             const s = await getFamilySchedule(d.mac)
             hasSchedule = s.hasSchedule
             scheduleStart = s.start
             scheduleEnd = s.end
+            scheduleWeekDays = s.weekDays ?? 127
           } catch { /* 忽略 */ }
 
           return {
@@ -88,7 +106,10 @@ export function FamilyPage() {
             hasSchedule,
             scheduleStart,
             scheduleEnd,
+            scheduleWeekDays,
             lastOnline: d.lastOnline,
+            dailyQuotaMinutes: (d as any).dailyQuotaMinutes ?? 0,
+            onlineTime: (d as any).onlineTime ?? 0,
           }
         })
       )
@@ -118,12 +139,23 @@ export function FamilyPage() {
     if (!scheduleDevice) return
     try {
       const schedule = `${scheduleStart}-${scheduleEnd}`
-      await setFamilySchedule(scheduleDevice.mac, schedule)
-      showToast('success', `已为 ${scheduleDevice.name} 设置定时断网 ${schedule}`)
+      await setFamilySchedule(scheduleDevice.mac, schedule, scheduleWeekDays)
+      const weekDayStr = scheduleWeekDays === 127 ? '每天' : formatWeekDays(scheduleWeekDays)
+      showToast('success', `已为 ${scheduleDevice.name} 设置定时断网 ${schedule}（${weekDayStr}）`)
       setShowScheduleModal(false)
       setScheduleDevice(null)
       await fetchData()
     } catch { showToast('error', '设置失败') }
+  }
+
+  // 格式化星期显示
+  const formatWeekDays = (bits: number) => {
+    if (bits === 127) return '每天'
+    const days = WEEKDAY_BITS.map((b, i) => (bits & b) !== 0 ? WEEKDAY_LABELS[i] : null).filter(Boolean)
+    if (days.length === 0) return '从不'
+    if (days.length === 5 && bits === 31) return '工作日（周一~周五）'
+    if (days.length === 2 && bits === 96) return '周末（周六~周日）'
+    return `每周${days.join('')}`
   }
 
   // 移除定时断网
@@ -238,6 +270,44 @@ export function FamilyPage() {
         ))}
       </div>
 
+      {/* ── DNS 儿童模式卡片 ── */}
+      <div className="mb-5 flex items-center justify-between p-4 rounded-xl border border-[var(--color-border-subtle)] bg-gradient-to-br from-[var(--color-brand-50)]/40 to-[var(--color-accent-50)]/20 dark:from-[var(--color-brand-900)]/15 dark:to-[var(--color-accent-900)]/10">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--color-brand-soft)] shrink-0">
+            <Icon name="child_friendly" size="base" className="text-[var(--color-brand-500)]" />
+          </div>
+          <div className="min-w-0">
+            <span className="text-sm font-medium text-[var(--color-text-primary)]">
+              {childDnsEnabled ? 'DNS 儿童模式已开启' : 'DNS 儿童模式已关闭'}
+            </span>
+            <p className="text-xs text-[var(--color-text-tertiary)] mt-0.5">
+              {childDnsEnabled
+                ? `已启用白名单模式，仅 ${childDnsCount} 条白名单规则生效`
+                : '开启后孩子设备仅能访问教育/学习类域名'}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Toggle
+            checked={childDnsEnabled}
+            onChange={async (val) => {
+              try {
+                const res = await toggleChildrenMode(val)
+                setChildDnsEnabled(res.enabled)
+                showToast('success', res.enabled ? 'DNS 儿童模式已开启' : 'DNS 儿童模式已关闭')
+                await fetchData()
+              } catch { showToast('error', '切换失败') }
+            }}
+          />
+          <a
+            href="/firewall/dns"
+            className="text-[10px] text-[var(--color-brand-500)] hover:underline whitespace-nowrap"
+          >
+            管理白名单
+          </a>
+        </div>
+      </div>
+
       {/* ── 设备列表 ── */}
       {loading ? (
         <div className="flex flex-col items-center justify-center py-16 text-[var(--color-text-tertiary)] gap-3">
@@ -308,6 +378,31 @@ export function FamilyPage() {
                     <span className="text-[var(--color-text-tertiary)] w-8 shrink-0 font-mono text-[10px]">MAC</span>
                     <span className="font-mono text-[var(--color-text-secondary)] text-[11px]">{d.mac}</span>
                   </div>
+                  {(d.dailyQuotaMinutes ?? 0) > 0 && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-[var(--color-text-tertiary)] w-8 shrink-0">⏱</span>
+                      <div className="flex-1 flex items-center gap-1.5">
+                        <div className="flex-1 h-1.5 rounded-full bg-[var(--color-surface-3)] overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${Math.min(100, ((d.onlineTime ?? 0) / 60 / (d.dailyQuotaMinutes ?? 1)) * 100)}%`,
+                              backgroundColor: ((d.onlineTime ?? 0) / 60 >= (d.dailyQuotaMinutes ?? 1))
+                                ? 'var(--color-danger)'
+                                : 'var(--color-brand-400)',
+                            }}
+                          />
+                        </div>
+                        <span className={`text-[10px] font-medium ${
+                          ((d.onlineTime ?? 0) / 60 >= (d.dailyQuotaMinutes ?? 1))
+                            ? 'text-[var(--color-danger)]'
+                            : 'text-[var(--color-text-tertiary)]'
+                        }`}>
+                          {Math.round((d.onlineTime ?? 0) / 60)}/{d.dailyQuotaMinutes} 分钟
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* 定时状态 */}
@@ -318,7 +413,9 @@ export function FamilyPage() {
                       <span className="text-xs font-medium text-[var(--color-info)]">
                         {d.scheduleStart} — {d.scheduleEnd}
                       </span>
-                      <span className="text-[10px] text-[var(--color-text-tertiary)] ml-1">每日自动</span>
+                      <span className="text-[10px] text-[var(--color-text-tertiary)] ml-1">
+                        {formatWeekDays(d.scheduleWeekDays ?? 127)}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -435,6 +532,50 @@ export function FamilyPage() {
                 value={scheduleEnd}
                 onChange={(e) => setScheduleEnd(e.target.value)}
               />
+            </div>
+          </div>
+
+          {/* 星期选择 */}
+          <div>
+            <label className="block text-xs font-medium text-[var(--color-text-tertiary)] mb-2 uppercase tracking-wider">重复</label>
+            <div className="flex gap-1.5">
+              {WEEKDAY_LABELS.map((label, i) => {
+                const bit = WEEKDAY_BITS[i]
+                const active = (scheduleWeekDays & bit) !== 0
+                return (
+                  <button
+                    key={label}
+                    onClick={() => setScheduleWeekDays(scheduleWeekDays ^ bit)}
+                    className={`w-9 h-9 rounded-lg text-xs font-medium transition-all ${
+                      active
+                        ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
+                        : 'bg-[var(--color-surface-2)] text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-3)]'
+                    }`}
+                    title={`${active ? '取消' : '选择'}周${label}`}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+            <div className="flex gap-2 mt-2">
+              {[
+                { label: '每天', bits: 127 },
+                { label: '工作日', bits: 31 },
+                { label: '周末', bits: 96 },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  onClick={() => setScheduleWeekDays(preset.bits)}
+                  className={`px-2.5 py-1 rounded-md text-[10px] font-medium transition-all ${
+                    scheduleWeekDays === preset.bits
+                      ? 'bg-[var(--color-brand-100)] dark:bg-[var(--color-brand-900)]/40 text-[var(--color-brand-600)] dark:text-[var(--color-brand-400)]'
+                      : 'bg-[var(--color-surface-2)] text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-3)]'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
             </div>
           </div>
 

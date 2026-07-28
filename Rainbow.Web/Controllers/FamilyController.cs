@@ -35,8 +35,9 @@ public class FamilyController : ControllerBase
         if (parts.Length != 2)
             return BadRequest(new { error = "时间段格式应为 HH:mm-HH:mm" });
 
-        _scheduleService.SetSchedule(dto.DeviceMac, parts[0].Trim(), parts[1].Trim());
-        return Ok(new { success = true, message = "定时断网已设置", deviceMac = dto.DeviceMac, schedule = dto.Schedule });
+        var weekDays = dto.WeekDays > 0 ? dto.WeekDays : 127;
+        _scheduleService.SetSchedule(dto.DeviceMac, parts[0].Trim(), parts[1].Trim(), weekDays);
+        return Ok(new { success = true, message = "定时断网已设置", deviceMac = dto.DeviceMac, schedule = dto.Schedule, weekDays });
     }
 
     /// <summary>获取定时断网配置</summary>
@@ -46,7 +47,7 @@ public class FamilyController : ControllerBase
     public ActionResult GetSchedule(String mac)
     {
         var sch = _scheduleService.GetSchedule(mac);
-        return Ok(new { deviceMac = mac, hasSchedule = sch != null, start = sch?.Start, end = sch?.End });
+        return Ok(new { deviceMac = mac, hasSchedule = sch != null, start = sch?.Start, end = sch?.End, weekDays = sch?.WeekDays ?? 127 });
     }
 
     /// <summary>移除定时断网配置</summary>
@@ -111,6 +112,8 @@ public class FamilyScheduleDto
 {
     public String DeviceMac { get; set; } = "";
     public String Schedule { get; set; } = "";
+    /// <summary>星期位标记（周日=1，周一=2，周二=4，周三=8，周四=16，周五=32，周六=64；默认127=每天）</summary>
+    public Int32 WeekDays { get; set; } = 127;
 }
 
 public class FamilyBlockDto
