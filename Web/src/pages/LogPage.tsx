@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Button, Badge, Select } from '@/components/atoms'
 import { DataTable, type DataColumn, type SortState } from '@/components/common/DataTable'
-import { EmptyState } from '@/components/common'
+import { EmptyState, Drawer } from '@/components/common'
 import { getLogs, exportLogs, type NetworkLog } from '@/lib/api'
 import { showToast } from '@/stores/toastStore'
 
@@ -35,7 +35,7 @@ function highlightCommand(cmd: string, args: string): string {
  * 操作日志页面
  * - 展示 NetworkLog 按天分表数据，支持分页加载（每页 50 条）
  * - 操作类型筛选：从已加载数据中提取去重 action 列表
- * - 展开详情：点击行切换展开/收起，展示 stdout/stderr 完整输出和执行耗时
+ * - 查看详情：点击详情按钮在右侧抽屉展示 stdout/stderr 完整输出和执行耗时
  * - 导出：调用 exportLogs API 下载 CSV/JSON 格式日志文件
  */
 export function LogPage() {
@@ -44,7 +44,7 @@ export function LogPage() {
   const [page, setPage] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
   const [actionFilter, setActionFilter] = useState('')
-  const [expandedId, setExpandedId] = useState<number | null>(null)
+  const [detailLog, setDetailLog] = useState<NetworkLog | null>(null)
   const [sort, setSort] = useState<SortState>({ key: '', dir: null })
   const pageSize = 50
 
@@ -110,53 +110,66 @@ export function LogPage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setExpandedId(expandedId === r.id ? null : r.id)}
+          onClick={() => setDetailLog(r)}
         >
-          {expandedId === r.id ? '收起' : '详情'}
+          详情
         </Button>
       ),
     },
   ]
 
-  // 展开行的详细内容
-  const renderExpanded = (log: NetworkLog) => (
-    <div className="p-3 space-y-2 bg-[var(--color-surface-1)] rounded-lg mx-2 mb-2">
-      <div className="grid grid-cols-2 gap-2 text-xs">
+  // 抽屉详情内容
+  const renderDetailContent = (log: NetworkLog) => (
+    <div className="p-5 space-y-4">
+      <div className="grid grid-cols-2 gap-3 text-sm">
         <div>
           <span className="text-[var(--color-text-tertiary)]">操作类型：</span>
-          <span className="text-[var(--color-text-primary)]">{log.action}</span>
+          <span className="text-[var(--color-text-primary)] ml-1">{log.action}</span>
         </div>
         <div>
           <span className="text-[var(--color-text-tertiary)]">执行时间：</span>
-          <span className="font-mono text-[var(--color-text-primary)]">{fmtTime(log.createTime)}</span>
+          <span className="font-mono text-[var(--color-text-primary)] ml-1">{fmtTime(log.createTime)}</span>
         </div>
-        <div>
+        <div className="col-span-2">
           <span className="text-[var(--color-text-tertiary)]">命令：</span>
-          <code className="font-mono text-[var(--color-brand-500)]">{log.command}</code>
+          <code className="font-mono text-[var(--color-brand-500)] ml-1">{log.command}</code>
         </div>
-        <div>
+        <div className="col-span-2">
           <span className="text-[var(--color-text-tertiary)]">参数：</span>
-          <code className="font-mono text-[var(--color-text-primary)]">{log.arguments || '-'}</code>
+          <code className="font-mono text-[var(--color-text-primary)] ml-1">{log.arguments || '-'}</code>
         </div>
         <div>
           <span className="text-[var(--color-text-tertiary)]">退出码：</span>
-          <span className="font-mono">{log.exitCode}</span>
+          <span className="font-mono ml-1">{log.exitCode}</span>
         </div>
         <div>
           <span className="text-[var(--color-text-tertiary)]">耗时：</span>
-          <span className="font-mono">{fmtElapsed(log.elapsed)}</span>
+          <span className="font-mono ml-1">{fmtElapsed(log.elapsed)}</span>
+        </div>
+        <div className="col-span-2">
+          <span className="text-[var(--color-text-tertiary)]">状态：</span>
+          <Badge variant={log.success ? 'success' : 'danger'} className="ml-1">{log.success ? '成功' : '失败'}</Badge>
         </div>
       </div>
-      {log.stdout && (
+
+      <hr className="border-[var(--color-border-subtle)]" />
+
+      {log.stdout ? (
         <div>
-          <span className="text-xs text-[var(--color-text-tertiary)]">标准输出：</span>
-          <pre className="font-mono text-xs mt-1 p-2 bg-[var(--color-surface-0)] rounded overflow-x-auto">{log.stdout}</pre>
+          <div className="text-xs text-[var(--color-text-tertiary)] mb-1">标准输出：</div>
+          <pre className="font-mono text-xs p-3 bg-[var(--color-surface-0)] rounded-lg overflow-x-auto whitespace-pre-wrap">{log.stdout}</pre>
+        </div>
+      ) : (
+        <div>
+          <div className="text-xs text-[var(--color-text-tertiary)] mb-1">标准输出：</div>
+          <div className="text-xs text-[var(--color-text-muted)] italic">无输出</div>
         </div>
       )}
+
       {log.stderr && (
         <div>
-          <span className="text-xs text-[var(--color-text-tertiary)]">错误输出：</span>
-          <pre className="font-mono text-xs mt-1 p-2 bg-[var(--color-surface-0)] rounded overflow-x-auto text-red-500">{log.stderr}</pre>
+          <div className="text-xs text-[var(--color-text-tertiary)] mb-1">错误输出：</div>
+          <pre className="font-mono text-xs p-3 bg-[var(--color-surface-0)] rounded-lg overflow-x-auto whitespace-pre-wrap text-red-500">{log.stderr}</pre>
         </div>
       )}
     </div>
@@ -202,11 +215,18 @@ export function LogPage() {
             page={page}
             onPageChange={setPage}
           />
-          {expandedId != null && (
-            renderExpanded(logs.find(l => l.id === expandedId)!)
-          )}
         </div>
       )}
+
+      {/* 右侧抽屉 — 日志详情 */}
+      <Drawer
+        open={detailLog != null}
+        onClose={() => setDetailLog(null)}
+        title={detailLog ? `操作日志 · ${detailLog.action}` : '操作日志详情'}
+        maxWidth="max-w-lg"
+      >
+        {detailLog && renderDetailContent(detailLog)}
+      </Drawer>
     </div>
   )
 }
