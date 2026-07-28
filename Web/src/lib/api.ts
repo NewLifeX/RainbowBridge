@@ -528,3 +528,35 @@ export function getConnections(params: {
 // ── 负载均衡 ──
 export function setLoadBalanceMode(mode: string) { return post(`/wan/balance?mode=${mode}`) }
 export function triggerFailoverCheck() { return post('/wan/failover/check') }
+
+// ── 流量统计 ──
+export interface DeviceStatPoint {
+  time: string
+  rxBytes: number
+  txBytes: number
+  rxBytesMax: number
+  txBytesMax: number
+}
+
+export interface DeviceStatSeries {
+  deviceId: number
+  deviceName: string
+  data: DeviceStatPoint[]
+}
+
+export interface DeviceStatsQuery {
+  deviceId?: number
+  groupId?: number
+  memberId?: number
+  range?: 'today' | '7d' | '30d'
+}
+
+export function getDeviceStats(params: DeviceStatsQuery) {
+  const sp = new URLSearchParams()
+  if (params.deviceId) sp.set('deviceId', params.deviceId.toString())
+  if (params.groupId) sp.set('groupId', params.groupId.toString())
+  if (params.memberId) sp.set('memberId', params.memberId.toString())
+  if (params.range) sp.set('range', params.range)
+  const qs = sp.toString()
+  return get<DeviceStatSeries[]>(`/stats/devices${qs ? `?${qs}` : ''}`)
+}

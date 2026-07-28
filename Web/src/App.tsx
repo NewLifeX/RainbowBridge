@@ -16,6 +16,7 @@ import { DnsPage } from './pages/DnsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { MembersPage } from './pages/MembersPage'
 import { StatsPage } from './pages/StatsPage'
+import { DeviceStatsPage } from './pages/DeviceStatsPage'
 import { LogPage } from './pages/LogPage'
 import { DiagnosticPage } from './pages/DiagnosticPage'
 import { IPv6Page } from './pages/IPv6Page'
@@ -99,6 +100,7 @@ export default function App() {
             <Route path="/dns/resolutions" element={<DnsResolutionPage />} />
             <Route path="/members" element={<MembersPage />} />
             <Route path="/stats" element={<StatsPage />} />
+            <Route path="/stats/devices" element={<DeviceStatsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/logs" element={<LogPage />} />
             <Route path="/diagnostics" element={<DiagnosticPage />} />

@@ -9,8 +9,8 @@ function Bone({ className }: { className?: string }) {
 export function AppSkeleton() {
   return (
     <div className="flex h-screen w-screen bg-[var(--color-surface-0)]">
-      {/* Sidebar skeleton */}
-      <div className="w-64 border-r border-[var(--color-border-subtle)] flex flex-col p-4 gap-4 shrink-0">
+      {/* Sidebar skeleton - desktop only */}
+      <div className="hidden md:flex w-64 border-r border-[var(--color-border-subtle)] flex-col p-4 gap-4 shrink-0">
         <Bone className="h-10 w-full rounded-lg" />
         <div className="flex flex-col gap-2 mt-4">
           <Bone className="h-8 w-full" />
@@ -21,6 +21,12 @@ export function AppSkeleton() {
         <div className="mt-auto">
           <Bone className="h-10 w-full rounded-lg" />
         </div>
+      </div>
+
+      {/* Mobile header skeleton */}
+      <div className="md:hidden flex items-center gap-3 px-4 py-2 border-b border-[var(--color-border-subtle)] w-full">
+        <Bone className="h-6 w-6 rounded" />
+        <Bone className="h-5 w-24" />
       </div>
 
       {/* Main content skeleton */}

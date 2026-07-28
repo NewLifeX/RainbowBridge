@@ -1,23 +1,23 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/common/Icon'
 import { Tooltip } from '@/components/common/Tooltip'
 import { UserMenu } from './UserMenu'
 
-interface NavChild {
+export interface NavChild {
   to: string
   label: string
 }
 
-interface NavItem {
+export interface NavItem {
   to: string
   label: string
   icon: string
   children?: NavChild[]
 }
 
-const navItems: NavItem[] = [
+export const navItems: NavItem[] = [
   { to: '/', label: '仪表盘', icon: 'dashboard' },
   { to: '/network', label: '网络概览', icon: 'monitor' },
   {
@@ -73,7 +73,15 @@ const navItems: NavItem[] = [
       { to: '/network/openvpn', label: 'OpenVPN' },
     ],
   },
-  { to: '/stats', label: '统计', icon: 'bar_chart' },
+  {
+    to: '/stats',
+    label: '统计',
+    icon: 'bar_chart',
+    children: [
+      { to: '/stats', label: '总览' },
+      { to: '/stats/devices', label: '设备流量' },
+    ],
+  },
   {
     to: '/logs',
     label: '系统运维',
@@ -130,6 +138,20 @@ export function Sidebar({
     })
   }
 
+  const [flyoutOpen, setFlyoutOpen] = useState<string | null>(null)
+  const showFlyoutRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const hideFlyoutRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const handleFlyoutEnter = (key: string) => {
+    if (hideFlyoutRef.current) clearTimeout(hideFlyoutRef.current)
+    showFlyoutRef.current = setTimeout(() => setFlyoutOpen(key), 200)
+  }
+
+  const handleFlyoutLeave = () => {
+    if (showFlyoutRef.current) clearTimeout(showFlyoutRef.current)
+    hideFlyoutRef.current = setTimeout(() => setFlyoutOpen(null), 200)
+  }
+
   // 折叠态：仅图标竖栏（60px 宽）
   if (collapsed) {
     return (
@@ -141,8 +163,19 @@ export function Sidebar({
           className,
         )}
       >
-        {/* Logo icon */}
-        <span className="text-2xl mb-4">🌈</span>
+        {/* Logo + toggle */}
+        <div className="flex items-center justify-between w-full px-2 mb-4">
+          <span className="text-2xl">🌈</span>
+          {onToggle && (
+            <button
+              onClick={onToggle}
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-2)] transition-colors"
+              title="展开侧边栏"
+            >
+              <Icon name="menu" variant="outlined" size="sm" />
+            </button>
+          )}
+        </div>
 
         {/* Nav icons */}
         <nav className="flex-1 flex flex-col items-center gap-1 py-2 overflow-y-auto custom-scrollbar w-full">
@@ -154,9 +187,13 @@ export function Sidebar({
 
             if (hasChildren) {
               return (
-                <Tooltip key={item.to} content={item.label} position="right">
+                <div
+                  key={item.to}
+                  className="relative"
+                  onMouseEnter={() => handleFlyoutEnter(item.to)}
+                  onMouseLeave={handleFlyoutLeave}
+                >
                   <button
-                    onClick={() => toggleExpand(item.to)}
                     className={cn(
                       'w-10 h-10 flex items-center justify-center rounded-lg transition-colors',
                       isActive
@@ -167,7 +204,37 @@ export function Sidebar({
                   >
                     <Icon name={item.icon} size="base" />
                   </button>
-                </Tooltip>
+                  {/* Flyout submenu */}
+                  {flyoutOpen === item.to && (
+                    <div
+                      className="absolute left-full top-0 ml-2 min-w-[168px] bg-[var(--color-surface-0)] dark:bg-[var(--color-surface-1)] border border-[var(--color-border-subtle)] rounded-xl shadow-menu py-1.5 z-50"
+                      onMouseEnter={() => { if (hideFlyoutRef.current) clearTimeout(hideFlyoutRef.current) }}
+                      onMouseLeave={handleFlyoutLeave}
+                    >
+                      <div className="px-3 py-1.5 text-xs font-medium text-[var(--color-text-tertiary)] border-b border-[var(--color-border-subtle)] mb-1 mx-1">
+                        {item.label}
+                      </div>
+                      {item.children!.map((child) => (
+                        <NavLink
+                          key={child.to}
+                          to={child.to}
+                          end
+                          onClick={() => setFlyoutOpen(null)}
+                          className={({ isActive: active }) =>
+                            cn(
+                              'block px-3 py-1.5 mx-1 rounded-lg text-xs transition-colors',
+                              active
+                                ? 'text-[color:var(--color-brand-600)] dark:text-[color:var(--color-brand-400)] font-medium bg-[color:var(--color-brand-50)]/50 dark:bg-[color:var(--color-brand-900)]/20'
+                                : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)]',
+                            )
+                          }
+                        >
+                          {child.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )
             }
 
@@ -191,17 +258,6 @@ export function Sidebar({
             )
           })}
         </nav>
-
-        {/* Toggle button */}
-        {onToggle && (
-          <button
-            onClick={onToggle}
-            className="w-10 h-10 flex items-center justify-center rounded-lg text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-2)] transition-colors"
-            title="展开侧边栏"
-          >
-            <Icon name="menu" variant="outlined" size="base" />
-          </button>
-        )}
 
         {/* User avatar (compact) */}
         <UserMenu

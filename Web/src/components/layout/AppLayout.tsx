@@ -1,7 +1,7 @@
-import { useState, useEffect, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import { cn } from '@/lib/utils'
 import { Sidebar } from './Sidebar'
+import { MobileNav } from './MobileNav'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { ToastContainer } from '@/components/common/Toast'
 import { useUIStore } from '@/stores/uiStore'
@@ -17,16 +17,7 @@ export function AppLayout({ children, userProfile, onLogout }: AppLayoutProps) {
   const location = useLocation()
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed)
   const toggleSidebar = useUIStore((s) => s.toggleSidebar)
-  const [mobileOpen, setMobileOpen] = useState(false)
-
-  // 移动端关闭侧边栏
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 768) setMobileOpen(false)
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const handleSettingsClick = () => {
     window.location.href = '/settings'
@@ -38,26 +29,24 @@ export function AppLayout({ children, userProfile, onLogout }: AppLayoutProps) {
 
   return (
     <div className="h-screen flex bg-[var(--color-surface-0)] overflow-hidden">
-      {/* Mobile overlay */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/40 md:hidden"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
+      {/* Mobile full-screen nav */}
+      <MobileNav
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        userName={userProfile?.nickname || userProfile?.account || '用户'}
+        userAvatar={userProfile?.avatar}
+        isAdmin={userProfile?.roles?.some((r: { name: string; isSystem: boolean }) => r.isSystem) ?? false}
+        onSettingsClick={handleSettingsClick}
+        onAdminClick={handleAdminClick}
+        onLogout={onLogout}
+      />
 
-      {/* Sidebar: desktop always visible (unless collapsed), mobile drawer */}
-      <div
-        className={cn(
-          'fixed md:relative z-40 h-full transition-transform duration-300',
-          'md:translate-x-0',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full',
-        )}
-      >
+      {/* Sidebar: desktop only */}
+      <div className="hidden md:block md:relative z-40 h-full">
         <Sidebar
           userName={userProfile?.nickname || userProfile?.account || '用户'}
           userAvatar={userProfile?.avatar}
-          collapsed={sidebarCollapsed && !mobileOpen}
+          collapsed={sidebarCollapsed}
           onToggle={toggleSidebar}
           onSettingsClick={handleSettingsClick}
           onAdminClick={handleAdminClick}
@@ -70,7 +59,7 @@ export function AppLayout({ children, userProfile, onLogout }: AppLayoutProps) {
         {/* Mobile header */}
         <div className="md:hidden flex items-center gap-3 px-4 py-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-0)]">
           <button
-            onClick={() => setMobileOpen(true)}
+            onClick={() => setMobileMenuOpen(true)}
             className="p-1 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
           >
             <span className="material-icons-outlined text-lg">menu</span>
