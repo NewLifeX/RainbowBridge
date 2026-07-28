@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Runtime.InteropServices;
@@ -143,6 +144,7 @@ public class HostnameEnricherService
     private async Task EnrichFromMdnsAsync(IList<DeviceOnline> remaining)
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return;
+        if (!CommandExists("avahi-resolve-address")) return;
 
         foreach (var online in remaining)
         {
@@ -196,6 +198,7 @@ public class HostnameEnricherService
     private async Task EnrichFromNetbiosAsync(IList<DeviceOnline> remaining)
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return;
+        if (!CommandExists("nmblookup")) return;
 
         foreach (var online in remaining)
         {
@@ -448,6 +451,20 @@ public class HostnameEnricherService
         {
             XTrace.WriteLine("HostnameEnricherService 同步 Device 主机名异常: {0}", ex);
         }
+    }
+
+    /// <summary>检查 Linux 命令是否存在（在常见路径下搜索）</summary>
+    /// <param name="name">命令名称</param>
+    /// <returns>存在返回 true</returns>
+    private static Boolean CommandExists(String name)
+    {
+        var paths = new[] { "/usr/bin", "/usr/sbin", "/bin", "/sbin" };
+        foreach (var dir in paths)
+        {
+            if (File.Exists(Path.Combine(dir, name)))
+                return true;
+        }
+        return false;
     }
 
     /// <summary>判断 IP 是否为局域网私有地址</summary>

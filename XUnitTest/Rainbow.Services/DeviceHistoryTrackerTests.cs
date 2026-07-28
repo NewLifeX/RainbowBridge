@@ -340,7 +340,7 @@ public class DeviceHistoryTrackerTests : IDisposable
         };
         device.Insert();
 
-        // 创建 DeviceOnline 记录，LastSeen 在 3 分钟前（超过 2 分钟阈值）
+        // 创建 DeviceOnline 记录，LastSeen 在 10 分钟前（超过 5 分钟离线阈值）
         var online = new DeviceOnline
         {
             IP = testIp,
@@ -348,7 +348,7 @@ public class DeviceHistoryTrackerTests : IDisposable
             DeviceId = device.Id,
             IsOnline = true,
             FirstSeen = DateTime.Now.AddMinutes(-30),
-            LastSeen = DateTime.Now.AddMinutes(-3),
+            LastSeen = DateTime.Now.AddMinutes(-10),
         };
         online.Insert();
 

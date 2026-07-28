@@ -422,6 +422,8 @@ public class DeviceHistoryTracker
             if (device == null && !online.Mac.IsNullOrEmpty())
                 device = Device.FindByMac(online.Mac);
 
+            var isNewDevice = false;
+
             if (device == null)
             {
                 // 创建新设备记录
@@ -440,12 +442,22 @@ public class DeviceHistoryTracker
                     _ouiLookup.TrySetVendor(online.Mac, device);
 
                 device.Insert();
+                isNewDevice = true;
             }
 
             // 更新在线状态
             device.Online = true;
-            device.IP = online.IP;
             device.LastOnline = now;
+
+            // 更新 IP 规则：仅在首次创建 Device 时设置 IP。
+            // DeviceOnline 实时 IP 映射在 MergeDeviceOnline 中合并展示。
+            //
+            // Device 记录用于持久标识（+ 分组/别名/管控策略），其 IP 是"已知身份"而非实时状态。
+            // 同 MAC 多 IP 场景（中继器/AP桥接）：ARP 表中同一 MAC 对应多个 IP，
+            // 轮循覆盖 Device.IP 会导致 IP 不断跳变，用户找不到目标设备。
+            // 保留首次创建的 IP，用户可在页面手动修正。
+            if (isNewDevice)
+                device.IP = online.IP;
             if (device.Logins == 0)
                 device.Logins = 1;
             else
