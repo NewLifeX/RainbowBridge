@@ -112,27 +112,42 @@ public class OuiLookupService
         return true;
     }
 
+    /// <summary>OUI 数据源 URL 列表。按优先级依次尝试，第一个成功的即返回</summary>
+    private static readonly String[] IeeeUrls =
+    [
+        "https://standards-oui.ieee.org/oui.txt",
+        "https://standards-oui.ieee.org/oui/oui.txt",
+        "https://linuxnet.ca/ieee/oui.txt",
+        "http://standards-oui.ieee.org/oui/oui.txt",
+    ];
+
+    /// <summary>Linux 本地 OUI 数据文件路径（来自 ieee-data 包）</summary>
+    private const String LinuxLocalOuiPath = "/var/lib/ieee-data/oui.txt";
+
     /// <summary>从 IEEE 官方 OUI 列表在线更新厂商数据库</summary>
-    /// <param name="url">OUI 数据源 URL，默认 IEEE 官方地址</param>
-    /// <param name="timeoutSeconds">下载超时秒数，默认 10</param>
+    /// <param name="url">OUI 数据源 URL，默认自动尝试多个源</param>
+    /// <param name="timeoutSeconds">下载超时秒数，默认 30</param>
     /// <returns>更新结果（成功/失败 + 消息）</returns>
-    public async Task<OuiUpdateResult> UpdateFromIeeeAsync(String? url = null, Int32 timeoutSeconds = 10)
+    public async Task<OuiUpdateResult> UpdateFromIeeeAsync(String? url = null, Int32 timeoutSeconds = 30)
     {
         var result = new OuiUpdateResult();
 
         try
         {
-            var targetUrl = url ?? "https://standards-oui.ieee.org/oui.txt";
-            Log.Info("OUI在线更新：开始从 {0} 下载...", targetUrl);
+            String content;
 
-            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
-            httpClient.DefaultRequestHeaders.Add("User-Agent", "RainbowBridge/1.0");
-
-            var response = await httpClient.GetAsync(targetUrl);
-            response.EnsureSuccessStatusCode();
-
-            var content = await response.Content.ReadAsStringAsync();
-            Log.Info("OUI在线更新：下载完成，{0:N0} 字节", content.Length);
+            // 优先尝试 Linux 本地 OUI 数据库（ieee-data 包）
+            if (url == null && System.IO.File.Exists(LinuxLocalOuiPath))
+            {
+                Log.Info("OUI在线更新：从本地文件 {0} 读取...", LinuxLocalOuiPath);
+                content = System.IO.File.ReadAllText(LinuxLocalOuiPath);
+                Log.Info("OUI在线更新：本地文件读取完成，{0:N0} 字节", content.Length);
+            }
+            else
+            {
+                // 在线下载
+                content = await DownloadOuiTextAsync(url, timeoutSeconds);
+            }
 
             // 解析 IEEE oui.txt 格式
             var records = ParseIeeeOuiText(content);
@@ -176,6 +191,51 @@ public class OuiLookupService
         }
 
         return result;
+    }
+
+    /// <summary>从网络下载 OUI 文本，支持多个备用 URL</summary>
+    /// <param name="url">指定 URL，null 则自动尝试多个源</param>
+    /// <param name="timeoutSeconds">超时秒数</param>
+    /// <returns>下载的文本内容</returns>
+    private async Task<String> DownloadOuiTextAsync(String? url, Int32 timeoutSeconds)
+    {
+        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
+        httpClient.DefaultRequestHeaders.Add("User-Agent", "RainbowBridge/1.0");
+
+        // 如果指定了 URL，只尝试该 URL
+        if (!url.IsNullOrEmpty())
+        {
+            Log.Info("OUI在线更新：开始从 {0} 下载...", url);
+            var response = await httpClient.GetAsync(url);
+            response.EnsureSuccessStatusCode();
+            var content = await response.Content.ReadAsStringAsync();
+            Log.Info("OUI在线更新：下载完成，{0:N0} 字节", content.Length);
+            return content;
+        }
+
+        // 按优先级依次尝试
+        var errors = new List<String>();
+        foreach (var u in IeeeUrls)
+        {
+            try
+            {
+                Log.Info("OUI在线更新：尝试从 {0} 下载...", u);
+                var response = await httpClient.GetAsync(u);
+                response.EnsureSuccessStatusCode();
+                var content = await response.Content.ReadAsStringAsync();
+                Log.Info("OUI在线更新：从 {0} 下载完成，{1:N0} 字节", u, content.Length);
+                return content;
+            }
+            catch (Exception ex)
+            {
+                var msg = $"{u}: {ex.Message}";
+                errors.Add(msg);
+                Log.Warn("OUI在线更新：{0} 失败，{1}", u, ex.Message);
+            }
+        }
+
+        // 所有源都失败
+        throw new InvalidOperationException($"所有 OUI 数据源均不可用：{String.Join("; ", errors)}");
     }
 
     /// <summary>解析 IEEE oui.txt 格式文本</summary>

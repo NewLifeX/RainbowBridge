@@ -97,7 +97,7 @@ export function Devices() {
         showToast('error', res.message || '更新失败')
       }
     } catch {
-      showToast('error', '厂商库更新失败，请检查网络连接')
+      // request() 已自动显示 toast 错误信息
     } finally {
       setUpdatingOui(false)
     }

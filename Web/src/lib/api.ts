@@ -74,8 +74,15 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       throw new Error('Not found')
     }
     if (res.status >= 500) {
-      showToast('error', '服务器内部错误，请稍后重试')
-      throw new Error('Server error')
+      try {
+        const body = await res.clone().json()
+        const serverMsg = body?.message || ''
+        showToast('error', serverMsg || '服务器内部错误')
+        throw new Error(serverMsg || `Server error (${res.status})`)
+      } catch {
+        showToast('error', '服务器内部错误，请稍后重试')
+        throw new Error(`Server error (${res.status})`)
+      }
     }
     try {
       const body = await res.clone().json()
