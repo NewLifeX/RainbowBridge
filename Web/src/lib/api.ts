@@ -221,6 +221,45 @@ export function toggleChildrenMode(enable: boolean) { return post<{ success: boo
 export function getDnsWhitelist() { return get<ApiResponse<DnsRule[]>>('/dns/whitelist'); }
 export function addDnsWhitelist(rule: { domain: string; ip: string }) { return post('/dns/whitelist', rule); }
 
+// ── DNS 查询日志 ──
+export interface DnsQueryLog {
+  id: number
+  queryTime: string
+  clientIP: string
+  domain: string
+  queryType: string
+  replyIP?: string
+  replyCode?: string
+}
+export function getDnsQueryLogs(params: { pageIndex?: number; pageSize?: number; start?: string; end?: string; clientIp?: string; domain?: string }) {
+  const qs = new URLSearchParams()
+  if (params.pageIndex) qs.set('pageIndex', params.pageIndex.toString())
+  if (params.pageSize) qs.set('pageSize', params.pageSize.toString())
+  if (params.start) qs.set('start', params.start)
+  if (params.end) qs.set('end', params.end)
+  if (params.clientIp) qs.set('clientIp', params.clientIp)
+  if (params.domain) qs.set('domain', params.domain)
+  return get<ApiResponse<DnsQueryLog[]>>(`/dns/query-logs?${qs}`)
+}
+
+// ── DNS 解析表 ──
+export interface DnsResolution {
+  id: number
+  domain: string
+  ip: string
+  queryType: string
+  lastSeen: string
+  hitCount: number
+}
+export function getDnsResolutions(params: { pageIndex?: number; pageSize?: number; domain?: string; ip?: string }) {
+  const qs = new URLSearchParams()
+  if (params.pageIndex) qs.set('pageIndex', params.pageIndex.toString())
+  if (params.pageSize) qs.set('pageSize', params.pageSize.toString())
+  if (params.domain) qs.set('domain', params.domain)
+  if (params.ip) qs.set('ip', params.ip)
+  return get<ApiResponse<DnsResolution[]>>(`/dns/resolutions?${qs}`)
+}
+
 // ── 防火墙 ──
 export function getFirewallRules() { return get<ApiResponse<FirewallRule[]>>('/firewall/rules'); }
 export function addFirewallRule(rule: FirewallRule) { return post('/firewall/rules', rule); }
@@ -452,6 +491,7 @@ export interface NetworkConnection {
   sourceDeviceName?: string
   destDeviceId: number
   destDeviceName?: string
+  destDomain?: string
 }
 
 /** 连接列表查询响应（已包装在 ApiResponse 中） */

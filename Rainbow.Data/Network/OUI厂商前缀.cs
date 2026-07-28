@@ -118,7 +118,7 @@ public partial class OuiPrefix
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -134,7 +134,7 @@ public partial class OuiPrefix
         if (oui == null) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Oui.EqualIgnoreCase(oui));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Oui.EqualIgnoreCase(oui));
 
         // 单对象缓存
         return Meta.SingleCache.GetItemWithSlaveKey(oui) as OuiPrefix;
@@ -150,7 +150,7 @@ public partial class OuiPrefix
         if (source < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.Source == source);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Source == source);
 
         return FindAll(_.Source == source);
     }

@@ -25,6 +25,8 @@ import { WireGuardPage } from './pages/WireGuardPage'
 import { OpenVpnPage } from './pages/OpenVpnPage'
 import { QosPage } from './pages/QosPage'
 import { Connections } from './pages/Connections'
+import { DnsQueryLogPage } from './pages/DnsQueryLogPage'
+import { DnsResolutionPage } from './pages/DnsResolutionPage'
 
 // ── Auth Context ──
 
@@ -93,6 +95,8 @@ export default function App() {
             <Route path="/firewall" element={<FirewallPage />} />
             <Route path="/firewall/family" element={<FamilyPage />} />
             <Route path="/firewall/dns" element={<DnsPage />} />
+            <Route path="/dns/query-logs" element={<DnsQueryLogPage />} />
+            <Route path="/dns/resolutions" element={<DnsResolutionPage />} />
             <Route path="/members" element={<MembersPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/settings" element={<SettingsPage />} />

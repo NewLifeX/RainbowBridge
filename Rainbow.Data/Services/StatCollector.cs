@@ -355,7 +355,7 @@ public class StatCollector
             foreach (var line in File.ReadLines(path))
             {
                 String? curSrc = null, curDst = null;
-                var tokens = line.Split(' ');
+                var tokens = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 foreach (var token in tokens)
                 {
                     if (token.StartsWith("src="))

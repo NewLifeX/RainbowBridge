@@ -162,6 +162,10 @@ public partial class Program
 
         var app = builder.Build();
 
+        // 确保 Linux conntrack 字节/包计数模块已加载（影响连接收发统计和设备速率显示）
+        if (OperatingSystem.IsLinux())
+            ConntrackModuleLoader.EnsureConntrackAcctEnabled();
+
         // 启动统计采集与汇总（星尘监控模式）
         app.Services.GetRequiredService<StatCollector>().Start();
         app.Services.GetRequiredService<StatAggregator>().Start();

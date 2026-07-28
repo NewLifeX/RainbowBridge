@@ -70,6 +70,9 @@ const navItems: NavItem[] = [
     children: [
       { to: '/logs', label: '操作日志' },
       { to: '/diagnostics', label: '网络诊断' },
+      { to: '/network/connections', label: '网络连接' },
+      { to: '/dns/query-logs', label: 'DNS 查询日志' },
+      { to: '/dns/resolutions', label: 'DNS 解析表' },
       { to: '/settings', label: '系统设置' },
     ],
   },

@@ -230,18 +230,22 @@ export function Connections() {
               <span className="text-[var(--color-text-tertiary)]">:{d.destPort}</span>
             )}
           </div>
-          <div className="mt-0.5">
-            {d.destDeviceName ? (
+          {d.destDomain ? (
+            <div className="mt-0.5 text-[10px] text-[var(--color-text-tertiary)] truncate max-w-[180px]" title={d.destDomain}>
+              {d.destDomain}
+            </div>
+          ) : d.destDeviceName ? (
+            <div className="mt-0.5">
               <a
                 href={`/devices?id=${d.destDeviceId}`}
                 className="hover:underline text-[var(--color-brand-500)] text-[10px]"
               >
                 {d.destDeviceName}
               </a>
-            ) : (
-              <span className="text-[var(--color-text-tertiary)] text-[10px]">-</span>
-            )}
-          </div>
+            </div>
+          ) : (
+            <span className="text-[var(--color-text-tertiary)] text-[10px]">-</span>
+          )}
         </div>
       ),
     },

@@ -25,7 +25,7 @@ public class DeviceHistoryTracker
     }
 
     /// <summary>离线超时阈值。LastSeen 超过此时间未更新即判定为离线</summary>
-    static readonly TimeSpan OfflineThreshold = TimeSpan.FromMinutes(2);
+    static readonly TimeSpan OfflineThreshold = TimeSpan.FromMinutes(5);
 
     /// <summary>启动追踪，默认每 30 秒检查一次</summary>
     public void Start()
@@ -214,7 +214,30 @@ public class DeviceHistoryTracker
                         // IP 不在 conntrack 中 → 确实无流量，继续离线处理
                     }
 
-                    // ── 无流量增量 → 确认离线 ──
+                    // ── 二次校验：无 conntrack 流量时检查 DHCP 租约 ──
+                    if (!online.Mac.IsNullOrEmpty())
+                    {
+                        try
+                        {
+                            var lease = DhcpLease.Find(DhcpLease._.Mac == online.Mac & DhcpLease._.ExpiryTime > now);
+                            if (lease != null)
+                            {
+                                // 租约未过期 → 设备可能仍在线（仅刷新 LastSeen 保持在线）
+                                online.LastSeen = now;
+                                online.Save();
+                                keptOnline++;
+                                XTrace.WriteLine("  ◇ {0} ({1}) → DHCP 租约有效（到期 {2}），保持在线",
+                                    online.Mac, online.IP, lease.ExpiryTime);
+                                continue; // 跳过离线处理
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            XTrace.WriteLine("DeviceHistoryTracker 检查 DHCP 租约异常: {0}", ex.Message);
+                        }
+                    }
+
+                    // ── 无流量增量且无有效租约 → 确认离线 ──
                     // 计算本次在线时长（FirstSeen → LastSeen）
                     var duration = online.FirstSeen.Year > 2000
                         ? (Int32)(online.LastSeen - online.FirstSeen).TotalSeconds

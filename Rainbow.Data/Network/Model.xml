@@ -502,6 +502,40 @@
         <Index Columns="Priority" />
       </Indexes>
     </Table>
+    <Table Name="DnsQueryLog" Description="DNS查询日志。从dnsmasq日志解析，记录每笔DNS查询的客户端/域名/结果，按月分表保留30天" InsertOnly="True">
+      <Columns>
+        <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="timeShard:yyyyMMdd" Description="编号。雪花ID，按月分表自动清理" />
+        <Column Name="QueryTime" DataType="DateTime" Description="查询时间。dnsmasq日志行时间戳" />
+        <Column Name="ClientIP" DataType="String" Length="45" Description="客户端IP。发起DNS查询的内网IP" />
+        <Column Name="Domain" DataType="String" Master="True" Length="255" Description="请求域名。如www.baidu.com" />
+        <Column Name="QueryType" DataType="String" Length="10" Description="查询类型。A/AAAA/MX/TXT/CNAME/NS/SOA/SRV/PTR" />
+        <Column Name="ReplyIP" DataType="String" Length="45" Description="回复IP。DNS解析结果IP，NXDOMAIN或转发失败时为空" />
+        <Column Name="ReplyCode" DataType="String" Length="20" Description="回复状态。resolved=已解析/forwarded=已转发/cached=缓存命中/nxdomain=域名不存在/error=错误" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="ClientIP,QueryTime" />
+        <Index Columns="Domain,QueryTime" />
+        <Index Columns="QueryTime" />
+      </Indexes>
+    </Table>
+    <Table Name="DnsResolution" Description="DNS解析表。域名到IP的正向解析映射，供连接页面IP反查域名。每次dnsmasq成功解析后更新">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Domain" DataType="String" Length="255" Description="域名。如www.baidu.com" />
+        <Column Name="IP" DataType="String" Length="45" Description="解析IP。DNS查询返回的IP地址" />
+        <Column Name="QueryType" DataType="String" Length="10" Description="记录类型。A/AAAA" />
+        <Column Name="LastSeen" DataType="DateTime" Description="最后观测时间。最近一次DNS解析到该(域名,IP)的时间" />
+        <Column Name="HitCount" DataType="Int32" Description="命中次数。该域名解析到此IP的累计次数" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="Domain,IP,QueryType" Unique="True" />
+        <Index Columns="IP" />
+        <Index Columns="LastSeen" />
+      </Indexes>
+    </Table>
     <Table Name="OuiPrefix" Description="OUI厂商前缀。MAC地址前6位对应的设备制造商，支持IEEE在线更新">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />

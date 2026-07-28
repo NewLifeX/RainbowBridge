@@ -56,6 +56,9 @@ public class DnsLogParser
             var newLines = ReadNewLogLines();
             if (newLines.Count == 0) return;
 
+            // 持久化查询日志和解析表（新增）
+            PersistQueryLogsAndResolutions(newLines, now);
+
             var queriedDomains = ExtractQueriedDomains(newLines);
             if (queriedDomains.Count == 0) return;
 
@@ -134,6 +137,133 @@ public class DnsLogParser
     public static readonly Regex s_queryRegex = new(
         @"query\[(?:A|AAAA|MX|TXT|CNAME|NS|SOA|SRV|PTR)\] (\S+) from",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>dnsmasq 回复格式：reply domain.com is 1.2.3.4</summary>
+    private static readonly Regex s_replyRegex = new(
+        @"reply (\S+) is (\S+)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>dnsmasq 缓存命中格式：cached domain.com is 1.2.3.4</summary>
+    private static readonly Regex s_cachedRegex = new(
+        @"cached (\S+) is (\S+)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>dnsmasq 转发格式：forwarded domain.com to 1.2.3.4</summary>
+    private static readonly Regex s_forwardedRegex = new(
+        @"forwarded (\S+) to (\S+)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>dnsmasq 全行解析：带 syslog 时间戳的查询行</summary>
+    private static readonly Regex s_fullQueryRegex = new(
+        @"^(\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2}).*query\[(\S+)\]\s+(\S+)\s+from\s+(\S+)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>dnsmasq 全行解析：带 syslog 时间戳的回复行</summary>
+    private static readonly Regex s_fullReplyRegex = new(
+        @"^(\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2}).*(reply|cached)\s+(\S+)\s+is\s+(\S+)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>持久化 DNS 查询日志并更新解析表</summary>
+    /// <param name="lines">新增的日志行</param>
+    /// <param name="now">当前时间</param>
+    private void PersistQueryLogsAndResolutions(List<String> lines, DateTime now)
+    {
+        var logs = new List<DnsQueryLog>(lines.Count);
+        var currentYear = now.Year;
+
+        // 先收集所有查询行（含时间戳），再收集回复/缓存行进行关联
+        var queries = new Dictionary<String, DnsQueryLog>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var line in lines)
+        {
+            // 解析查询行
+            var qm = s_fullQueryRegex.Match(line);
+            if (qm.Success)
+            {
+                var timeStr = qm.Groups[1].Value;
+                var queryType = qm.Groups[2].Value;
+                var domain = qm.Groups[3].Value;
+                var clientIp = qm.Groups[4].Value;
+
+                if (domain.IsNullOrEmpty() || clientIp.IsNullOrEmpty()) continue;
+
+                var queryTime = ParseSyslogTime(timeStr, currentYear);
+                if (queryTime == DateTime.MinValue) queryTime = now;
+
+                var log = new DnsQueryLog
+                {
+                    QueryTime = queryTime,
+                    ClientIP = clientIp,
+                    Domain = domain,
+                    QueryType = queryType.ToUpperInvariant(),
+                    ReplyCode = "forwarded", // 默认转发（若后续匹配到 reply/cached 行会更新）
+                };
+                logs.Add(log);
+                queries[domain] = log;
+                continue;
+            }
+
+            // 解析回复/缓存行 → 关联之前的查询记录
+            var rm = s_fullReplyRegex.Match(line);
+            if (rm.Success)
+            {
+                var replyKind = rm.Groups[2].Value; // "reply" or "cached"
+                var domain = rm.Groups[3].Value;
+                var replyIp = rm.Groups[4].Value;
+
+                if (domain.IsNullOrEmpty() || replyIp.IsNullOrEmpty()) continue;
+
+                if (queries.TryGetValue(domain, out var log))
+                {
+                    log.ReplyIP = replyIp;
+                    log.ReplyCode = replyKind == "cached" ? "cached" : "resolved";
+
+                    // 同步更新 DNS 解析表
+                    try
+                    {
+                        var qType = log.QueryType ?? "A";
+                        DnsResolution.Upsert(domain, replyIp, qType);
+                    }
+                    catch { /* 解析表更新失败不影响日志写入 */ }
+                }
+            }
+        }
+
+        // 批量插入日志（每条单独 Insert 以避免分表键冲突）
+        var inserted = 0;
+        foreach (var log in logs)
+        {
+            try
+            {
+                log.Insert();
+                inserted++;
+            }
+            catch (Exception ex)
+            {
+                XTrace.WriteLine("[DnsLogParser] 写入 DnsQueryLog 失败: {0}", ex.Message);
+            }
+        }
+
+        if (inserted > 0)
+            XTrace.WriteLine("[DnsLogParser] 已持久化 {0} 条 DNS 查询日志", inserted);
+    }
+
+    /// <summary>解析 syslog 时间戳（MMM dd HH:mm:ss）为 DateTime</summary>
+    private static DateTime ParseSyslogTime(String timeStr, Int32 year)
+    {
+        try
+        {
+            // 格式：Jul 28 14:30:01
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+            if (DateTime.TryParseExact(timeStr, "MMM dd HH:mm:ss", culture,
+                System.Globalization.DateTimeStyles.None, out var dt))
+            {
+                return new DateTime(year, dt.Month, dt.Day, dt.Hour, dt.Minute, dt.Second);
+            }
+        }
+        catch { }
+        return DateTime.MinValue;
+    }
 
     public static List<String> ExtractQueriedDomains(List<String> lines)
     {

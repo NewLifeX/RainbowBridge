@@ -45,6 +45,8 @@ public class ConnectionsController : ControllerBase
         public Int32 DestDeviceId { get; set; }
         /// <summary>目的设备名称。从 Device 表冗余获取</summary>
         public String? DestDeviceName { get; set; }
+        /// <summary>目的域名。通过 DNS 解析表反向查询得到的域名，仅对公网 IP 有效</summary>
+        public String? DestDomain { get; set; }
     }
 
     private static String _conntrackPath = "/proc/net/nf_conntrack";
@@ -129,6 +131,9 @@ public class ConnectionsController : ControllerBase
         {
             list = list.OrderBy(e => e.SourceIP).ThenBy(e => e.SourcePort).ToList();
         }
+
+        // 3.5 批量查询外部 IP 的域名（排除内网 IP 段）
+        EnrichWithDomainNames(list);
 
         // 4. 分页
         var total = list.Count;
@@ -400,5 +405,69 @@ public class ConnectionsController : ControllerBase
         }
 
         return dto;
+    }
+
+    /// <summary>批量查询外部 IP 的域名并填充到 DTO</summary>
+    private static void EnrichWithDomainNames(List<ConnectionDTO> list)
+    {
+        try
+        {
+            // 收集所有唯一的公网 IP（排除内网段）
+            var publicIps = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
+            foreach (var dto in list)
+            {
+                if (!dto.DestIP.IsNullOrEmpty() && IsPublicIP(dto.DestIP))
+                    publicIps.Add(dto.DestIP);
+            }
+            if (publicIps.Count == 0) return;
+
+            // 批量查询 DnsResolution（取最新一条域名）
+            var ipDomainMap = new Dictionary<String, String>(StringComparer.OrdinalIgnoreCase);
+            foreach (var ip in publicIps)
+            {
+                var resolution = DnsResolution.FindLatestByIp(ip);
+                if (resolution != null && !resolution.Domain.IsNullOrEmpty())
+                    ipDomainMap[ip] = resolution.Domain;
+            }
+
+            if (ipDomainMap.Count == 0) return;
+
+            // 回填到每个 DTO
+            foreach (var dto in list)
+            {
+                if (!dto.DestIP.IsNullOrEmpty() && ipDomainMap.TryGetValue(dto.DestIP, out var domain))
+                    dto.DestDomain = domain;
+            }
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteLine("批量查询域名失败: {0}", ex.Message);
+        }
+    }
+
+    /// <summary>判断 IP 是否为公网 IP（排除内网/回环/保留段）</summary>
+    private static Boolean IsPublicIP(String ip)
+    {
+        if (ip.IsNullOrEmpty()) return false;
+        // 排除回环
+        if (ip.StartsWith("127.")) return false;
+        // 排除 0.x (保留)
+        if (ip.StartsWith("0.")) return false;
+        // 排除 A 类内网
+        if (ip.StartsWith("10.")) return false;
+        // 排除 B 类内网
+        if (ip.StartsWith("172."))
+        {
+            var parts = ip.Split('.');
+            if (parts.Length >= 2 && Int32.TryParse(parts[1], out var second))
+                if (second >= 16 && second <= 31) return false;
+        }
+        // 排除 C 类内网
+        if (ip.StartsWith("192.168.")) return false;
+        // 排除链路本地
+        if (ip.StartsWith("169.254.")) return false;
+        // 排除组播
+        if (ip.StartsWith("224.") || ip.StartsWith("239.")) return false;
+        return true;
     }
 }
