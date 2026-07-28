@@ -458,6 +458,22 @@ public class DeviceHistoryTracker
             if (!online.HostName.IsNullOrEmpty() && device.HostName.IsNullOrEmpty())
                 device.HostName = online.HostName;
 
+            // 先尝试用 Save 持久化（Insert/Update）
+            device.Save();
+
+            // 再用 SQL 直接 UPDATE 确保数据库层面生效
+            // XCode 实体缓存的脏跟踪在某些场景下不可靠（Online 字段不持久化），
+            // 双重写入确保在线状态准确
+            try
+            {
+                var dal = Device.Meta.Session.Dal;
+                dal.Execute($"UPDATE Device SET Online=1 WHERE Id={device.Id}");
+            }
+            catch (Exception ex)
+            {
+                XTrace.WriteLine("[DeviceHistoryTracker] SQL 回退失败: {0}", ex);
+            }
+
             device.Save();
 
             // 回写 DeviceId 到 DeviceOnline
