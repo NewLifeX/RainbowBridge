@@ -72,6 +72,15 @@ public class StatAggregator
         {
             XTrace.WriteException(ex);
         }
+
+        try
+        {
+            AggregateMemberHour(hourStart, hourEnd, statHour);
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
     }
 
     /// <summary>网口分钟→小时汇总</summary>
@@ -131,6 +140,11 @@ public class StatAggregator
         var minutes = DeviceStat.FindAll(DeviceStat._.StatTime >= start & DeviceStat._.StatTime < end);
         if (minutes.Count == 0) return;
 
+        // 预加载设备信息（MemberId/GroupId）
+        var deviceIds = minutes.Select(m => m.DeviceId).Where(id => id > 0).Distinct().ToList();
+        var devices = Device.FindAll(Device._.Id.In(deviceIds));
+        var deviceMap = devices.ToDictionary(d => d.Id);
+
         var groups = minutes.GroupBy(m => m.DeviceId);
         foreach (var g in groups)
         {
@@ -139,6 +153,13 @@ public class StatAggregator
 
             var hour = DeviceHourStat.Find(DeviceHourStat._.DeviceId == deviceId & DeviceHourStat._.StatHour == statHour);
             hour ??= new DeviceHourStat { DeviceId = deviceId, StatHour = statHour };
+
+            // 冗余填充 MemberId/GroupId
+            if (deviceMap.TryGetValue(deviceId, out var dev))
+            {
+                hour.MemberId = dev.MemberId;
+                hour.GroupId = dev.GroupId;
+            }
 
             hour.RxBytes = g.Sum(m => m.RxBytes);
             hour.TxBytes = g.Sum(m => m.TxBytes);
@@ -179,6 +200,15 @@ public class StatAggregator
         try
         {
             AggregateDeviceDay(dayStart, dayEnd);
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+        }
+
+        try
+        {
+            AggregateMemberDay(dayStart, dayEnd);
         }
         catch (Exception ex)
         {
@@ -232,6 +262,7 @@ public class StatAggregator
         var hours = DeviceHourStat.FindAll(DeviceHourStat._.StatHour >= dayStart & DeviceHourStat._.StatHour < dayEnd);
         if (hours.Count == 0) return;
 
+        // 日级已冗余 MemberId/GroupId，直接从小时记录继承
         var groups = hours.GroupBy(h => h.DeviceId);
         foreach (var g in groups)
         {
@@ -241,6 +272,11 @@ public class StatAggregator
             var day = DeviceDayStat.Find(DeviceDayStat._.DeviceId == deviceId & DeviceDayStat._.StatDay == statDay);
             day ??= new DeviceDayStat { DeviceId = deviceId, StatDay = statDay };
 
+            // 冗余字段从第一条小时记录继承
+            var first = g.First();
+            day.MemberId = first.MemberId;
+            day.GroupId = first.GroupId;
+
             day.RxBytes = g.Sum(h => h.RxBytes);
             day.TxBytes = g.Sum(h => h.TxBytes);
             day.RxBytesMax = g.Max(h => h.RxBytes);
@@ -248,6 +284,74 @@ public class StatAggregator
             day.TotalConns = g.Sum(h => (Int64)h.ConnCountMax);
             day.BlockedCount = g.Sum(h => h.BlockedCount);
             day.TcpRetrans = g.Sum(h => h.TcpRetrans);
+
+            if (day.Id > 0)
+                day.Update();
+            else
+                day.Insert();
+        }
+    }
+
+    /// <summary>成员分钟→小时汇总</summary>
+    private void AggregateMemberHour(DateTime start, DateTime end, DateTime statHour)
+    {
+        var minutes = MemberStat.FindAll(MemberStat._.StatTime >= start & MemberStat._.StatTime < end);
+        if (minutes.Count == 0) return;
+
+        var groups = minutes.GroupBy(m => m.MemberId);
+        foreach (var g in groups)
+        {
+            var memberId = g.Key;
+            if (memberId <= 0) continue;
+
+            var hour = MemberHourStat.Find(MemberHourStat._.MemberId == memberId & MemberHourStat._.StatHour == statHour);
+            hour ??= new MemberHourStat { MemberId = memberId, StatHour = statHour };
+
+            hour.RxBytes = g.Sum(m => m.RxBytes);
+            hour.TxBytes = g.Sum(m => m.TxBytes);
+            hour.RxBytesMax = g.Max(m => m.RxBytes);
+            hour.TxBytesMax = g.Max(m => m.TxBytes);
+            hour.DeviceCount = g.Max(m => m.DeviceCount);
+            hour.TotalConns = g.Max(m => m.TotalConns);
+            hour.TcpRetrans = g.Sum(m => m.TcpRetrans);
+            hour.BlockedCount = g.Sum(m => m.BlockedCount);
+            hour.DnsQueries = g.Sum(m => m.DnsQueries);
+            hour.OnlineSeconds = g.Max(m => m.OnlineSeconds);
+            hour.AvgRttMin = g.Where(m => m.AvgRtt > 0).Select(m => m.AvgRtt).DefaultIfEmpty(0).Min();
+            hour.AvgRttMax = g.Where(m => m.AvgRtt > 0).Select(m => m.AvgRtt).DefaultIfEmpty(0).Max();
+
+            if (hour.Id > 0)
+                hour.Update();
+            else
+                hour.Insert();
+        }
+    }
+
+    /// <summary>成员小时→日汇总</summary>
+    private void AggregateMemberDay(DateTime dayStart, DateTime dayEnd)
+    {
+        var statDay = dayStart.Date;
+
+        var hours = MemberHourStat.FindAll(MemberHourStat._.StatHour >= dayStart & MemberHourStat._.StatHour < dayEnd);
+        if (hours.Count == 0) return;
+
+        var groups = hours.GroupBy(h => h.MemberId);
+        foreach (var g in groups)
+        {
+            var memberId = g.Key;
+            if (memberId <= 0) continue;
+
+            var day = MemberDayStat.Find(MemberDayStat._.MemberId == memberId & MemberDayStat._.StatDay == statDay);
+            day ??= new MemberDayStat { MemberId = memberId, StatDay = statDay };
+
+            day.RxBytes = g.Sum(h => h.RxBytes);
+            day.TxBytes = g.Sum(h => h.TxBytes);
+            day.RxBytesMax = g.Max(h => h.RxBytes);
+            day.TxBytesMax = g.Max(h => h.TxBytes);
+            day.DeviceCount = g.Max(h => h.DeviceCount);
+            day.BlockedCount = g.Sum(h => h.BlockedCount);
+            day.TcpRetrans = g.Sum(h => h.TcpRetrans);
+            day.OnlineSeconds = g.Sum(h => h.OnlineSeconds);
 
             if (day.Id > 0)
                 day.Update();
@@ -271,6 +375,7 @@ public class StatAggregator
             var minuteKeep = now.AddDays(-7);
             var deletedMin = InterfaceStat.Delete(InterfaceStat._.StatTime < minuteKeep);
             deletedMin += DeviceStat.Delete(DeviceStat._.StatTime < minuteKeep);
+            deletedMin += MemberStat.Delete(MemberStat._.StatTime < minuteKeep);
             XTrace.WriteLine("清理分钟统计：删除 {0} 条（7天前）", deletedMin);
         }
         catch (Exception ex)
@@ -284,6 +389,7 @@ public class StatAggregator
             var hourKeep = now.AddDays(-90);
             var deletedHour = InterfaceHourStat.Delete(InterfaceHourStat._.StatHour < hourKeep);
             deletedHour += DeviceHourStat.Delete(DeviceHourStat._.StatHour < hourKeep);
+            deletedHour += MemberHourStat.Delete(MemberHourStat._.StatHour < hourKeep);
             XTrace.WriteLine("清理小时统计：删除 {0} 条（90天前）", deletedHour);
         }
         catch (Exception ex)
@@ -297,6 +403,7 @@ public class StatAggregator
             var dayKeep = now.AddDays(-365);
             var deletedDay = InterfaceDayStat.Delete(InterfaceDayStat._.StatDay < dayKeep);
             deletedDay += DeviceDayStat.Delete(DeviceDayStat._.StatDay < dayKeep);
+            deletedDay += MemberDayStat.Delete(MemberDayStat._.StatDay < dayKeep);
             XTrace.WriteLine("清理日统计：删除 {0} 条（365天前）", deletedDay);
         }
         catch (Exception ex)

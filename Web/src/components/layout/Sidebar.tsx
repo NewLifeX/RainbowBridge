@@ -80,6 +80,7 @@ export const navItems: NavItem[] = [
     children: [
       { to: '/stats', label: '总览' },
       { to: '/stats/devices', label: '设备流量' },
+      { to: '/stats/interfaces', label: '网卡流量' },
     ],
   },
   {

@@ -560,3 +560,50 @@ export function getDeviceStats(params: DeviceStatsQuery) {
   const qs = sp.toString()
   return get<DeviceStatSeries[]>(`/stats/devices${qs ? `?${qs}` : ''}`)
 }
+
+// ── 网卡流量统计 ──
+export interface InterfaceStatPoint {
+  time: string
+  rxBytes: number
+  txBytes: number
+  rxPackets: number
+  txPackets: number
+  rxBytesMax: number
+  txBytesMax: number
+  rxErrors: number
+  rxDropped: number
+  txErrors: number
+  txDropped: number
+  rxMulticast?: number
+  offlineCount?: number
+}
+
+export interface InterfaceStatSeries {
+  interfaceName: string
+  data: InterfaceStatPoint[]
+}
+
+export interface InterfaceStatsQuery {
+  interfaceName?: string
+  range?: 'today' | '7d' | '30d'
+}
+
+export function getInterfaceStats(params: InterfaceStatsQuery) {
+  const sp = new URLSearchParams()
+  if (params.interfaceName) sp.set('interfaceName', params.interfaceName)
+  if (params.range) sp.set('range', params.range)
+  const qs = sp.toString()
+  return get<InterfaceStatSeries[]>(`/stats/interfaces${qs ? `?${qs}` : ''}`)
+}
+
+// ── 仪表盘累计统计 ──
+export interface StatsSummary {
+  today: { rxBytes: number; txBytes: number; total: number; errors: number; dropped: number }
+  yesterday: { rxBytes: number; txBytes: number; total: number }
+  month: { rxBytes: number; txBytes: number; total: number }
+  onlineDevices: number
+}
+
+export function getStatsSummary() {
+  return get<StatsSummary>('/stats/summary')
+}

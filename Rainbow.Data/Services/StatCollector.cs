@@ -244,6 +244,8 @@ public class StatCollector
                 {
                     DeviceId = device.Id,
                     IP = device.IP,
+                    MemberId = device.MemberId,
+                    GroupId = device.GroupId,
                     StatTime = statTime
                 };
 

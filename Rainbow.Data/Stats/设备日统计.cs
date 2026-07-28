@@ -38,6 +38,22 @@ public partial class DeviceDayStat
     [BindColumn("DeviceId", "关联设备", "")]
     public Int32 DeviceId { get => _DeviceId; set { if (OnPropertyChanging("DeviceId", value)) { _DeviceId = value; OnPropertyChanged("DeviceId"); } } }
 
+    private Int32 _MemberId;
+    /// <summary>冗余所属用户。便于按用户筛选统计</summary>
+    [DisplayName("冗余所属用户")]
+    [Description("冗余所属用户。便于按用户筛选统计")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("MemberId", "冗余所属用户。便于按用户筛选统计", "")]
+    public Int32 MemberId { get => _MemberId; set { if (OnPropertyChanging("MemberId", value)) { _MemberId = value; OnPropertyChanged("MemberId"); } } }
+
+    private Int32 _GroupId;
+    /// <summary>冗余所属分组。便于按分组筛选统计</summary>
+    [DisplayName("冗余所属分组")]
+    [Description("冗余所属分组。便于按分组筛选统计")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("GroupId", "冗余所属分组。便于按分组筛选统计", "")]
+    public Int32 GroupId { get => _GroupId; set { if (OnPropertyChanging("GroupId", value)) { _GroupId = value; OnPropertyChanged("GroupId"); } } }
+
     private DateTime _StatDay;
     /// <summary>统计日</summary>
     [DisplayName("统计日")]
@@ -138,6 +154,8 @@ public partial class DeviceDayStat
         {
             "Id" => _Id,
             "DeviceId" => _DeviceId,
+            "MemberId" => _MemberId,
+            "GroupId" => _GroupId,
             "StatDay" => _StatDay,
             "RxBytes" => _RxBytes,
             "TxBytes" => _TxBytes,
@@ -157,6 +175,8 @@ public partial class DeviceDayStat
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "DeviceId": _DeviceId = value.ToInt(); break;
+                case "MemberId": _MemberId = value.ToInt(); break;
+                case "GroupId": _GroupId = value.ToInt(); break;
                 case "StatDay": _StatDay = value.ToDateTime(); break;
                 case "RxBytes": _RxBytes = value.ToLong(); break;
                 case "TxBytes": _TxBytes = value.ToLong(); break;
@@ -233,6 +253,12 @@ public partial class DeviceDayStat
         /// <summary>关联设备</summary>
         public static readonly Field DeviceId = FindByName("DeviceId");
 
+        /// <summary>冗余所属用户。便于按用户筛选统计</summary>
+        public static readonly Field MemberId = FindByName("MemberId");
+
+        /// <summary>冗余所属分组。便于按分组筛选统计</summary>
+        public static readonly Field GroupId = FindByName("GroupId");
+
         /// <summary>统计日</summary>
         public static readonly Field StatDay = FindByName("StatDay");
 
@@ -277,6 +303,12 @@ public partial class DeviceDayStat
 
         /// <summary>关联设备</summary>
         public const String DeviceId = "DeviceId";
+
+        /// <summary>冗余所属用户。便于按用户筛选统计</summary>
+        public const String MemberId = "MemberId";
+
+        /// <summary>冗余所属分组。便于按分组筛选统计</summary>
+        public const String GroupId = "GroupId";
 
         /// <summary>统计日</summary>
         public const String StatDay = "StatDay";

@@ -180,4 +180,160 @@ public class StatsController : ControllerBase
 
         return result;
     }
+
+    /// <summary>获取网卡流量趋势数据</summary>
+    /// <remarks>
+    /// 返回指定网口的 Rx/Tx 时间序列，包括字节/包/错误/丢包等多维指标。
+    /// 粒度自动选择：range=今天 → 小时级，range=7d/30d → 天级。
+    /// </remarks>
+    /// <param name="interfaceName">网口名，null=全部</param>
+    /// <param name="range">时间范围：today/7d/30d</param>
+    /// <returns>多网口时间序列</returns>
+    [HttpGet("interfaces")]
+    public ActionResult GetInterfaceStats(
+        [FromQuery] String? interfaceName = null,
+        [FromQuery] String? range = "today")
+    {
+        var now = DateTime.Now;
+        DateTime start;
+        Boolean useHourGranularity;
+
+        switch (range?.ToLower())
+        {
+            case "7d":
+                start = now.AddDays(-7).Date;
+                useHourGranularity = false;
+                break;
+            case "30d":
+                start = now.AddDays(-30).Date;
+                useHourGranularity = false;
+                break;
+            default:
+                start = now.Date;
+                useHourGranularity = true;
+                break;
+        }
+
+        if (useHourGranularity)
+        {
+            var exp = InterfaceHourStat._.StatHour >= start & InterfaceHourStat._.StatHour < now;
+            if (!interfaceName.IsNullOrEmpty())
+                exp &= InterfaceHourStat._.InterfaceName == interfaceName;
+
+            var stats = InterfaceHourStat.FindAll(exp);
+            var groups = stats.GroupBy(s => s.InterfaceName ?? "");
+
+            var result = new List<Object>();
+            foreach (var g in groups)
+            {
+                var name = g.Key;
+                if (name.IsNullOrEmpty()) continue;
+
+                result.Add(new
+                {
+                    interfaceName = name,
+                    data = g.OrderBy(s => s.StatHour).Select(s => new
+                    {
+                        time = s.StatHour.ToString("yyyy-MM-dd HH:mm"),
+                        rxBytes = s.RxBytes,
+                        txBytes = s.TxBytes,
+                        rxPackets = s.RxPackets,
+                        txPackets = s.TxPackets,
+                        rxBytesMax = s.RxBytesMax,
+                        txBytesMax = s.TxBytesMax,
+                        rxPacketsMax = s.RxPacketsMax,
+                        rxErrors = s.RxErrors,
+                        rxDropped = s.RxDropped,
+                        txErrors = s.TxErrors,
+                        txDropped = s.TxDropped,
+                        rxMulticast = s.RxMulticast,
+                        offlineCount = s.OfflineCount,
+                    }).ToList(),
+                });
+            }
+
+            return this.OkData(result);
+        }
+        else
+        {
+            var exp = InterfaceDayStat._.StatDay >= start & InterfaceDayStat._.StatDay < now;
+            if (!interfaceName.IsNullOrEmpty())
+                exp &= InterfaceDayStat._.InterfaceName == interfaceName;
+
+            var stats = InterfaceDayStat.FindAll(exp);
+            var groups = stats.GroupBy(s => s.InterfaceName ?? "");
+
+            var result = new List<Object>();
+            foreach (var g in groups)
+            {
+                var name = g.Key;
+                if (name.IsNullOrEmpty()) continue;
+
+                result.Add(new
+                {
+                    interfaceName = name,
+                    data = g.OrderBy(s => s.StatDay).Select(s => new
+                    {
+                        time = s.StatDay.ToString("yyyy-MM-dd"),
+                        rxBytes = s.RxBytes,
+                        txBytes = s.TxBytes,
+                        rxBytesMax = s.RxBytesMax,
+                        txBytesMax = s.TxBytesMax,
+                        rxErrors = s.RxErrors,
+                        rxDropped = s.RxDropped,
+                        txErrors = s.TxErrors,
+                        txDropped = s.TxDropped,
+                        txCarrier = s.TxCarrier,
+                        offlineCount = s.OfflineCount,
+                    }).ToList(),
+                });
+            }
+
+            return this.OkData(result);
+        }
+    }
+
+    /// <summary>获取仪表盘累计统计数据</summary>
+    /// <remarks>
+    /// 返回今天/昨天/本周/本月的总流量，从 InterfaceDayStat 和 DeviceDayStat 汇总。
+    /// 适用于仪表盘展示累计流量卡片。
+    /// </remarks>
+    [HttpGet("summary")]
+    public ActionResult GetStatsSummary()
+    {
+        var today = DateTime.Today;
+
+        // 今天网口总流量（从 InterfaceHourStat 实时汇总）
+        var todayInterfaces = InterfaceHourStat.FindAll(
+            InterfaceHourStat._.StatHour >= today);
+        var todayRx = todayInterfaces.Sum(s => s.RxBytes);
+        var todayTx = todayInterfaces.Sum(s => s.TxBytes);
+        var todayErrors = todayInterfaces.Sum(s => s.RxErrors + s.TxErrors);
+        var todayDropped = todayInterfaces.Sum(s => s.RxDropped + s.TxDropped);
+
+        // 昨天网口总流量
+        var yesterday = today.AddDays(-1);
+        var yesterdayInterfaces = InterfaceDayStat.FindAll(
+            InterfaceDayStat._.StatDay == yesterday);
+        var yesterdayRx = yesterdayInterfaces.Sum(s => s.RxBytes);
+        var yesterdayTx = yesterdayInterfaces.Sum(s => s.TxBytes);
+
+        // 本月总流量（从本月所有日统计汇总）
+        var monthStart = new DateTime(today.Year, today.Month, 1);
+        var monthInterfaces = InterfaceDayStat.FindAll(
+            InterfaceDayStat._.StatDay >= monthStart);
+        var monthRx = monthInterfaces.Sum(s => s.RxBytes);
+        var monthTx = monthInterfaces.Sum(s => s.TxBytes);
+
+        // 在线设备数
+        var onlineDevices = Device.FindCount(Device._.Online == true);
+
+        return Ok(new
+        {
+            today = new { rxBytes = todayRx, txBytes = todayTx, total = todayRx + todayTx, errors = todayErrors, dropped = todayDropped },
+            yesterday = new { rxBytes = yesterdayRx, txBytes = yesterdayTx, total = yesterdayRx + yesterdayTx },
+            month = new { rxBytes = monthRx, txBytes = monthTx, total = monthRx + monthTx },
+            onlineDevices,
+        });
+    }
 }

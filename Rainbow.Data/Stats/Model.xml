@@ -118,6 +118,8 @@
       <Columns>
         <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号。雪花ID，按天分表" />
         <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备。映射优先级：1.MAC精确匹配 2.DeviceOnline.IP查DeviceOnline.DeviceId 3.Device.FindByIp取最近" />
+        <Column Name="MemberId" DataType="Int32" Description="冗余所属用户。便于按用户筛选统计，避免联表查询" />
+        <Column Name="GroupId" DataType="Int32" Description="冗余所属分组。便于按分组筛选统计" />
         <Column Name="IP" DataType="String" Length="45" Description="采集时的IP。冗余存储，事后若发现映射错误可按IP+时间修正。次要映射键" />
         <Column Name="RxBytes" DataType="Int64" Description="本分钟接收字节。每分钟差值=该设备下行速率。峰值时刻与视频播放/大文件下载时段重合" />
         <Column Name="TxBytes" DataType="Int64" Description="本分钟发送字节。上行/下行比例反转→P2P上传或直播推流" />
@@ -142,6 +144,8 @@
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备" />
+        <Column Name="MemberId" DataType="Int32" Description="冗余所属用户。便于按用户筛选统计" />
+        <Column Name="GroupId" DataType="Int32" Description="冗余所属分组。便于按分组筛选统计" />
         <Column Name="StatHour" DataType="DateTime" Description="统计小时" />
         <Column Name="RxBytes" DataType="Int64" Description="小时接收字节合计" />
         <Column Name="TxBytes" DataType="Int64" Description="小时发送字节合计" />
@@ -164,6 +168,8 @@
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="DeviceId" DataType="Int32" Map="Device@Id@Name" Description="关联设备" />
+        <Column Name="MemberId" DataType="Int32" Description="冗余所属用户。便于按用户筛选统计" />
+        <Column Name="GroupId" DataType="Int32" Description="冗余所属分组。便于按分组筛选统计" />
         <Column Name="StatDay" DataType="DateTime" Description="统计日" />
         <Column Name="RxBytes" DataType="Int64" Description="日接收字节合计。日流量&gt;10GB→大量视频下载，可能超出月度配额" />
         <Column Name="TxBytes" DataType="Int64" Description="日发送字节合计" />

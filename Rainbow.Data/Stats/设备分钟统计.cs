@@ -40,6 +40,22 @@ public partial class DeviceStat
     [BindColumn("DeviceId", "关联设备。映射优先级：1.MAC精确匹配 2.DeviceOnline.IP查DeviceOnline.DeviceId 3.Device.FindByIp取最近", "")]
     public Int32 DeviceId { get => _DeviceId; set { if (OnPropertyChanging("DeviceId", value)) { _DeviceId = value; OnPropertyChanged("DeviceId"); } } }
 
+    private Int32 _MemberId;
+    /// <summary>冗余所属用户。便于按用户筛选统计，避免联表查询</summary>
+    [DisplayName("冗余所属用户")]
+    [Description("冗余所属用户。便于按用户筛选统计，避免联表查询")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("MemberId", "冗余所属用户。便于按用户筛选统计，避免联表查询", "")]
+    public Int32 MemberId { get => _MemberId; set { if (OnPropertyChanging("MemberId", value)) { _MemberId = value; OnPropertyChanged("MemberId"); } } }
+
+    private Int32 _GroupId;
+    /// <summary>冗余所属分组。便于按分组筛选统计</summary>
+    [DisplayName("冗余所属分组")]
+    [Description("冗余所属分组。便于按分组筛选统计")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("GroupId", "冗余所属分组。便于按分组筛选统计", "")]
+    public Int32 GroupId { get => _GroupId; set { if (OnPropertyChanging("GroupId", value)) { _GroupId = value; OnPropertyChanged("GroupId"); } } }
+
     private String? _IP;
     /// <summary>采集时的IP。冗余存储，事后若发现映射错误可按IP+时间修正。次要映射键</summary>
     [DisplayName("采集时的IP")]
@@ -156,6 +172,8 @@ public partial class DeviceStat
         {
             "Id" => _Id,
             "DeviceId" => _DeviceId,
+            "MemberId" => _MemberId,
+            "GroupId" => _GroupId,
             "IP" => _IP,
             "RxBytes" => _RxBytes,
             "TxBytes" => _TxBytes,
@@ -177,6 +195,8 @@ public partial class DeviceStat
             {
                 case "Id": _Id = value.ToLong(); break;
                 case "DeviceId": _DeviceId = value.ToInt(); break;
+                case "MemberId": _MemberId = value.ToInt(); break;
+                case "GroupId": _GroupId = value.ToInt(); break;
                 case "IP": _IP = Convert.ToString(value); break;
                 case "RxBytes": _RxBytes = value.ToLong(); break;
                 case "TxBytes": _TxBytes = value.ToLong(); break;
@@ -284,6 +304,12 @@ public partial class DeviceStat
         /// <summary>关联设备。映射优先级：1.MAC精确匹配 2.DeviceOnline.IP查DeviceOnline.DeviceId 3.Device.FindByIp取最近</summary>
         public static readonly Field DeviceId = FindByName("DeviceId");
 
+        /// <summary>冗余所属用户。便于按用户筛选统计，避免联表查询</summary>
+        public static readonly Field MemberId = FindByName("MemberId");
+
+        /// <summary>冗余所属分组。便于按分组筛选统计</summary>
+        public static readonly Field GroupId = FindByName("GroupId");
+
         /// <summary>采集时的IP。冗余存储，事后若发现映射错误可按IP+时间修正。次要映射键</summary>
         public static readonly Field IP = FindByName("IP");
 
@@ -334,6 +360,12 @@ public partial class DeviceStat
 
         /// <summary>关联设备。映射优先级：1.MAC精确匹配 2.DeviceOnline.IP查DeviceOnline.DeviceId 3.Device.FindByIp取最近</summary>
         public const String DeviceId = "DeviceId";
+
+        /// <summary>冗余所属用户。便于按用户筛选统计，避免联表查询</summary>
+        public const String MemberId = "MemberId";
+
+        /// <summary>冗余所属分组。便于按分组筛选统计</summary>
+        public const String GroupId = "GroupId";
 
         /// <summary>采集时的IP。冗余存储，事后若发现映射错误可按IP+时间修正。次要映射键</summary>
         public const String IP = "IP";

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import {
-  getSystemStats, getTraffic, getWanInterfaces, getOnlineDevices, getDnsBlockStats,
-  type SystemStats, type TrafficItem, type WanInterface, type Device, type DnsBlockCategory,
+  getSystemStats, getTraffic, getWanInterfaces, getOnlineDevices, getDnsBlockStats, getStatsSummary,
+  type SystemStats, type TrafficItem, type WanInterface, type Device, type DnsBlockCategory, type StatsSummary,
 } from '../lib/api';
 import { Icon, EmptyState, Skeleton } from '@/components/common';
 
@@ -28,6 +28,7 @@ export function Dashboard() {
   const [wanList, setWanList] = useState<WanInterface[]>([]);
   const [onlineDevices, setOnlineDevices] = useState<Device[]>([]);
   const [blockStats, setBlockStats] = useState<DnsBlockCategory[]>([]);
+  const [summary, setSummary] = useState<StatsSummary | null>(null);
   const [showAllTraffic, setShowAllTraffic] = useState(false);
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
@@ -39,16 +40,18 @@ export function Dashboard() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [s, wan, devices, blocks] = await Promise.all([
+        const [s, wan, devices, blocks, sm] = await Promise.all([
           getSystemStats(),
           getWanInterfaces(),
           getOnlineDevices(),
           getDnsBlockStats(),
+          getStatsSummary(),
         ]);
         setStats(s);
         setWanList(wan.data);
         setOnlineDevices(devices.data);
         setBlockStats(blocks.data);
+        setSummary(sm);
       } catch { /* 后端未就绪时静默 */ }
     };
 
@@ -217,6 +220,19 @@ export function Dashboard() {
           <StatCard label="连接数" value={`${stats.connectionCount}`} color="var(--color-chart-4)" />
         </a>
       </div>
+
+      {/* 累计流量统计 */}
+      {summary && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <StatCard label="今日总流量" value={fmtBytes(summary.today.total)} color="var(--color-chart-1)" />
+          <StatCard label="今日下行" value={fmtBytes(summary.today.rxBytes)} color="var(--color-chart-2)" />
+          <StatCard label="今日上行" value={fmtBytes(summary.today.txBytes)} color="var(--color-chart-3)" />
+          <StatCard label="今日错误/丢包" value={`${summary.today.errors}/${summary.today.dropped}`} color="var(--color-danger)" />
+          <StatCard label="昨天总流量" value={fmtBytes(summary.yesterday.total)} color="var(--color-chart-4)" />
+          <StatCard label="本月总流量" value={fmtBytes(summary.month.total)} color="var(--color-chart-5)" />
+          <StatCard label="在线设备" value={`${summary.onlineDevices}`} color="var(--color-success)" />
+        </div>
+      )}
 
       {/* 快捷操作 */}
       <div className="glass-panel p-4 mb-6">
