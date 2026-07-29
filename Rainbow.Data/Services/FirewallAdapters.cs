@@ -78,11 +78,11 @@ public class IptablesAdapter : IFirewallAdapter
         return result.Stdout ?? "";
     }
 
-    /// <summary>持久化 iptables 规则</summary>
+    /// <summary>持久化 iptables 规则到 /etc/iptables/rules.v4，确保软路由重启后自动恢复</summary>
     /// <returns>是否成功</returns>
     public async Task<Boolean> SaveAsync()
     {
-        var result = await _shell.ExecuteAsync("iptables-save", "", true);
+        var result = await _shell.ExecuteAsync("iptables-save", "> /etc/iptables/rules.v4", true);
         return result.Success;
     }
 
@@ -170,11 +170,11 @@ public class NftablesAdapter : IFirewallAdapter
         return result.Stdout ?? "";
     }
 
-    /// <summary>持久化 nftables 规则</summary>
+    /// <summary>持久化 nftables 规则到 /etc/nftables.conf，确保软路由重启后自动恢复</summary>
     /// <returns>是否成功</returns>
     public async Task<Boolean> SaveAsync()
     {
-        var result = await _shell.ExecuteAsync("nft", "list ruleset");
+        var result = await _shell.ExecuteAsync("nft", "list ruleset > /etc/nftables.conf", true);
         return result.Success;
     }
 

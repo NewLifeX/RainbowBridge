@@ -187,10 +187,10 @@ public class FirewallManager
             return new ShellResult { ExitCode = ok ? 0 : -1, Stdout = ok ? "防火墙规则已保存" : null, Stderr = ok ? null : "保存防火墙规则失败" };
         }
 
-        // 无适配器时回退到 shell 命令（Linux iptables-save）
+        // 无适配器时回退到 shell 命令（Linux iptables-save 写入持久化文件）
         if (Shell != null)
         {
-            var result = await Shell.ExecuteAsync("iptables-save", "", true);
+            var result = await Shell.ExecuteAsync("iptables-save", "> /etc/iptables/rules.v4", true);
             return result;
         }
 

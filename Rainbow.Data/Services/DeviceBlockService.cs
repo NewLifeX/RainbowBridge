@@ -42,6 +42,20 @@ public class DeviceBlockService
 
         var ok = await _firewall.BlockMacAsync(mac);
 
+        // 持久化防火墙规则，确保软路由重启后仍然生效
+        if (ok)
+        {
+            try
+            {
+                await _firewall.SaveAsync();
+                Log.Info("[DeviceBlock] 阻断 {0}：防火墙规则已持久化", mac);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("[DeviceBlock] 持久化防火墙规则失败：{0}", ex.Message);
+            }
+        }
+
         // 同步实体状态（即使防火墙失败也标记，保持状态一致，便于后续重试）
         var device = Device.FindByMac(mac);
         if (device != null && device.Enable)
@@ -62,6 +76,20 @@ public class DeviceBlockService
         if (!IsValidMac(mac)) throw new ArgumentException($"非法 MAC 地址：{mac}", nameof(mac));
 
         var ok = await _firewall.UnblockMacAsync(mac);
+
+        // 持久化防火墙规则，确保软路由重启后仍然生效
+        if (ok)
+        {
+            try
+            {
+                await _firewall.SaveAsync();
+                Log.Info("[DeviceBlock] 解除阻断 {0}：防火墙规则已持久化", mac);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("[DeviceBlock] 持久化防火墙规则失败：{0}", ex.Message);
+            }
+        }
 
         var device = Device.FindByMac(mac);
         if (device != null && !device.Enable)
